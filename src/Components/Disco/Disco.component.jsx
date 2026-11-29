@@ -91,6 +91,11 @@ const Disco = ({spinTheBall}) => {
   )
 }
 
+// Where the bottom of the ball ends up once it has lowered, in px from the top of the player,
+// so the tape pile can move out of its way on phones. Follows Container below: it starts at
+// top -13%, is 300px tall, lowers by 60% of that, and the ball is the first 100px of it.
+export const discoBallBottom = (playerHeight) => playerHeight * -0.13 + 300 * 0.6 + 100;
+
 const Container = styled.div`
   position: absolute;
   top: -13%;

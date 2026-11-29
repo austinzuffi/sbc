@@ -143,7 +143,8 @@ const CassetteClosed = styled.div`
   justify-content: flex-start;
   align-items: center;
   align-content: center;
-  cursor: pointer;
+  /* nothing to click on a tape in the radio (eject is the button) */
+  cursor: default;
   border-top: double .3rem var(--tape-edge);
   border-left: double .3rem var(--tape-edge);
   border-right: double .3rem var(--tape-edge);

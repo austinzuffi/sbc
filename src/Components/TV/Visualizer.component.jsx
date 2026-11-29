@@ -38,10 +38,20 @@ const Visualizer = ({ nextPreset }) => {
         const canvas = canvasRef.current;
         if (!alive || !canvas) return;
         if (!tap) throw new Error('no Web Audio');
-        const size = () => [canvas.clientWidth || 300, canvas.clientHeight || 200];
-        const [width, height] = size();
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-        const v = butterchurn.createVisualizer(tap.context, canvas, { width, height, pixelRatio });
+        // Butterchurn draws width x height pixels from the bottom-left of the canvas, so it is
+        // given the canvas's real pixel size: its CSS size times the screen's pixel ratio
+        // (for a sharp picture on scaled displays), capped so full screen on a big monitor
+        // stays smooth. Giving it the CSS size left it drawing in one corner on scaled screens.
+        const fit = () => {
+          const w = canvas.clientWidth || 300;
+          const h = canvas.clientHeight || 200;
+          const ratio = Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
+          canvas.width = Math.round(w * ratio);
+          canvas.height = Math.round(h * ratio);
+          return [canvas.width, canvas.height];
+        };
+        const [width, height] = fit();
+        const v = butterchurn.createVisualizer(tap.context, canvas, { width, height, pixelRatio: 1 });
         v.connectAudio(tap.source);
         viz.current = v;
 
@@ -52,10 +62,9 @@ const Visualizer = ({ nextPreset }) => {
         v.loadPreset(all[list[0]], 0);
         rotate = setInterval(() => step(BLEND_SECONDS), PRESET_SECONDS * 1000);
 
+        // the TV's size changes, or it goes full screen and back
         resize = new ResizeObserver(() => {
-          const [w, h] = size();
-          canvas.width = Math.round(w * pixelRatio);
-          canvas.height = Math.round(h * pixelRatio);
+          const [w, h] = fit();
           v.setRendererSize(w, h);
         });
         resize.observe(canvas);

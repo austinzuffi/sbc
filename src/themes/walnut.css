@@ -179,11 +179,8 @@
     height: 3.6rem;
     border: .12rem solid #594237;
     border-radius: .25rem;
-    font-family: var(--walnut-serif);
-    font-size: .8rem;
-    line-height: 1.2;
-    text-align: center;
     padding-bottom: .5rem;
+    --screen-lines: 3;
     box-sizing: border-box;
     background:
       repeating-linear-gradient(90deg, #594237 0 1px, transparent 1px .5rem) 0 100% / 100% .35rem no-repeat,
@@ -225,13 +222,15 @@
     margin: .15rem 0 .5rem;
   }
 
-  /* a brass knob */
-  .sbc-tv-knob {
+  /* brass knobs */
+  .sbc-tv-knob,
+  .sbc-volume {
     border: .12rem solid #594237;
     background: var(--walnut-brass);
     box-shadow: 0 .2rem .35rem rgb(0 0 0 / .45);
   }
-  .sbc-tv-knob-mark {
+  .sbc-tv-knob-mark,
+  .sbc-volume-mark {
     background: #302625;
   }
   .sbc-tv-switch,

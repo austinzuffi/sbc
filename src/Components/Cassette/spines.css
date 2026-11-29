@@ -50,6 +50,16 @@
 .sbc-pile-left { transform: rotateY(-90deg) translateZ(calc(var(--tape-w) / 2)); }
 .sbc-pile-right { transform: rotateY(90deg) translateZ(calc(var(--tape-w) / 2)); }
 
+/* blank tapes while the stations load (BlankTape): flat, not draggable, gently pulsing */
+.sbc-pile-blank { cursor: default; animation: sbc-blank-pulse 1.6s ease-in-out infinite; }
+.sbc-pile-blank > .sbc-spine { box-shadow: inset 0 1px 0 rgb(255 255 255 / .09), inset 0 -2px 0 rgb(0 0 0 / .45), 0 .4rem .6rem -.35rem rgb(0 0 0 / .7); }
+/* an empty label strip, so the blank shells show on dark pages too */
+.sbc-pile-blank .s-fb { background: #262626; }
+.sbc-pile-blank .grow { align-self: center; height: 44%; background: #ECE6D3; border-radius: 2px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
+.sbc-pile-blank .vtag { color: #9a9a9a; }
+@keyframes sbc-blank-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .sbc-pile-blank { animation: none; } }
+
 /* ---------- spines: shared anatomy, sizes in cqw of the spine ---------- */
 .sbc-spine {
   container-type: inline-size;

@@ -265,9 +265,8 @@
   .sbc-play, .sbc-pause { width: 3.4rem; }
   .sbc-eject { width: 5rem; }
 
-  /* the shell is thin plastic, and the knob sits level with the tape deck, above the batteries */
+  /* the shell is thin plastic */
   .sbc-radio { --radio-border: .07rem; }
-  .sbc-volume { top: calc(50% - 1.1rem); }
 
   /* the tape deck: a thicker piece of the same plastic */
   .sbc-deck {
@@ -299,10 +298,6 @@
     height: 3.6rem;
     border: .15rem solid #1D1F21;
     border-radius: .4rem;
-    font-family: var(--jelly-dots);
-    font-size: .72rem;
-    line-height: 1.25;
-    text-align: center;
     background-image: repeating-linear-gradient(rgb(0 0 0 / .05) 0 1px, transparent 1px 3px);
     box-shadow: inset 0 .15rem .4rem rgb(0 0 0 / .35);
   }
@@ -361,6 +356,7 @@
   }
 
   .sbc-tv-knob,
+  .sbc-volume,
   .sbc-tv-switch,
   .sbc-tv-power {
     border: .14rem solid #C4CACE;

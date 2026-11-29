@@ -1,10 +1,64 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import styled from 'styled-components';
 
-// The tape as it sits in the radio: only its top edge sticks out of the deck.
+// What's written on the label of a loaded tape: the station's description, trimmed for a label:
+// a title before a colon is dropped ("Diamonds in the Ruff: rare '90s jungle ..." keeps what
+// follows), and so is a year in brackets at the end ("... Tracks [2006]"). Without a
+// description it's the genre. Icecast fills a missing description with "Unspecified
+// description", which doesn't count.
+const edgeLabel = (track) => {
+  const genre = (track.genre || '').trim();
+  let desc = (track.desc || '').trim();
+  if (/^unspecified description$/i.test(desc)) desc = '';
+  desc = desc
+    .replace(/^[^:]*:\s+(?=\S)/, '')
+    .replace(/\s*[[(]\s*\d{4}\s*[\])]\s*$/, '')
+    .trim();
+  return desc || genre || 'Just Chill';
+};
+
+// Writing that grows to fill its box: the biggest size (up to 2rem) at which it still fits.
+const FitText = ({ text, Box, className }) => {
+  const box = useRef(null);
+  const inner = useRef(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const span = inner.current;
+    if (!el || !span) return undefined;
+    const fit = () => {
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      let lo = 0.5 * rem;
+      let hi = 2 * rem;
+      while (hi - lo > 0.5) {
+        const mid = (lo + hi) / 2;
+        span.style.fontSize = `${mid}px`;
+        if (span.scrollWidth <= w && span.offsetHeight <= h) lo = mid;
+        else hi = mid;
+      }
+      span.style.fontSize = `${lo}px`;
+    };
+    fit();
+    // again once the handwriting font has arrived, and when the page is resized
+    if (document.fonts) document.fonts.ready.then(fit);
+    const ro = window.ResizeObserver ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(el);
+    return () => { if (ro) ro.disconnect(); };
+  }, [text]);
+  return (
+    <Box ref={box} className={className}>
+      <FitInner ref={inner}>{text}</FitInner>
+    </Box>
+  );
+};
+
+// The tape as it sits in the radio: only its top edge sticks out of the deck. Its label is
+// written on by hand, as big as it fits.
 const Cassette = ({ track }) => (
   <CassetteClosed className="sbc-tape sbc-tape-loaded">
-    <Title className="sbc-tape-label">{track.genre || 'Just Chill'}</ Title>
+    <FitText Box={LoadedTitle} className="sbc-tape-label sbc-tape-label-loaded" text={edgeLabel(track)} />
   </CassetteClosed>
 );
 
@@ -32,6 +86,21 @@ const Title = styled.div`
   border-radius: .3rem;
   padding: .3rem;
   background: var(--tape-label);
+`;
+
+const LoadedTitle = styled(Title)`
+  font-family: 'Permanent Marker', 'Caveat', cursive;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+`;
+
+const FitInner = styled.span`
+  display: block;
+  max-width: 100%;
+  line-height: 1.05;
+  overflow-wrap: normal;
 `;
 
 // const THEME_TITLE = styled(Title)`

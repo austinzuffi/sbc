@@ -8,10 +8,8 @@ import './spines.css';
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 // a press shorter than this is a tap, which loads the tape; a longer one is just a look
 const TAP_MS = 280;
-// same phone rule as the rest of the site (the footer's theme button, the header)
-const PHONE = '(max-width: 799px), (orientation: portrait)';
 // each tape sits a little off-line, like a real pile
-const NUDGE = ['-.5rem', '.35rem', '-.15rem', '.6rem', '-.35rem', '.2rem'];
+export const NUDGE = ['-.5rem', '.35rem', '-.15rem', '.6rem', '-.35rem', '.2rem'];
 
 // One tape lying in the pile, spine out. Press it and it slides out and turns to face you;
 // drag it onto the radio and it loads; let go anywhere else and it goes back in the pile.
@@ -41,19 +39,16 @@ const PileTape = ({ track, index, activeTrack, setActiveTrack, constraintsRef })
     move(z, toFace ? 1.5 * rem() : restZ());
   };
 
-  // Is the tape over the radio? On a wide screen it has to go into the slot: the bottom of its
-  // face past the bottom of the slot, overlapping it sideways. On a phone a finger hides the
-  // slot, so anywhere on the radio counts: the face reaching the radio's top edge, overlapping
-  // it sideways. Measured each time, so it stays right after a resize or the phone turning.
+  // Is the tape over the radio? Anywhere on it counts, on every screen: the face reaching the
+  // radio's top edge, overlapping it sideways. (Aiming for the slot itself was too fiddly.)
+  // Measured each time, so it stays right after a resize or the phone turning.
   const overRadio = () => {
     if (!face.current) return false;
     const t = face.current.getBoundingClientRect();
-    const phone = window.matchMedia(PHONE).matches;
-    const target = document.getElementById(phone ? 'radio-body' : 'insert-here');
+    const target = document.getElementById('radio-body');
     if (!target) return false;
     const r = target.getBoundingClientRect();
-    const sideways = t.right >= r.left && t.left <= r.right;
-    return sideways && (phone ? t.bottom >= r.top : t.bottom >= r.bottom);
+    return t.right >= r.left && t.left <= r.right && t.bottom >= r.top;
   };
 
   // load it as soon as it gets there while being dragged
@@ -120,5 +115,14 @@ const PileTape = ({ track, index, activeTrack, setActiveTrack, constraintsRef })
     </motion.div>
   );
 };
+
+// A blank tape shown in the pile while the station list loads: the plain black spine, no name.
+export const BlankTape = ({ index }) => (
+  <div className="sbc-pile-tape sbc-pile-blank" style={{ left: NUDGE[index % NUDGE.length], animationDelay: `${index * 0.15}s` }} aria-hidden="true">
+    <div className="sbc-spine s-fb wear">
+      <div className="in"><div className="grow" /><span className="vtag">C90</span></div>
+    </div>
+  </div>
+);
 
 export default PileTape;

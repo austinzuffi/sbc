@@ -1,37 +1,35 @@
-﻿import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import styled from 'styled-components';
 
-// The volume wheel on the right side of the radio, seen from the front, so only its ridged edge
-// sticks out, like on an old tape player. It turns from 0 (down) to 11 (up).
-// value is 0..1 (what audio.volume takes); the wheel shows it as 0..11.
-// It's drawn in 3D: --tilt on .sbc-volume turns it towards you, to show its outer face too.
+// The volume knob, half on the radio's right edge: a chunky plastic dial like the TV's channel
+// knob, with the radio's own outline. It turns from 0 (pointing down-left) to 11 (down-right).
+// value is 0..1 (what audio.volume and the Chromecast take); the knob shows it as 0..11.
 const TOP = 11;
-const SWEEP = 140;            // degrees the wheel turns from 0 to 11, all on the side facing you
+const SWEEP = 270;            // degrees from 0 to 11
 const STEP = 1 / (TOP * 2);   // a key press or wheel notch moves half a number
-const RIDGES = 32;            // flat strips round the edge; every fourth has a groove for grip
+const DRAG = 120;             // pixels of dragging from 0 to 11
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
-const VolumeKnob = ({ value, onChange }) => {
+const VolumeKnob = ({ value, onChange, label = 'Volume' }) => {
   const dial = useRef(null);
   const drag = useRef(null);
   const valueRef = useRef(value);
   valueRef.current = value;
   const set = (v) => onChange(clamp(v));
 
-  // Push the edge up or down with a finger or the mouse; it moves with you, like the real thing.
+  // drag up to turn it up, down to turn it down
   const onPointerDown = (e) => {
     e.preventDefault();
     dial.current.focus();
     dial.current.setPointerCapture(e.pointerId);
-    drag.current = { y: e.clientY, radius: dial.current.getBoundingClientRect().height / 2 };
+    drag.current = { y: e.clientY };
   };
   const onPointerMove = (e) => {
     if (!drag.current) return;
-    const moved = drag.current.y - e.clientY;   // up is louder
+    const moved = drag.current.y - e.clientY;
     drag.current.y = e.clientY;
-    const turned = (moved / drag.current.radius) * 180 / Math.PI;
-    set(valueRef.current + turned / SWEEP);
+    set(valueRef.current + moved / DRAG);
   };
   const onPointerUp = () => { drag.current = null; };
 
@@ -47,7 +45,7 @@ const VolumeKnob = ({ value, onChange }) => {
     e.preventDefault();
   };
 
-  // scrolling over the wheel turns it (React's wheel listener can't stop the page scrolling)
+  // scrolling over the knob turns it (React's wheel listener can't stop the page scrolling)
   useEffect(() => {
     const el = dial.current;
     const onWheel = (e) => {
@@ -58,7 +56,6 @@ const VolumeKnob = ({ value, onChange }) => {
     return () => el.removeEventListener('wheel', onWheel);
   });
 
-  const turn = (value - .5) * SWEEP;   // 0 is turned down, 11 up, 5.5 straight at you
   const shown = Math.round(value * TOP * 2) / 2;
   return (
     <Dial
@@ -66,150 +63,63 @@ const VolumeKnob = ({ value, onChange }) => {
       className="sbc-volume"
       role="slider"
       tabIndex={0}
-      aria-label="Volume"
+      aria-label={label}
       aria-orientation="vertical"
       aria-valuemin={0}
       aria-valuemax={TOP}
       aria-valuenow={shown}
-      aria-valuetext={`Volume ${shown} of ${TOP}`}
-      title={`Volume: ${shown}`}
+      aria-valuetext={`${label} ${shown} of ${TOP}`}
+      title={`${label}: ${shown}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onKeyDown={onKeyDown}
+      style={{ '--turn': `${(value - 0.5) * SWEEP}deg` }}
     >
-      <Slot className="sbc-volume-slot" />
-      <Tilt>
-        <Spin style={{ transform: `rotateX(${turn}deg)` }}>
-          {Array.from({ length: RIDGES }, (_, i) => {
-            const at = (i * 360) / RIDGES;
-            // light comes from the front: a strip facing you is bright, one turning away is dark
-            const facing = Math.cos(((at + turn) * Math.PI) / 180);
-            return (
-              <Ridge
-                key={i}
-                className={i === 0 ? 'sbc-volume-ridge sbc-volume-knob-mark' : 'sbc-volume-ridge'}
-                style={{
-                  transform: `rotateX(${at}deg) translateZ(var(--wheel-radius))`,
-                  // rounded-off corners at both ends of the edge, then the shade
-                  boxShadow: `inset .07rem 0 0 rgb(0 0 0 / .3), inset -.07rem 0 0 rgb(0 0 0 / .3), inset 0 0 0 5rem rgb(0 0 0 / ${(0.5 - 0.5 * Math.max(0, facing)).toFixed(3)})`,
-                }}
-                $groove={i % 4 === 2}
-              />
-            );
-          })}
-          <Face className="sbc-volume-face"><Pointer className="sbc-volume-knob-mark" /></Face>
-        </Spin>
-      </Tilt>
+      <Mark className="sbc-volume-mark" />
     </Dial>
   );
 };
 
 const Dial = styled.div`
-  --wheel-radius: 1.6rem;
-  --wheel-depth: 1rem;
-  --wheel-inset: .45rem; /* how much of the wheel sits inside the case */
-  --tilt: 25deg;
   position: absolute;
   z-index: 1; /* above the page's dimming layer, like the buttons */
   top: 50%;
-  left: calc(100% + var(--radio-border, .3rem) - var(--wheel-inset));
-  width: var(--wheel-depth);
-  height: calc(2 * var(--wheel-radius));
-  margin-top: calc(-1 * var(--wheel-radius));
-  perspective: 14rem;
+  right: -1.5rem;
+  width: 2.9rem;
+  height: 2.9rem;
+  margin-top: -1.45rem;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--knob);
+  border: outset .3rem var(--radio-edge);
+  transform: rotate(var(--turn));
+  transition: transform .08s;
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   outline: none;
-  /* a bigger target than the thin edge, for fingers */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -.3rem -.5rem;
+  &:focus-visible {
+    box-shadow: 0 0 0 .15rem var(--btn-ink);
   }
-  &:focus-visible::after {
-    content: '';
-    position: absolute;
-    inset: -.25rem;
-    border-radius: .3rem;
-    outline: .12rem solid var(--dial-ink);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
-const Tilt = styled.div`
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  /* turns on the end that's in the case, so the wheel stays in its slot */
-  transform-origin: left center;
-  transform: rotateY(calc(-1 * var(--tilt)));
-  pointer-events: none;
-`;
-
-const Spin = styled.div`
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-`;
-
-const Ridge = styled.div`
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 100%;
-  /* a strip of the edge: 2 * radius * tan(180deg / RIDGES), with a hair of overlap */
-  height: calc(2 * var(--wheel-radius) * 0.0985 + .02rem);
-  margin-top: calc(-1 * var(--wheel-radius) * 0.0985 - .01rem);
-  box-sizing: border-box;
-  background: var(--knob);
-  border-top: ${(props) => (props.$groove ? '.05rem solid rgb(0 0 0 / .22)' : '0')};
-  backface-visibility: hidden;
-  /* the mark: a line painted across the edge */
-  &.sbc-volume-knob-mark {
-    background: linear-gradient(transparent 25%, var(--btn-ink) 25% 75%, transparent 75%), var(--knob);
-  }
-`;
-
-// the slot in the case the wheel comes out of
-const Slot = styled.div`
-  position: absolute;
-  top: -.15rem;
-  bottom: -.15rem;
-  left: -.12rem;
-  width: calc(var(--wheel-inset) + .12rem);
-  border-radius: .2rem 0 0 .2rem;
-  background: rgb(0 0 0 / .45);
-  box-shadow: inset .08rem 0 .12rem rgb(0 0 0 / .5);
-  pointer-events: none;
-`;
-
-// the outer face of the wheel, only seen when it's tilted
-const Face = styled.div`
+// the pointer: a thick bar from the middle to the top edge
+const Mark = styled.div`
   position: absolute;
   left: 50%;
-  top: 50%;
-  width: calc(2 * var(--wheel-radius));
-  height: calc(2 * var(--wheel-radius));
-  margin: calc(-1 * var(--wheel-radius));
-  border-radius: 50%;
-  box-sizing: border-box;
-  background: radial-gradient(circle at 45% 40%, rgb(255 255 255 / .25), rgb(0 0 0 / .2) 75%), var(--knob);
-  border: .08rem solid rgb(0 0 0 / .3);
-  transform: rotateY(90deg) translateZ(calc(var(--wheel-depth) / 2));
-  backface-visibility: hidden;
-  display: flex;
-  align-items: center;
-`;
-
-// on the face, pointing the same way as the mark on the edge (towards you at 5.5)
-const Pointer = styled.div`
-  width: 50%;
-  height: .18rem;
-  border-radius: .1rem;
+  top: .15rem;
+  width: .3rem;
+  height: 40%;
+  margin-left: -.15rem;
+  border-radius: .2rem;
   background: var(--btn-ink);
+  pointer-events: none;
 `;
 
 export default VolumeKnob;

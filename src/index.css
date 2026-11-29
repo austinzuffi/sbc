@@ -5,6 +5,8 @@
    sbc-tape, sbc-tv-knob ...), so a theme can have its own stylesheet in src/themes that
    reshapes any of them, as walnut, shore and jelly do; import a new one in main.jsx. */
 :root {
+  /* the radio's screen, in every theme: the terminal font of pioneer.softboys.club */
+  --screen-font: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
   --page: black;
   --page-image: none;
   --footer-bg: black;

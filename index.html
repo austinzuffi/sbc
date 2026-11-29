@@ -20,10 +20,14 @@
     <meta name="msapplication-TileColor" content="#da532c">
 
     <link rel="manifest" href="/manifest.json" />
+    <!-- the station list comes from Icecast: start connecting before the script asks -->
+    <link rel="preconnect" href="https://icecast.softboys.club" crossorigin>
     <script>try{var t=localStorage.getItem('sbc.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
     <title>Soft Boys Club</title>
     <link href="https://fonts.googleapis.com/css?family=Arima+Madurai|Raleway:700|Oswald|Dosis:200|Rock+Salt|Press+Start+2P|DM+Serif+Display|Josefin+Sans:300,600|DotGothic16|M+PLUS+Rounded+1c:500,800&display=swap" rel="stylesheet">
     <!-- fonts for the station spines in the tape pile (src/Components/Cassette/spines.css) -->
+    <!-- the radio's screen uses pioneer's IBM Plex Mono; the loaded tape's label is in Permanent Marker -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Audiowide&family=Caveat:wght@600;700&family=Exo+2:ital,wght@1,900&family=Kanit:ital,wght@1,800&family=Monoton&family=Permanent+Marker&family=Shrikhand&family=Special+Elite&family=VT323&display=swap" rel="stylesheet">
   </head>
   <body>

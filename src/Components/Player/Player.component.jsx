@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // components
 import Radio from '../Radio/Radio.component';
-import PileTape from '../Cassette/PileTape.component';
+import PileTape, { BlankTape } from '../Cassette/PileTape.component';
 import Disco, { discoBallBottom } from '../Disco/Disco.component';
 import TV from '../TV/TV.component';
 
@@ -24,6 +24,17 @@ const useMedia = (q) => {
     return () => query.removeEventListener('change', onChange);
   }, [q]);
   return on;
+};
+
+// How many tapes the pile had last time, so the blank ones shown while loading match it.
+const COUNT_KEY = 'sbc.tapes';
+const lastCount = () => {
+  try {
+    const n = parseInt(localStorage.getItem(COUNT_KEY), 10);
+    return n >= 1 && n <= 12 ? n : 5;
+  } catch {
+    return 5;
+  }
 };
 
 const Player = ({ tracks, channels, setDancing }) => {
@@ -72,6 +83,16 @@ const Player = ({ tracks, channels, setDancing }) => {
 
   // the tapes not in the radio, lying in a pile with their spines out
   const pile = (tracks || []).filter((t) => !activeTrack || t.id !== activeTrack.id);
+  // until Icecast answers, blank tapes stand in for them
+  const [blanks] = useState(lastCount);
+  useEffect(() => {
+    if (!Array.isArray(tracks) || tracks.length === 0) return;
+    try {
+      localStorage.setItem(COUNT_KEY, String(tracks.length));
+    } catch {
+      // private browsing: the count just isn't remembered
+    }
+  }, [tracks && tracks.length]);
 
   const DiscoBall = activeTrack === null ?  null :  <Disco spinTheBall={spinTheBall} />;
   // loaded, but no streams are live
@@ -86,6 +107,7 @@ const Player = ({ tracks, channels, setDancing }) => {
         </Bottom>
         <Top className="sbc-tapes" $room={room} $dim={isLoaded}>
           <div className="sbc-pile">
+            {tracks === null && Array.from({ length: blanks }, (_, i) => <BlankTape key={`blank${i}`} index={i} />)}
             {pile.map((track, i) => (
               <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={activeTrack} setActiveTrack={setLoaded} />
             ))}

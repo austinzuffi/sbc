@@ -84,7 +84,7 @@ const Player = ({ tracks, channels, setDancing }) => {
           {wideScreen && <TV channels={channels} />}
           <Radio activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} />
         </Bottom>
-        <Top className="sbc-tapes" $room={room}>
+        <Top className="sbc-tapes" $room={room} $dim={isLoaded}>
           <div className="sbc-pile">
             {pile.map((track, i) => (
               <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={activeTrack} setActiveTrack={setLoaded} />
@@ -136,14 +136,18 @@ const Top = styled.div`
   top: 0;
   left: 0;
   width: 100%;
+  transition: filter .4s ease;
 
-  /* phones: the pile sits in the middle of the space it has (see pileRoom) */
+  /* the pile dims with the page while a tape is in the radio (the sbc-dim layer is behind it) */
+  ${(p) => p.$dim && 'filter: brightness(.5);'}
+
+  /* phones: the pile sits in the middle of the space it has (see the room effect above) */
   ${(p) => p.$room && `
     top: ${p.$room.top}px;
     bottom: ${p.$room.bottom}px;
     padding-top: 0;
     justify-content: safe center;
-    transition: top .9s ease, bottom .9s ease;
+    transition: top .9s ease, bottom .9s ease, filter .4s ease;
   `}
   @media (prefers-reduced-motion: reduce) {
     transition: none;

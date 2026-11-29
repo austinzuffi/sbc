@@ -103,7 +103,7 @@ const Player = ({ tracks, channels, setDancing }) => {
       <motion.div className="drag-area" ref={constraintsRef}>
         <Bottom className="sbc-machines" $activeTrack={activeTrack}>
           {wideScreen && <TV channels={channels} radioOn={spinTheBall} />}
-          <Radio activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} />
+          <Radio tracks={tracks} activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} />
         </Bottom>
         <Top className="sbc-tapes" $room={room} $dim={isLoaded}>
           <div className="sbc-pile">

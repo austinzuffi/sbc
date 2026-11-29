@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import Cassette from '../Cassette/Cassette.component';
 import VolumeKnob from './VolumeKnob.component';
 import { registerRadioAudio } from '../../radioAudio';
-import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolume, setCastPlayerListener } from '../../cast';
+import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolume, setCastPlayerListener, castMedia, castAdopt, castEndedByUs } from '../../cast';
+import { dlog } from '../../debugLog';
 
 // libraries
 import styled from 'styled-components';
@@ -18,6 +19,13 @@ const NEXT_URL = import.meta.env.REACT_APP_NEXT_URL || 'https://nginx.softboys.c
 const NEXT_COOLDOWN = 15000;  // the auto DJ ignores a press in a song's first 15 seconds anyway
 const canSkip = (track) => !!track && track.kind !== 'video' && track.id !== '/live' && /^\/[a-z0-9]{1,24}$/.test(track.id);
 
+// Casting gives up rather than spin forever: no sound on the speaker after this long, or this
+// many failed tries in a row, and the radio stops and says so.
+const CAST_TIMEOUT = 15000;
+const CAST_TRIES = 4;
+// the speaker's player states that mean a stream is on it
+const STREAM_ON = ['PLAYING', 'BUFFERING', 'PAUSED'];
+
 const VOLUME_KEY = 'sbc.volume';
 const savedVolume = () => {
   try {
@@ -29,12 +37,23 @@ const savedVolume = () => {
 };
 
 // phase: idle (stopped) -> connecting -> playing, and reconnecting whenever the stream is lost
-const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChange}) => {
+const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChange}) => {
   const audioRef = useRef(null);
   const wantPlay = useRef(false);
   const timers = useRef({ retry: null, stall: null, attempts: 0 });
   const [phase, setPhase] = useState('idle');
   const [volume, setVolume] = useState(savedVolume);
+
+  // a short note on the screen in place of the usual text (skipping, a cast problem)
+  const [notice, setNotice] = useState(null);
+  const noticeTimer = useRef(null);
+  const say = useCallback((text, ms = 3000) => {
+    clearTimeout(noticeTimer.current);
+    setNotice(text);
+    dlog('radio says', text);
+    noticeTimer.current = setTimeout(() => setNotice(null), ms);
+  }, []);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
   // Casting: while connected to a Chromecast the stream plays there instead of in the page,
   // and play / pause / eject / the volume knob work the Chromecast (see cast.js).
@@ -43,6 +62,9 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
   const castingRef = useRef(casting);
   castingRef.current = casting;
   const reconnectRef = useRef(() => {});
+  const castTimeoutRef = useRef(() => {});
+  const tracksRef = useRef(tracks);
+  tracksRef.current = tracks;
   useEffect(() => { startCast(); }, []);
 
   const url = activeTrack ? activeTrack.url : null;
@@ -65,6 +87,8 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
     if (!audio || !urlRef.current) return;
     clearTimers();
     if (castingRef.current) {
+      // no sound on the speaker in time counts as a failure (see castTimeout)
+      timers.current.stall = setTimeout(() => castTimeoutRef.current(), CAST_TIMEOUT);
       castLoad({ url: urlRef.current, station: stationRef.current }).catch(() => reconnectRef.current());
       return;
     }
@@ -86,12 +110,26 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
   const reconnect = useCallback(() => {
     if (!wantPlay.current) return;
     clearTimers();
+    // the speaker keeps failing: stop and say so, rather than retry forever
+    if (castingRef.current && timers.current.attempts >= CAST_TRIES - 1) {
+      wantPlay.current = false;
+      setPhase('idle');
+      say("Couldn't play this on the speaker. Press Play to try again.", 6000);
+      return;
+    }
     setPhase('reconnecting');
     const delay = Math.min(15000, 1000 * 2 ** timers.current.attempts);
     timers.current.attempts += 1;
     timers.current.retry = setTimeout(connect, delay);
-  }, [connect]);
+  }, [connect, say]);
   reconnectRef.current = reconnect;
+  castTimeoutRef.current = () => {
+    if (!castingRef.current || !wantPlay.current) return;
+    wantPlay.current = false;
+    clearTimers();
+    setPhase('idle');
+    say("The speaker isn't responding. Press Play to try again.", 6000);
+  };
 
   const play = useCallback(() => {
     if (!urlRef.current) return;
@@ -113,10 +151,12 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
   }, []);
 
   // Eject or a tape swap: drop the connection too, which also clears the phone notification.
+  // (Not when the swap is the radio taking up what the speaker already plays: see adopt.)
+  const adopting = useRef(null);
   const stop = useCallback(() => {
     wantPlay.current = false;
     clearTimers();
-    if (castingRef.current) castStop();
+    if (castingRef.current && !adopting.current) castStop();
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
@@ -168,32 +208,89 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
   // the tape was ejected or swapped
   useEffect(() => stop, [url, stop]);
 
-  // Connecting to a Chromecast moves the sound there: the page's stream is dropped and a loaded
-  // tape starts on the Chromecast. Disconnecting leaves the radio stopped, not blaring locally.
+  // Take up a stream the speaker is already playing (after reloading the tab that cast it, or
+  // joining a cast another tab of ours started): its tape goes in the radio, shown as it is.
+  const pendingAdopt = useRef(null);
+  const showRemote = (remote) => {
+    castAdopt(remote.url);
+    clearTimers();
+    timers.current.attempts = 0;
+    wantPlay.current = remote.state !== 'PAUSED';
+    setPhase(remote.state === 'PLAYING' ? 'playing' : remote.state === 'BUFFERING' ? 'connecting' : 'idle');
+  };
+  const adopt = (remote) => {
+    const list = tracksRef.current;
+    if (!list) { pendingAdopt.current = remote; return; }   // stations not loaded yet
+    pendingAdopt.current = null;
+    const track = list.find((t) => t.url === remote.url);
+    if (!track) return;                                      // not one of ours
+    dlog('radio adopts', { url: remote.url, state: remote.state });
+    if (track.url === urlRef.current) { showRemote(remote); return; }
+    adopting.current = remote;
+    setActiveTrack(track);
+  };
+  useEffect(() => {
+    const a = adopting.current;
+    if (a && a.url === url) { adopting.current = null; showRemote(a); }
+  }, [url]);
+  useEffect(() => {
+    if (tracks && pendingAdopt.current && castingRef.current) adopt(pendingAdopt.current);
+  }, [tracks]);
+
+  // Someone else's stream came on the speaker while the radio was playing on it.
+  const takeover = () => {
+    wantPlay.current = false;
+    clearTimers();
+    setPhase('idle');
+    say('Speaker taken over.', 5000);
+  };
+
+  // Connecting to a Chromecast moves the sound there: the page's stream is dropped and the tape
+  // you were playing starts on the speaker. If you weren't playing and the speaker already plays
+  // one of our stations, the radio takes that up instead. Disconnecting leaves the radio
+  // stopped, not blaring locally, with a note if the cast ended without Stop casting here.
   const wasCasting = useRef(casting);
+  const joinedAt = useRef(0);
   useEffect(() => {
     if (wasCasting.current === casting) return;
     wasCasting.current = casting;
     clearTimers();
     if (casting) {
+      const wasPlaying = wantPlay.current && !!urlRef.current;
       const audio = audioRef.current;
       if (audio && audio.getAttribute('src')) {
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
       }
-      if (urlRef.current) play();
+      joinedAt.current = wasPlaying ? 0 : Date.now();
+      const remote = castMedia();
+      dlog('radio cast connected', { wasPlaying, tape: urlRef.current, remote });
+      if (wasPlaying) play();
+      else if (remote && remote.url && STREAM_ON.includes(remote.state)) adopt(remote);
+      else if (urlRef.current) play();
       else setPhase('idle');
     } else {
+      const unexpected = wantPlay.current && !castEndedByUs();
+      dlog('radio cast disconnected', { unexpected });
       wantPlay.current = false;
       setPhase('idle');
+      if (unexpected) say('The cast ended.', 5000);
     }
   }, [casting, play]);
 
   // The Chromecast's own player: it decides when the radio is playing while casting.
   useEffect(() => {
     if (!casting) return undefined;
-    setCastPlayerListener((state, idleReason) => {
+    setCastPlayerListener(({ state, reason: idleReason, url: remoteUrl, ours }) => {
+      // a stream this page didn't start
+      if (remoteUrl && !ours) {
+        if (!STREAM_ON.includes(state)) return;
+        if (wantPlay.current) takeover();
+        // just joined a speaker already playing (its status can arrive a moment after connecting)
+        else if (Date.now() - joinedAt.current < 8000) adopt({ url: remoteUrl, state });
+        return;
+      }
       if (state === 'PLAYING') {
         if (!wantPlay.current) return;
         clearTimers();
@@ -247,15 +344,7 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
 
   // Next: skip the song on the station. A short note shows on the screen, and if the radio is
   // playing it reconnects so you hear the new song now rather than after your buffer runs out.
-  const [notice, setNotice] = useState(null);
   const [nextWait, setNextWait] = useState(false);
-  const noticeTimer = useRef(null);
-  const say = (text, ms = 3000) => {
-    clearTimeout(noticeTimer.current);
-    setNotice(text);
-    noticeTimer.current = setTimeout(() => setNotice(null), ms);
-  };
-  useEffect(() => () => clearTimeout(noticeTimer.current), []);
   // After a press: the song it was meant to skip, until the station list shows a new one
   const skipFrom = useRef(null);
   const skipPoll = useRef(null);
@@ -301,6 +390,7 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
   useEffect(() => {
     onPlayingChange(on);
   }, [on, onPlayingChange]);
+  useEffect(() => { dlog('radio phase', { phase, casting, url }); }, [phase]);
 
   // song title and play / pause on the lock screen and on headphone buttons
   useEffect(() => {

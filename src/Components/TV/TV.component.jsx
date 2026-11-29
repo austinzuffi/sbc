@@ -1,11 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 
-// A television for the video streams (Icecast mounts that send video/webm).
-// Power turns it on, CH steps through the channels, and it starts with the sound off
-// so it doesn't talk over the radio.
-const TV = ({ channels }) => {
+// only downloaded when the visualizer channel first comes on
+const Visualizer = lazy(() => import('./Visualizer.component'));
+
+// the last channel is always the visualizer, drawn from the radio
+const VISUALIZER = { id: 'visualizer', kind: 'visualizer', station: 'VISUALIZER' };
+
+// A television for the video streams (Icecast mounts that send video/webm), plus a
+// visualizer channel that dances to the radio. Power turns it on, CH steps through the
+// channels, and it starts with the sound off so it doesn't talk over the radio.
+const TV = ({ channels: videoChannels, radioOn }) => {
   const videoRef = useRef(null);
+  const glassRef = useRef(null);
+  const clickTimer = useRef(null);
   const [power, setPower] = useState(false);
   const [sound, setSound] = useState(false);
   const [channelId, setChannelId] = useState(null);
@@ -13,10 +21,14 @@ const TV = ({ channels }) => {
   const [picture, setPicture] = useState(false);
   // how many times the channel knob has been clicked; it turns even when nothing is on
   const [clicks, setClicks] = useState(0);
+  // counts clicks on the visualizer's picture, each one asks for the next preset
+  const [presetClicks, setPresetClicks] = useState(0);
 
-  const channel = channels.find((c) => c.id === channelId) || channels[0] || null;
-  const number = channel ? channels.indexOf(channel) + 1 : 0;
-  const url = power && channel ? channel.url : null;
+  const channels = [...videoChannels, VISUALIZER];
+  const channel = channels.find((c) => c.id === channelId) || channels[0];
+  const number = channels.indexOf(channel) + 1;
+  const visualizer = power && channel.kind === 'visualizer';
+  const url = power && !visualizer ? channel.url : null;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -58,19 +70,33 @@ const TV = ({ channels }) => {
 
   // double-click the picture for full screen, and again (or Esc) to come back
   const toggleFullScreen = () => {
-    const video = videoRef.current;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (picture && video.requestFullscreen) video.requestFullscreen().catch(() => {});
+    clearTimeout(clickTimer.current);
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+      return;
+    }
+    // the visualizer goes full screen with its glass, a video by itself
+    const el = visualizer ? glassRef.current : picture ? videoRef.current : null;
+    if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {});
   };
+
+  // a single click on the visualizer is the next preset; wait a moment in case it's a double-click
+  const onGlassClick = () => {
+    if (!visualizer || !radioOn) return;
+    clearTimeout(clickTimer.current);
+    clickTimer.current = setTimeout(() => setPresetClicks((n) => n + 1), 250);
+  };
+  useEffect(() => () => clearTimeout(clickTimer.current), []);
 
   const nextChannel = () => {
     setClicks(clicks + 1);
-    if (channels.length) setChannelId(channels[number % channels.length].id);
+    setChannelId(channels[number % channels.length].id);
   };
 
   let message = '';
-  if (power && !channel) message = 'NO SIGNAL';
-  else if (power && !picture) message = `TUNING CH ${number}`;
+  if (visualizer && !radioOn) message = 'PLAY THE RADIO';
+  else if (power && !visualizer && !picture) message = `TUNING CH ${number}`;
+  const showing = visualizer ? radioOn : picture;
 
   return (
     <Set className="sbc-tv" data-power={power ? 'on' : 'off'}>
@@ -78,10 +104,21 @@ const TV = ({ channels }) => {
       <Antenna className="sbc-tv-antenna" $tilt={24} />
       <Cabinet className="sbc-tv-cabinet">
         <Tube className="sbc-tv-tube">
-          <Glass className="sbc-tv-glass" $on={power} onDoubleClick={toggleFullScreen} title={picture ? "Double-click for full screen" : undefined}>
-            {power && !picture && <Static />}
-            <Picture ref={videoRef} muted={!sound} playsInline $show={picture} />
-            {power && channel && picture && <Osd>{`CH ${number} ${channel.station || ''}`}</Osd>}
+          <Glass
+            ref={glassRef}
+            className="sbc-tv-glass"
+            $on={power}
+            onClick={onGlassClick}
+            onDoubleClick={toggleFullScreen}
+            title={visualizer && radioOn ? 'Click for the next picture, double-click for full screen'
+              : picture ? 'Double-click for full screen' : undefined}
+          >
+            {power && !showing && <Static />}
+            <Picture ref={videoRef} muted={!sound} playsInline $show={picture && !visualizer} />
+            {visualizer && radioOn && (
+              <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>
+            )}
+            {power && showing && <Osd>{`CH ${number} ${channel.station || ''}`}</Osd>}
             {message && <Message role="status">{message}</Message>}
             <Glare />
           </Glass>
@@ -156,6 +193,12 @@ const Glass = styled.div`
   overflow: hidden;
   border-radius: 12% / 14%;
   background: ${(props) => (props.$on ? '#0b0b0b' : '#23272b')};
+
+  /* the visualizer full screen: the whole screen, not the TV's rounded glass */
+  &:fullscreen {
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
 `;
 
 // television snow

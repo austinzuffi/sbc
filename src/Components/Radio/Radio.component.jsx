@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 // components
 import Cassette from '../Cassette/Cassette.component';
 import VolumeKnob from './VolumeKnob.component';
+import { registerRadioAudio } from '../../radioAudio';
 
 // libraries
 import styled from 'styled-components';
@@ -209,7 +210,8 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
           {activeTrack ? <Cassette track={activeTrack} reduced={true} /> : <THEMEINSERTGOTH className="sbc-slot">------------------------------------</THEMEINSERTGOTH>}
         </THEMERADIOINSERTGOTH>
       </THEMERADIOMAINGOTH>
-      <audio ref={audioRef} preload="none" />
+      {/* crossOrigin lets the TV's visualizer read the sound (see radioAudio.js) */}
+      <audio ref={(el) => { audioRef.current = el; registerRadioAudio(el); }} preload="none" crossOrigin="anonymous" />
     </THEMEBODYGOTH>
   );
 }

@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "butterchurn": "^2.6.7",
+    "butterchurn-presets": "^2.4.7",
     "framer-motion": "^12.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

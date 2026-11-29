@@ -26,6 +26,26 @@ const CAST_TRIES = 4;
 // the speaker's player states that mean a stream is on it
 const STREAM_ON = ['PLAYING', 'BUFFERING', 'PAUSED'];
 
+// The plus on the screen (like Spotify's add button) looks the song up on Spotify. It's a plain link, so a phone with the
+// Spotify app usually opens it there. Things in square brackets ("[FLAC]", "[013 DJ]") and a
+// file extension (a song shown by its file name) are left out of the search.
+const spotifySearch = (title) => {
+  const q = (title || '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return q ? `https://open.spotify.com/search/${encodeURIComponent(q)}` : null;
+};
+
+// Spotify's add button: a thin ring with a round-ended plus, in the screen's ink
+const PlusIcon = () => (
+  <svg width="1.05em" height="1.05em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 7.5v9M7.5 12h9" />
+  </svg>
+);
+
 const VOLUME_KEY = 'sbc.volume';
 const savedVolume = () => {
   try {
@@ -414,6 +434,8 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   const speaker = cast.device || 'the speaker';
   // shown once Chrome has found a Cast device on the network
   const castable = ['available', 'connecting', 'connected'].includes(cast.state);
+  // the song on air, when the station says what it is
+  const likeUrl = activeTrack ? spotifySearch(activeTrack.title) : null;
   const screen = notice || (!activeTrack
     ? (nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')
     : {
@@ -458,7 +480,21 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
       <VolumeKnob value={knob} onChange={changeVolume} label={casting ? 'Speaker volume' : 'Volume'} />
       <THEMERADIOMAINGOTH id="radio-insert" className="sbc-deck">
         <THEMERADIOINSERTGOTH id="insert-here" className="sbc-deck-inset">
-          <THEMESCREENGOTH className="sbc-screen" $castable={castable}>
+          <THEMESCREENGOTH className="sbc-screen" $castable={castable} $likeable={!!likeUrl}>
+            {likeUrl && (
+              <LikeLink
+                as="a"
+                className="sbc-like"
+                href={likeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Find ${activeTrack.title} on Spotify`}
+                title={`Find on Spotify: ${activeTrack.title}`}
+                onClick={() => dlog('like', { song: activeTrack.title, url: likeUrl })}
+              >
+                <PlusIcon />
+              </LikeLink>
+            )}
             <ScreenText role="status">{screen}</ScreenText>
             {castable && (
               <CastButton
@@ -564,6 +600,13 @@ const Screen = styled.div`
   text-align: center;
 `;
 
+// the plus: the same lit segment, in the top-left corner (a link, rendered as <a>)
+const LikeLink = styled(CastButton)`
+  right: auto;
+  left: .15rem;
+  text-decoration: none;
+`;
+
 // the words on the screen, cut off after a few lines, with pioneer's blinking block cursor
 const ScreenText = styled.span`
   display: -webkit-box;
@@ -589,8 +632,9 @@ const THEMESCREENGOTH = styled(Screen)`
   position: relative;
   background: var(--screen);
   color: var(--screen-ink);
-  /* room for the cast button in the corner */
+  /* room for the cast button and the plus in the corners */
   ${(p) => p.$castable && 'padding-right: 1.4rem;'}
+  ${(p) => p.$likeable && 'padding-left: 1.4rem;'}
 `
 
 const Insert = styled.div`

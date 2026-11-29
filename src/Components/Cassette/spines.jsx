@@ -8,7 +8,7 @@ export const PICKS = {
   '/avalon': 'starburst',
   '/jungle': 'whitelabel',
   '/ozric': 'dimension',
-  '/blackberry': 'picking',
+  '/blackberry': 'homedub',
 };
 
 const Star = () => (

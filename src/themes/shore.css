@@ -153,6 +153,7 @@
   .sbc-play { width: 3.5rem; border-radius: 55% 45% 50% 50% / 60% 55% 45% 40%; }
   .sbc-pause { width: 3.3rem; border-radius: 48% 52% 45% 55% / 50% 60% 40% 50%; }
   .sbc-eject { width: 5.4rem; border-radius: 40% 60% 55% 45% / 60% 50% 50% 40%; }
+  .sbc-next { width: 3.4rem; border-radius: 52% 48% 55% 45% / 45% 55% 50% 50%; }
 
   .sbc-deck {
     border: .07rem solid rgb(229 237 248 / .7);

@@ -9,8 +9,14 @@ import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolum
 // libraries
 import styled from 'styled-components';
 import { motion } from "framer-motion";
-import { GiPlayButton, GiPauseButton } from 'react-icons/gi';
+import { GiPlayButton, GiPauseButton, GiNextButton } from 'react-icons/gi';
 import { MdEject, MdCast, MdCastConnected } from 'react-icons/md';
+
+// The Next button asks nginx on Whatbox to skip the song playing on the station, for everyone
+// (see radio/autodj.sh in softboys-club). Live DJs and video can't be skipped.
+const NEXT_URL = import.meta.env.REACT_APP_NEXT_URL || 'https://nginx.softboys.club';
+const NEXT_COOLDOWN = 15000;  // the auto DJ ignores a press in a song's first 15 seconds anyway
+const canSkip = (track) => !!track && track.kind !== 'video' && track.id !== '/live' && /^\/[a-z0-9]{1,24}$/.test(track.id);
 
 const VOLUME_KEY = 'sbc.volume';
 const savedVolume = () => {
@@ -239,6 +245,58 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
     }
   }, [volume]);
 
+  // Next: skip the song on the station. A short note shows on the screen, and if the radio is
+  // playing it reconnects so you hear the new song now rather than after your buffer runs out.
+  const [notice, setNotice] = useState(null);
+  const [nextWait, setNextWait] = useState(false);
+  const noticeTimer = useRef(null);
+  const say = (text, ms = 3000) => {
+    clearTimeout(noticeTimer.current);
+    setNotice(text);
+    noticeTimer.current = setTimeout(() => setNotice(null), ms);
+  };
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+  // After a press: the song it was meant to skip, until the station list shows a new one
+  const skipFrom = useRef(null);
+  const skipPoll = useRef(null);
+  const endSkip = () => { skipFrom.current = null; clearInterval(skipPoll.current); };
+  useEffect(() => { setNotice(null); setNextWait(false); endSkip(); }, [url]);
+  useEffect(() => endSkip, []);
+  // the new song is on: reconnect so it plays now, not after the buffer of the old one
+  const skipped = () => {
+    endSkip();
+    if (wantPlay.current) connect();
+  };
+  useEffect(() => {
+    if (skipFrom.current !== null && nowPlaying !== skipFrom.current) skipped();
+  }, [nowPlaying]);
+  const skippable = canSkip(activeTrack);
+  const next = async () => {
+    if (!skippable || nextWait) return;
+    const id = activeTrack.id;
+    setNextWait(true);
+    setTimeout(() => setNextWait(false), NEXT_COOLDOWN);
+    say('Skipping...', 2500);
+    try {
+      const res = await fetch(`${NEXT_URL}/next${id}`, { method: 'PUT', body: '' });
+      if (urlRef.current !== activeTrack.url) return;
+      if (res.status === 404) { say("This station can't skip."); return; }
+      if (!res.ok) throw new Error(String(res.status));
+      // ask for the station list every second until the title changes (the auto DJ takes a
+      // moment to let the old song go); after 10 seconds reconnect anyway
+      skipFrom.current = nowPlaying;
+      let tries = 0;
+      clearInterval(skipPoll.current);
+      skipPoll.current = setInterval(() => {
+        if (++tries > 10) { skipped(); return; }
+        window.dispatchEvent(new Event('sbc:stations'));
+      }, 1000);
+    } catch {
+      say("Couldn't skip. Try again?");
+      setNextWait(false);
+    }
+  };
+
   const on = phase !== 'idle';
   useEffect(() => {
     onPlayingChange(on);
@@ -266,18 +324,19 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
   const speaker = cast.device || 'the speaker';
   // shown once Chrome has found a Cast device on the network
   const castable = ['available', 'connecting', 'connected'].includes(cast.state);
-  const screen = !activeTrack
+  const screen = notice || (!activeTrack
     ? (nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')
     : {
         idle: 'Press Play?',
         connecting: 'Tuning in...',
         playing: `Now Playing: ${nowPlaying}`,
         reconnecting: offAir ? 'This station went off air. Waiting for it...' : 'Lost the signal. Retrying...'
-      }[phase];
+      }[phase]);
 
   const PlayButton = activeTrack ? PlayActive : PlayInactive;
   const PauseButton = activeTrack ? PauseActive : PauseInactive;
   const EjectButton = activeTrack ? EjectActive : EjectInactive;
+  const NextButton = skippable && !nextWait ? NextActive : NextInactive;
 
   return (
     <THEMEBODYGOTH id="radio-body" className="sbc-radio" data-phase={phase} data-loaded={activeTrack ? 'yes' : 'no'}>
@@ -292,6 +351,18 @@ const Radio = ({activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChan
           <EjectButton className="sbc-btn sbc-eject" type="button" aria-label="Eject the tape" onClick={() => { stop(); setActiveTrack(null); }}>
             <MdEject size='2em' />
           </EjectButton>
+        </motion.div>
+        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+          <NextButton
+            className="sbc-btn sbc-next"
+            type="button"
+            aria-label="Next song (skips it for everyone listening)"
+            title={!skippable ? (activeTrack ? "This station can't skip" : 'Next song') : nextWait ? 'Just skipped, give it a moment' : 'Next song, for everyone listening'}
+            disabled={!skippable || nextWait}
+            onClick={next}
+          >
+            <GiNextButton size='1.8em' />
+          </NextButton>
         </motion.div>
       </RadioButtons>
       <VolumeKnob value={knob} onChange={changeVolume} label={casting ? 'Speaker volume' : 'Volume'} />
@@ -532,7 +603,7 @@ const Eject = styled.button`
   border-right: outset .3rem var(--btn-edge);
   transform: skew(-30deg, 0deg);
   height: 2rem;
-  width: 8rem;
+  width: 5rem;
 `;
 
 const EjectActive = styled(Eject)`
@@ -543,6 +614,17 @@ const EjectActive = styled(Eject)`
 const EjectInactive = styled(Eject)`
   background-color: var(--btn);
   color: var(--btn-ink);
+`;
+
+const NextActive = styled(Pause)`
+  background-color: var(--next);
+  color: var(--next-ink);
+`;
+
+const NextInactive = styled(Pause)`
+  background-color: var(--btn);
+  color: var(--btn-ink);
+  &:disabled { cursor: default; }
 `;
 
 

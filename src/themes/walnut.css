@@ -156,7 +156,7 @@
     box-shadow: 0 .2rem .3rem rgb(48 38 37 / .4);
     cursor: pointer;
   }
-  .sbc-play, .sbc-pause { width: 3.6rem; }
+  .sbc-play, .sbc-pause, .sbc-next { width: 3.6rem; }
   .sbc-eject { width: 5.6rem; }
 
   /* the speaker panel: cloth in a wooden frame */

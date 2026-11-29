@@ -215,17 +215,18 @@
   }
 
   .sbc-radio-buttons {
-    gap: .5rem;
+    gap: .4rem;
     margin-bottom: .7rem;
   }
 
   /* an ON AIR lamp in the corner: dull when stopped, amber and blinking while tuning in,
      green when the music is playing */
+  /* the words sit under the lamp, so the four buttons have the width */
   .sbc-radio-buttons::before {
     content: 'ON AIR';
     position: absolute;
-    top: 1.25rem;
-    right: 2.2rem;
+    top: 2rem;
+    right: .85rem;
     font-family: var(--jelly-dots);
     font-size: .5rem;
     color: rgb(42 46 49 / .75);
@@ -262,8 +263,8 @@
     box-shadow: var(--jelly-button);
     cursor: pointer;
   }
-  .sbc-play, .sbc-pause { width: 3.4rem; }
-  .sbc-eject { width: 5rem; }
+  .sbc-play, .sbc-pause, .sbc-next { width: 3.1rem; }
+  .sbc-eject { width: 4.4rem; }
 
   /* the shell is thin plastic */
   .sbc-radio { --radio-border: .07rem; }

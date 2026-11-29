@@ -70,12 +70,16 @@ const App = () => {
       if (alive) timer = setTimeout(load, document.hidden ? 30000 : 10000);
     };
     const onVisible = () => { if (!document.hidden) load(); };
+    // the radio asks for a fresh list after its Next button skips a song
+    const onAsk = () => load();
     load();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('sbc:stations', onAsk);
     return () => {
       alive = false;
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('sbc:stations', onAsk);
     };
   }, []);
 

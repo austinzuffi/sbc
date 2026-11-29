@@ -41,11 +41,30 @@ const deviceName = () => {
   return device ? device.friendlyName : null;
 };
 
+// The Chromecast's player state, from its media status (the most direct source) or the
+// RemotePlayer. Told to the radio only when it changes, as several updates can arrive for one.
+let lastReport = '';
+let watchedMedia = null;
 const reportPlayer = () => {
-  if (!onPlayer || !player) return;
+  if (!onPlayer || !context) return;
   const session = context.getCurrentSession();
   const media = session && session.getMediaSession();
-  onPlayer(player.playerState, media ? media.idleReason : null);
+  const state = (media && media.playerState) || (player && player.playerState) || null;
+  const reason = media ? media.idleReason || null : null;
+  const key = `${state}:${reason}`;
+  if (!state || key === lastReport) return;
+  lastReport = key;
+  onPlayer(state, reason);
+};
+// listen to a newly loaded stream's status updates directly
+const watchMedia = () => {
+  const session = context && context.getCurrentSession();
+  const media = session && session.getMediaSession();
+  if (media && media !== watchedMedia && media.addUpdateListener) {
+    watchedMedia = media;
+    media.addUpdateListener(reportPlayer);
+  }
+  reportPlayer();
 };
 
 const init = () => {
@@ -97,6 +116,7 @@ export const useCast = () => useSyncExternalStore(subscribe, () => snapshot);
 
 export const setCastPlayerListener = (fn) => {
   onPlayer = fn;
+  lastReport = '';
 };
 
 // opens Chrome's device picker; a cancel is not an error
@@ -125,9 +145,11 @@ export const castLoad = ({ url, station }) => {
   info.metadata = meta;
   const request = new media.LoadRequest(info);
   request.autoplay = true;
+  lastReport = '';
   return session.loadMedia(request).then((error) => {
     // older SDKs resolve with an error code instead of rejecting
     if (error) throw new Error(String(error));
+    watchMedia();
   });
 };
 

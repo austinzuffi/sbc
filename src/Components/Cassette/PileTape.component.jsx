@@ -8,6 +8,8 @@ import './spines.css';
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 // a press shorter than this is a tap, which loads the tape; a longer one is just a look
 const TAP_MS = 280;
+// same phone rule as the rest of the site (the footer's theme button, the header)
+const PHONE = '(max-width: 799px), (orientation: portrait)';
 // each tape sits a little off-line, like a real pile
 const NUDGE = ['-.5rem', '.35rem', '-.15rem', '.6rem', '-.35rem', '.2rem'];
 
@@ -39,21 +41,30 @@ const PileTape = ({ track, index, activeTrack, setActiveTrack, constraintsRef })
     move(z, toFace ? 1.5 * rem() : restZ());
   };
 
-  // While it moves, check whether the tape is over the radio's slot: it loads once the bottom
-  // of its face is past the bottom of the slot and it overlaps it sideways. Measured live, so
-  // it stays right after a resize or the phone turning.
+  // Is the tape over the radio? On a wide screen it has to go into the slot: the bottom of its
+  // face past the bottom of the slot, overlapping it sideways. On a phone a finger hides the
+  // slot, so anywhere on the radio counts: the face reaching the radio's top edge, overlapping
+  // it sideways. Measured each time, so it stays right after a resize or the phone turning.
+  const overRadio = () => {
+    if (!face.current) return false;
+    const t = face.current.getBoundingClientRect();
+    const phone = window.matchMedia(PHONE).matches;
+    const target = document.getElementById(phone ? 'radio-body' : 'insert-here');
+    if (!target) return false;
+    const r = target.getBoundingClientRect();
+    const sideways = t.right >= r.left && t.left <= r.right;
+    return sideways && (phone ? t.bottom >= r.top : t.bottom >= r.bottom);
+  };
+
+  // load it as soon as it gets there while being dragged
   useEffect(() => {
     const check = () => {
-      const slot = document.getElementById('insert-here');
-      if (activeTrack || !face.current || !slot || !dragging.current) return;
-      const t = face.current.getBoundingClientRect();
-      const s = slot.getBoundingClientRect();
-      if (t.bottom >= s.bottom && t.right >= s.left && t.left <= s.right) setActiveTrack(track);
+      if (!activeTrack && dragging.current && overRadio()) setActiveTrack(track);
     };
     const offX = x.on('change', check);
     const offY = y.on('change', check);
     return () => { offX(); offY(); };
-  }, [activeTrack, setActiveTrack, track, x, y]);
+  });
 
   // after the first layout, and when the screen size changes the tape's size
   useEffect(() => {
@@ -77,7 +88,12 @@ const PileTape = ({ track, index, activeTrack, setActiveTrack, constraintsRef })
       style={{ x, y, zIndex: out ? 50 : 20 - index, left: NUDGE[index % NUDGE.length] }}
       onPointerDown={() => { pressedAt.current = performance.now(); dragging.current = false; turn(true); }}
       onDragStart={() => { dragging.current = true; }}
-      onDragEnd={() => { dragging.current = false; turn(false); }}
+      onDragEnd={() => {
+        dragging.current = false;
+        // let go on the radio: load it, even if the last move didn't count yet
+        if (!activeTrack && overRadio()) setActiveTrack(track);
+        else turn(false);
+      }}
       onTap={() => {
         if (dragging.current) return;
         if (performance.now() - pressedAt.current < TAP_MS) load();

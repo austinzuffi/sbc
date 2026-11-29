@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // components
 import Radio from '../Radio/Radio.component';
-import Cassette from '../Cassette/Cassette.component';
+import PileTape from '../Cassette/PileTape.component';
 import Disco from '../Disco/Disco.component';
 import TV from '../TV/TV.component';
 
@@ -42,19 +42,8 @@ const Player = ({ tracks, channels, setDancing }) => {
     setDancing(spinTheBall);
   }, [spinTheBall, setDancing]);
 
-  const Cassettes = (tracks && tracks.length) ? tracks.map((track) => {
-    if (activeTrack === null || activeTrack.id !== track.id) {
-      return (
-        <Row className="sbc-tape-row" key={track.id} >
-          <Cassette track={track} constraintsRef={constraintsRef} activeTrack={activeTrack} setActiveTrack={setLoaded} />
-        </Row>
-      )
-    } else {
-      return (
-        <Row className="sbc-tape-row" key={track.id}></Row>
-      )
-    }
-  }) : [];
+  // the tapes not in the radio, lying in a pile with their spines out
+  const pile = (tracks || []).filter((t) => !activeTrack || t.id !== activeTrack.id);
 
   const DiscoBall = activeTrack === null ?  null :  <Disco spinTheBall={spinTheBall} />;
   // loaded, but no streams are live
@@ -68,7 +57,11 @@ const Player = ({ tracks, channels, setDancing }) => {
           <Radio activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} />
         </Bottom>
         <Top className="sbc-tapes">
-          {Cassettes}
+          <div className="sbc-pile">
+            {pile.map((track, i) => (
+              <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={activeTrack} setActiveTrack={setLoaded} />
+            ))}
+          </div>
         </Top>
       </motion.div>
       <Background className="sbc-dim" $activeTrack={activeTrack} $spinTheBall={spinTheBall}/>
@@ -91,19 +84,6 @@ const Background = styled.div`
   height: 100%;
   background-color: ${props => props.$activeTrack !== null  && 'rgb(0, 0, 0, .5)'};
   animation: ${props => props.$spinTheBall === true  && 'reflect 4s forwards infinite'};
-`
-
-const Row = styled.div`
-  position: relative;
-  width: 15rem;
-  margin: 0 auto;
-  height: 10rem;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 1rem;
-  overflow: none;
-  margin-bottom: 2rem;
 `
 
 const Bottom = styled.div`

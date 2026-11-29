@@ -1,86 +1,25 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import styled from 'styled-components';
-import { motion, useMotionValue } from "framer-motion";
 
-const Cassette = ({activeTrack, track, constraintsRef, reduced, setActiveTrack}) => {
-  const tape = useRef(null);
-  const pressedAt = useRef({ x: 0, y: 0 });
-  const y = useMotionValue(0);
-  const x = useMotionValue(0);
-  const name = track.station || track.title || 'Mystery Tape';
+// The tape as it sits in the radio: only its top edge sticks out of the deck.
+const Cassette = ({ track }) => (
+  <CassetteClosed className="sbc-tape sbc-tape-loaded">
+    <Title className="sbc-tape-label">{track.genre || 'Just Chill'}</ Title>
+  </CassetteClosed>
+);
 
-  // allows a user to set a track to active by dragging it to the loader
-  useEffect(() => {
-    if (reduced) return undefined;
-    // Measured while dragging, so it stays right after the window is resized or the phone is
-    // turned: the tape loads once its bottom edge is past the bottom of the slot and it is over it.
-    function checkActive() {
-      const slot = document.getElementById('insert-here');
-      if (activeTrack || !tape.current || !slot) return;
-      const t = tape.current.getBoundingClientRect();
-      const s = slot.getBoundingClientRect();
-      if (t.bottom >= s.bottom && t.right >= s.left && t.left <= s.right) {
-        setActiveTrack(track);
-      }
-    }
-
-    const unsubscribeY = y.on("change", checkActive);
-    const unsubscribeX = x.on("change", checkActive);
-
-    return () => {
-      unsubscribeY();
-      unsubscribeX();
-    };
-  }, [activeTrack, reduced, setActiveTrack, track, x, y]);
-
-  // a tap, click, Enter or Space loads the tape too
-  const load = () => {
-    if (!activeTrack) setActiveTrack(track);
-  };
-  const onTap = () => {
-    // letting go at the end of a drag is not a tap
-    if (Math.hypot(x.get() - pressedAt.current.x, y.get() - pressedAt.current.y) < 6) load();
-  };
-  const onKeyDown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      load();
-    }
-  };
-
-  if (reduced) {
-    return (
-      <CassetteClosed className="sbc-tape sbc-tape-loaded">
-        <Title className="sbc-tape-label">{track.genre || 'Just Chill'}</ Title>
-      </CassetteClosed>
-    )
-  } else if (activeTrack === null || activeTrack.id !== track.id) {
-    return (
-      <motion.div
-        ref={tape}
-        drag
-        style={{ x, y }}
-        dragConstraints={constraintsRef}
-        onPointerDown={() => { pressedAt.current = { x: x.get(), y: y.get() }; }}
-        onTap={onTap}
-        onKeyDown={onKeyDown}
-        role="button"
-        tabIndex={0}
-        aria-label={`Load the ${name} tape`}
-      >
-        <CassetteOpen className="sbc-tape">
-        <Title className="sbc-tape-label">{name}</ Title>
-          <Holes className="sbc-tape-holes">
-              <Hole className="sbc-tape-hole"></Hole >
-              <Hole className="sbc-tape-hole"></Hole >
-          </Holes>
-          <CassetteBottom className="sbc-tape-genre">{track.genre}</CassetteBottom>
-        </CassetteOpen>
-      </motion.div>
-    );
-  }
-  return null;
-}
+// The front of the tape, with its label and reels. In the pile it is the top of the tape's
+// box (PileTape), so you see it when a tape is pulled out and turned to face you.
+export const CassetteFace = ({ track, name }) => (
+  <CassetteOpen className="sbc-tape">
+    <Title className="sbc-tape-label">{name}</ Title>
+    <Holes className="sbc-tape-holes">
+      <Hole className="sbc-tape-hole"></Hole >
+      <Hole className="sbc-tape-hole"></Hole >
+    </Holes>
+    <CassetteBottom className="sbc-tape-genre">{track.genre}</CassetteBottom>
+  </CassetteOpen>
+);
 
 const Title = styled.div`
   text-align: center;

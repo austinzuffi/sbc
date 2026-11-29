@@ -12,6 +12,8 @@ import { AiFillGithub } from 'react-icons/ai';
 // resouces
 import headerImg from './Images/text.png';
 import { fetchStations, defaultTracks } from './stations';
+// the version in the footer is package.json's, so it moves with every release
+import { version } from '../package.json';
 
 // Themes. The colors are in index.css. A theme that changes more than colors also has a
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
@@ -133,7 +135,7 @@ const App = () => {
         <ThemeButton className="sbc-theme-button" type="button" title="Change the colors" onClick={() => setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length])}>
           theme: {theme}
         </ThemeButton>
-        <Wide>v0.2.1</Wide>
+        <Wide>v{version}</Wide>
       </Footer>
     </Body>
   );

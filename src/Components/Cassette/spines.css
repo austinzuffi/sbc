@@ -171,3 +171,14 @@
 .s-b4 .ripening { width: 22cqw; flex: none; }
 .s-b4 .flower { width: 5cqw; flex: none; }
 .s-b4 .nm { font: 700 6.6cqw/1 'Caveat', cursive; color: #f6f0dc; text-shadow: 0 .25cqw .4cqw rgb(0 0 0 / .45); }
+
+/* Searching for the Perfect Beat: sampler */
+.s-pb2 { background: linear-gradient(180deg, #ddd7c7, #bdb6a4); }
+.s-pb2 .pads { display: grid; grid-template-columns: repeat(4, 2.5cqw); gap: .6cqw; flex: none; }
+.s-pb2 .pads i { aspect-ratio: 1; background: #4a4740; border-radius: .3cqw; box-shadow: inset 0 -.25cqw 0 rgb(0 0 0 / .45); }
+.s-pb2 .pads i:nth-child(6) { background: #c8342c; }
+.s-pb2 .lcd { flex: 1; min-width: 0; background: #1a0605; border-radius: .5cqw; padding: 1.3cqw 2cqw; box-shadow: inset 0 0 0 .35cqw #6b665a; text-align: center; }
+.s-pb2 .nm { font: 400 4.4cqw/1 'VT323', monospace; color: #ff3b2f; text-shadow: 0 0 .8cqw rgb(255 59 47 / .7); letter-spacing: .06em; white-space: nowrap; }
+.s-pb2 .knob { width: 6cqw; aspect-ratio: 1; flex: none; border-radius: 50%; position: relative; background: radial-gradient(circle at 40% 35%, #6d6a62, #2e2c28 70%); }
+.s-pb2 .knob::after { content: ""; position: absolute; left: 50%; top: 12%; width: .45cqw; height: 38%; background: #e8e2d0; transform: translateX(-50%) rotate(35deg); transform-origin: bottom; }
+.s-pb2 .vtag { color: #4a4740; }

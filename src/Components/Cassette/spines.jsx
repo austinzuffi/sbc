@@ -7,8 +7,9 @@ import React from 'react';
 export const PICKS = {
   '/avalon': 'starburst',
   '/jungle': 'whitelabel',
-  '/ozric': 'dimension',
-  '/blackberry': 'homedub',
+  '/ozric': 'stripes',
+  '/blackberry': 'masking',
+  '/perfectbeat': 'sampler',
 };
 
 const Star = () => (
@@ -107,6 +108,15 @@ const DESIGNS = {
     neon: { cls: 's-o3', body: () => (<>
       <div className="grow"><div className="nm">OZRIC</div><div className="sub">tentacles · rare &amp; unreleased</div></div>
       <span className="vtag">STEREO</span>
+    </>) },
+  },
+  '/perfectbeat': {
+    // drum-machine plastic: pads (one lit), the name on a red LED display, a knob
+    sampler: { cls: 's-pb2', body: () => (<>
+      <div className="pads">{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} />)}</div>
+      <div className="lcd"><span className="nm">SEARCHING FOR THE PERFECT BEAT</span></div>
+      <div className="knob" />
+      <span className="vtag">12-BIT</span>
     </>) },
   },
   '/blackberry': {

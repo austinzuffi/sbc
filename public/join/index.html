@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0b">
+  <title>Join Soft Boys Club</title>
+  <meta name="description" content="Join Soft Boys Club: the members' archive, and texts about the club if you want them.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/door.css">
+</head>
+<body>
+<main>
+  <a class="home" href="/">&larr; softboys.club</a>
+
+  <!-- The door between the front page and backstage (pioneer.softboys.club). -->
+  <h1>Backstage</h1>
+  <p class="lead">Backstage is the club's music archive, for members. Joining is free.</p>
+
+  <p class="member">Already a member? <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+
+  <h2>Join the club</h2>
+  <!-- Closed until sign-up works: the fields show what joining asks for, nothing is sent. -->
+  <form id="door" action="#" method="post" novalidate>
+    <label>
+      <span>Username</span>
+      <input type="text" name="username" autocomplete="username" minlength="3" maxlength="20"
+        pattern="[a-z0-9_]{3,20}" placeholder="3–20 letters, numbers or _" required>
+    </label>
+    <label>
+      <span>Password</span>
+      <input type="password" name="password" autocomplete="new-password" minlength="8"
+        placeholder="8 characters or more" required>
+    </label>
+    <label>
+      <span>Mobile number (US)</span>
+      <input type="tel" name="phone" autocomplete="tel-national" inputmode="tel"
+        placeholder="(555) 555-0123" required>
+      <span class="hint">We'll text a one-time code to confirm it. Msg &amp; data rates may
+        apply. Your number is never sold or shared.</span>
+    </label>
+
+    <label class="consent">
+      <input type="checkbox" name="sms_consent" value="yes">
+      <span>Optional: text me Soft Boys Club news, events and when the radio goes live.
+        I agree to receive recurring texts from Soft Boys Club at this number. Message
+        frequency varies (usually a few a month). Msg &amp; data rates may apply. Reply STOP
+        to stop, HELP for help. Not required to join. See our
+        <a href="/privacy/">privacy policy and texting terms</a>.</span>
+    </label>
+
+    <button type="submit" disabled>Opening soon</button>
+    <p class="closed">Sign-up isn't open yet. Check back soon.</p>
+  </form>
+</main>
+<script>
+  // Closed: never submit.
+  document.getElementById('door').addEventListener('submit', function (e) { e.preventDefault(); });
+</script>
+</body>
+</html>

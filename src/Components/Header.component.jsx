@@ -28,7 +28,8 @@ const Header = ({ theme }) => {
       <Letter className="sbc-letter">L</Letter>
       <Letter className="sbc-letter">U</Letter>
       <Letter className="sbc-letter">B</Letter>
-      <RadioBox className="sbc-badge sbc-portal" href="https://pioneer.softboys.club" target="_blank" rel="noopener noreferrer" aria-label="Pioneer, the Soft Boys Club archive" title="pioneer: the archive">
+      {/* the way backstage goes through the door (/join/): sign up or log in, then pioneer */}
+      <RadioBox className="sbc-badge sbc-portal" href="/join/" aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
         <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
       </RadioBox>
     </Banner>

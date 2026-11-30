@@ -1,0 +1,11 @@
+#!/bin/sh
+# Every commit bumps the patch version (0.3.0 -> 0.3.1), which the footer shows.
+# Set a minor or major version by hand (npm version minor --no-git-tag-version, or edit
+# package.json) and that commit keeps it as you set it.
+# Switched on per clone with: git config core.hooksPath .githooks
+if git diff --cached -U0 -- package.json | grep -q '^[+-][[:space:]]*"version"'; then
+  exit 0
+fi
+npm version patch --no-git-tag-version --silent > /dev/null || exit 1
+git add package.json package-lock.json
+echo "version: $(node -p "require('./package.json').version")"

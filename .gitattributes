@@ -1,0 +1,2 @@
+# hooks run in sh: keep Unix line endings
+.githooks/* text eol=lf

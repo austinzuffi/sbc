@@ -1,6 +1,12 @@
-import React from 'react';
+import React, { lazy, Suspense, useCallback, useState } from 'react';
 import styled from 'styled-components';
 import EtchLabel from './EtchLabel.component';
+import EtchEq from './EtchEq.component';
+import { useDoubleTap } from './useDoubleTap';
+import { canHearRadio } from '../../radioAudio';
+
+// the full-screen visualizer (an Easter egg), downloaded only when someone finds it
+const FullVisualizer = lazy(() => import('./FullVisualizer.component'));
 
 // What's written on the label of a loaded tape: the station's description, trimmed for a label:
 // a title before a colon is dropped ("Diamonds in the Ruff: rare '90s jungle ..." keeps what
@@ -20,26 +26,56 @@ const edgeLabel = (track) => {
 
 // The tape as it sits in the radio: only its top edge sticks out of the deck. The tape is an
 // Etch A Sketch: its own edge is the frame (red in the classic theme), its inside the grey
-// screen, and the label's words are drawn on it (EtchLabel).
-const Cassette = ({ track }) => (
+// screen, and the label's words are drawn on it (EtchLabel), with an equalizer underneath
+// that moves with the sound (EtchEq; eq is its mode). Double-tap the screen and MilkDrop
+// fills the whole screen (FullVisualizer), where the page can listen without risking playback.
+const Cassette = ({ track, eq = 'off' }) => {
+  const [full, setFull] = useState(false);
+  const closeFull = useCallback(() => setFull(false), []);
+  const onTap = useDoubleTap(() => { if (canHearRadio()) setFull(true); });
+  return (
   <CassetteClosed className="sbc-tape sbc-tape-loaded" style={{ position: 'relative' }}>
-    <ShellScreen className="sbc-etch-screen">
-      <EtchLabel text={edgeLabel(track)} vb={[270, 58]} color="#45494C" />
+    <ShellScreen className="sbc-etch-screen" onPointerUp={onTap}>
+      <LabelArea>
+        <EtchLabel text={edgeLabel(track)} vb={[270, 46]} color="#45494C" />
+      </LabelArea>
+      <EqArea>
+        <EtchEq mode={eq} />
+      </EqArea>
     </ShellScreen>
+    {full && <Suspense fallback={null}><FullVisualizer onClose={closeFull} /></Suspense>}
   </CassetteClosed>
-);
+  );
+};
+
+const LabelArea = styled.div`
+  flex: 1 1 auto;
+  min-height: 0;
+`;
+
+// a thin strip along the bottom of the screen
+const EqArea = styled.div`
+  flex: 0 0 28%;
+  --etch-ink: #45494C;
+`;
 
 // the grey aluminium-powder screen, filling the tape inside its edge
 const ShellScreen = styled.div`
   position: absolute;
   inset: 0 0 .5rem;
-  padding: .3rem .4rem;
+  padding: .3rem .4rem .2rem;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   border-radius: .25rem .25rem 0 0;
   background:
     linear-gradient(115deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / .35) 45%, rgb(255 255 255 / 0) 60%),
     linear-gradient(#DCDEDB, #C4C7C4);
   box-shadow: inset 0 .1rem .25rem rgb(0 0 0 / .4);
+  /* a double-tap opens the visualizer, not the zoom */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 `;
 
 // The front of the tape, with its label and reels. In the pile it is the top of the tape's

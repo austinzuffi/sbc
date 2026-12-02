@@ -441,7 +441,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
     : {
         idle: 'Press Play?',
         connecting: 'Tuning in...',
-        playing: `Now Playing: ${nowPlaying}`,
+        playing: nowPlaying,
         reconnecting: offAir ? 'This station went off air. Waiting for it...' : 'Lost the signal. Retrying...'
       }[phase]);
 
@@ -509,7 +509,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
               </CastButton>
             )}
           </THEMESCREENGOTH>
-          {activeTrack ? <Cassette track={activeTrack} reduced={true} /> : <THEMEINSERTGOTH className="sbc-slot">------------------------------------</THEMEINSERTGOTH>}
+          {activeTrack ? <Cassette track={activeTrack} reduced={true} eq={phase !== 'playing' ? 'off' : casting ? 'cast' : 'live'} /> : <THEMEINSERTGOTH className="sbc-slot">------------------------------------</THEMEINSERTGOTH>}
         </THEMERADIOINSERTGOTH>
       </THEMERADIOMAINGOTH>
       {/* crossOrigin lets the TV's visualizer read the sound (see radioAudio.js) */}
@@ -607,25 +607,13 @@ const LikeLink = styled(CastButton)`
   text-decoration: none;
 `;
 
-// the words on the screen, cut off after a few lines, with pioneer's blinking block cursor
+// the words on the screen, cut off after a few lines
 const ScreenText = styled.span`
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--screen-lines, 4);
   overflow: hidden;
   overflow-wrap: anywhere;
-
-  &::after {
-    content: "█";
-    margin-left: .4ch;
-    animation: sbc-screen-blink 1.1s steps(1) infinite;
-  }
-  @keyframes sbc-screen-blink {
-    50% { opacity: 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    &::after { animation: none; }
-  }
 `;
 
 const THEMESCREENGOTH = styled(Screen)`

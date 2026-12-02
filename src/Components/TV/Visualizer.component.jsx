@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 
-import { tapRadioAudio } from '../../radioAudio';
+import { tapRadioAudio, radioNode } from '../../radioAudio';
 
 // MilkDrop presets (the kind projectM plays) drawn by Butterchurn, from the radio's sound.
 // The libraries are only downloaded the first time the visualizer comes on.
 const PRESET_SECONDS = 30;  // a new preset this often
 const BLEND_SECONDS = 2.7;  // how long one preset melts into the next
+
+// light: for phones (the full-screen one on the tape). Drawn small and stretched to fit, on a
+// coarser mesh, at 30 frames a second: MilkDrop is soft anyway, and a phone stays cool.
+const LIGHT_WIDTH = 640;    // canvas pixels across, at most
+const LIGHT_FPS = 30;
 
 // Both libraries are old CommonJS bundles; depending on the build their functions are on the
 // module, on .default, or on .default.default.
@@ -16,9 +21,12 @@ const unwrap = (mod) => {
   return m;
 };
 
-const Visualizer = ({ nextPreset }) => {
+// listen: 'tap' routes the radio through Web Audio (the TV); 'copy' only listens to it
+// (radioNode), so playback isn't touched.
+const Visualizer = ({ nextPreset, light = false, listen = 'tap' }) => {
   const canvasRef = useRef(null);
   const viz = useRef(null);
+  const audioNodeRef = useRef(null);
   const presets = useRef({ list: [], all: {}, at: 0 });
   const [failed, setFailed] = useState(false);
 
@@ -34,10 +42,11 @@ const Visualizer = ({ nextPreset }) => {
           import('butterchurn'),
           import('butterchurn-presets'),
         ])).map(unwrap);
-        const tap = tapRadioAudio();
+        const tap = listen === 'copy' ? radioNode() : tapRadioAudio();
         const canvas = canvasRef.current;
         if (!alive || !canvas) return;
         if (!tap) throw new Error('no Web Audio');
+        const audioNode = tap.node || tap.source;
         // Butterchurn draws width x height pixels from the bottom-left of the canvas, so it is
         // given the canvas's real pixel size: its CSS size times the screen's pixel ratio
         // (for a sharp picture on scaled displays), capped so full screen on a big monitor
@@ -45,14 +54,20 @@ const Visualizer = ({ nextPreset }) => {
         const fit = () => {
           const w = canvas.clientWidth || 300;
           const h = canvas.clientHeight || 200;
-          const ratio = Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
+          const ratio = light
+            ? Math.min(1, LIGHT_WIDTH / w)
+            : Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
           canvas.width = Math.round(w * ratio);
           canvas.height = Math.round(h * ratio);
           return [canvas.width, canvas.height];
         };
         const [width, height] = fit();
-        const v = butterchurn.createVisualizer(tap.context, canvas, { width, height, pixelRatio: 1 });
-        v.connectAudio(tap.source);
+        const v = butterchurn.createVisualizer(tap.context, canvas, {
+          width, height, pixelRatio: 1,
+          ...(light ? { meshWidth: 32, meshHeight: 24 } : {}),
+        });
+        v.connectAudio(audioNode);
+        audioNodeRef.current = audioNode;
         viz.current = v;
 
         const all = presetPack.getPresets();
@@ -69,9 +84,13 @@ const Visualizer = ({ nextPreset }) => {
         });
         resize.observe(canvas);
 
-        const draw = () => {
-          v.render();
+        let last = 0;
+        const gap = light ? 1000 / LIGHT_FPS - 2 : 0;
+        const draw = (now = 0) => {
           frame = requestAnimationFrame(draw);
+          if (now - last < gap) return;
+          last = now;
+          v.render();
         };
         draw();
       } catch (error) {
@@ -84,6 +103,7 @@ const Visualizer = ({ nextPreset }) => {
       cancelAnimationFrame(frame);
       clearInterval(rotate);
       if (resize) resize.disconnect();
+      try { viz.current?.disconnectAudio(audioNodeRef.current); } catch { /* gone already */ }
       viz.current = null;
     };
   }, []);

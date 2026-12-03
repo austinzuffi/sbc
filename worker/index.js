@@ -334,7 +334,7 @@ function cleanUsername(s) {
 
 function cleanPassword(s) {
   const p = String(s || '');
-  if (p.length < 8) throw new Oops(400, 'Password: 8 characters or more.');
+  if (p.length < 5) throw new Oops(400, 'Password: 5 characters or more.');
   if (p.length > 200) throw new Oops(400, 'Password: 200 characters at most.');
   return p;
 }

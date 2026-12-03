@@ -7,7 +7,7 @@
 // confirmed, with no texts consent: they can opt in to texts themselves later.
 // Run it in your own terminal so the password stays with you.
 
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,7 +29,7 @@ if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) fail('Mobile number: a US number, like 41
 const phone = `+1${d}`;
 
 const password = await askHidden(`Password for ${name}: `);
-if (password.length < 8) fail('Password: 8 characters or more.');
+if (password.length < 5) fail('Password: 5 characters or more.');
 if (password !== await askHidden('Same again: ')) fail("Those didn't match.");
 
 const hash = await hashPassword(password);
@@ -42,8 +42,9 @@ VALUES (${q(name)}, ${q(hash)}, ${q(phone)}, ${t}, ${q(flags.has('--admin') ? 'a
 const file = join(tmpdir(), `add-member-${process.pid}.sql`);
 writeFileSync(file, sql);
 try {
-  execFileSync('npx', ['wrangler', 'd1', 'execute', 'sbc-backstage', flags.has('--local') ? '--local' : '--remote', '--file', file, '--yes'],
-    { stdio: ['ignore', 'ignore', 'inherit'], shell: process.platform === 'win32' });
+  // One command string (fixed text plus our own temp path), so Windows needs no shell args.
+  execSync(`npx wrangler d1 execute sbc-backstage ${flags.has('--local') ? '--local' : '--remote'} --file "${file}" --yes`,
+    { stdio: ['ignore', 'ignore', 'inherit'] });
   console.log(`Added ${name}${flags.has('--admin') ? ' (admin)' : ''}, ${phone}. Log in at https://softboys.club/join/?login`);
 } catch {
   fail('wrangler failed (username or number already taken, or not logged in to the softboys Cloudflare account).');

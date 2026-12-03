@@ -23,7 +23,7 @@
   <!-- Logged in -->
   <section id="in" hidden>
     <p class="member">You're in as <strong data-username></strong>. <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
-    <p class="small"><a href="#" id="logout">Log out</a></p>
+    <p class="small"><a href="#" id="change-password">Change password</a> &middot; <a href="#" id="logout">Log out</a></p>
   </section>
 
   <!-- Members: shared logins while closed; the login form once the door is open -->
@@ -112,8 +112,8 @@
 
   <!-- Logged in with a code: offer a new password -->
   <section id="new-password" hidden>
-    <h2>You're in, <span data-username></span></h2>
-    <p>Forgot your password? Set a new one here, or skip it.</p>
+    <h2 data-pw-title>New password</h2>
+    <p data-pw-lead></p>
     <form id="password-form" novalidate>
       <label>
         <span>New password</span>

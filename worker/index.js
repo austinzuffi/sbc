@@ -1,5 +1,7 @@
-// Backstage accounts: the door (sign-up), login, logout. Only /api/* reaches this Worker
-// (run_worker_first in wrangler.jsonc); everything else is the static front page.
+// Backstage accounts: the door (sign-up), login, logout, and pioneer.softboys.club behind
+// the login (worker/pioneer.js). Every request runs this Worker first (run_worker_first):
+// pioneer's host goes to the gate, /api/* to the routes below, the rest to the static
+// front page.
 //
 // Plan: docs/backstage-plan.md in the private softboys-club repo.
 //
@@ -9,9 +11,12 @@
 //   DAILY_CODE_CAP          most codes texted per 24 h, whole site (default 40)
 //   LOCAL = "1"             .dev.vars only: localhost may post, host-only cookie, and
 //                           nothing is texted: the code comes back in the reply
+//   PIONEER_ORIGIN          local only: where the pioneer gate fetches from
 // Secrets (npx wrangler secret put NAME):
-//   TURNSTILE_SECRET, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID
+//   TURNSTILE_SECRET, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID,
+//   BACKSTAGE_KEY (the header Whatbox's nginx lets through without its password box)
 
+import { pioneer } from './pioneer.js';
 import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same } from './crypto.js';
 
 const SESSION_DAYS = 90;
@@ -48,6 +53,13 @@ const json = (body, status = 200, headers = {}) =>
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Locally every request arrives as softboys.club; x-test-host: pioneer stands in.
+    const host = env.LOCAL === '1' && request.headers.get('x-test-host') === 'pioneer'
+      ? 'pioneer.softboys.club' : url.hostname;
+    if (host === 'pioneer.softboys.club') {
+      return pioneer(request, env, { currentUser, doorOpen, cookieName: COOKIE });
+    }
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     try {
       if (request.method === 'POST') checkOrigin(request, env);
       const route = `${request.method} ${url.pathname.replace(/\/+$/, '')}`;

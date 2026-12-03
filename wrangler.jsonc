@@ -2,18 +2,22 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "softboys-club",
   "compatibility_date": "2026-10-01",
-  // backstage accounts (sign-up, login); only /api/* runs it, the rest is static
+  // backstage: accounts (/api/*) and pioneer.softboys.club behind the login; every request
+  // runs it first and the front page is handed to the static assets
   "main": "worker/index.js",
   // served from our own domain, no workers.dev address
   "workers_dev": false,
   "routes": [
     { "pattern": "softboys.club", "custom_domain": true },
-    { "pattern": "www.softboys.club", "custom_domain": true }
+    { "pattern": "www.softboys.club", "custom_domain": true },
+    // only reaches the Worker while pioneer's DNS record is proxied (orange cloud)
+    { "pattern": "pioneer.softboys.club/*", "zone_name": "softboys.club" }
   ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   "d1_databases": [
     {

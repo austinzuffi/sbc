@@ -92,7 +92,13 @@
 
   // ---- forms ----
 
-  function wire() {
+  function wire(open) {
+    if (open) wireJoin();
+    else $('#want-code').parentElement.hidden = true;   // texted codes wait for the door
+    wireLogin();
+  }
+
+  function wireJoin() {
     const door = $('#door');
     const joinButton = $('button[type="submit"]', door);
     joinButton.disabled = false;
@@ -115,7 +121,9 @@
         codeScreen();
       });
     });
+  }
 
+  function wireLogin() {
     const login = $('#login-form');
     login.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -123,7 +131,7 @@
         const f = new FormData(login);
         const out = await api('login', { username: f.get('username'), password: f.get('password') });
         fill('username', out.username);
-        show('in');
+        if (!goNext()) show('in');
       });
     });
 
@@ -154,6 +162,8 @@
           fill('texts', textsLine(pending.consent));
           show('welcome');
         } else {
+          fill('pw-title', `You're in, ${out.username}`);
+          fill('pw-lead', 'Forgot your password? Set a new one here, or skip it.');
           show('new-password');
         }
         pending = null;
@@ -167,15 +177,6 @@
       error(codeForm, '');
       show('login', 'join');
     });
-
-    const pw = $('#password-form');
-    pw.addEventListener('submit', (e) => {
-      e.preventDefault();
-      busy(pw, async () => {
-        await api('password', { password: new FormData(pw).get('password') });
-        location.href = 'https://pioneer.softboys.club';
-      });
-    });
   }
 
   function codeScreen() {
@@ -187,6 +188,30 @@
   }
 
   // ---- start ----
+
+  // After logging in, back to the pioneer page that sent you here (?next=), if any.
+  function goNext() {
+    const next = new URLSearchParams(location.search).get('next') || '';
+    if (!next.startsWith('https://pioneer.softboys.club/')) return false;
+    location.href = next;
+    return true;
+  }
+
+  const pw = $('#password-form');
+  pw.addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy(pw, async () => {
+      await api('password', { password: new FormData(pw).get('password') });
+      if (!goNext()) location.href = 'https://pioneer.softboys.club';
+    });
+  });
+
+  $('#change-password').addEventListener('click', (e) => {
+    e.preventDefault();
+    fill('pw-title', 'Change your password');
+    fill('pw-lead', 'Your other devices will be logged out.');
+    show('new-password');
+  });
 
   // Logged-in view: works whether or not the door is open.
   $('#logout').addEventListener('click', async (e) => {
@@ -202,9 +227,17 @@
       show('in');
       return;
     }
-    if (!s.open) return;          // closed: leave the page as it is
+    if (!s.open) {
+      // Closed: the page stays as it is, except /join/?login shows the login box
+      // (accounts made before the door opens, like the admin's).
+      if (new URLSearchParams(location.search).has('login')) {
+        show('login', 'join');
+        wire(false);
+      }
+      return;
+    }
     show('login', 'join');
-    wire();
+    wire(true);
     if (s.turnstileSiteKey) {
       await loadTurnstile();
       renderWidget('join-turnstile');

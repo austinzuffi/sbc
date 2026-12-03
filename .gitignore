@@ -26,3 +26,6 @@ yarn-error.log*
 .netlify
 # Cloudflare Wrangler
 .wrangler
+
+# local Worker settings and secrets
+.dev.vars

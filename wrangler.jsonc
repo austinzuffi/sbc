@@ -2,6 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "softboys-club",
   "compatibility_date": "2026-10-01",
+  // backstage accounts (sign-up, login); only /api/* runs it, the rest is static
+  "main": "worker/index.js",
   // served from our own domain, no workers.dev address
   "workers_dev": false,
   "routes": [
@@ -10,6 +12,20 @@
   ],
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sbc-backstage",
+      "database_id": "6725390e-2865-4f6c-a5fb-fa8789d89cf1"
+    }
+  ],
+  "vars": {
+    // "1" opens sign-up and texted login codes; closed until Twilio is approved
+    "DOOR_OPEN": "0",
+    "DAILY_CODE_CAP": "40",
+    "TURNSTILE_SITE_KEY": ""
   }
 }

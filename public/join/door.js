@@ -82,7 +82,7 @@
   function textsLine(consent) {
     return consent
       ? "You're on the club texts too: news, events and when the radio goes live, a few a month. Reply STOP anytime to stop them."
-      : "You won't get club texts: we only text you codes like this one. You can turn texts on later from your account.";
+      : "You won't get club texts: we only text you codes like this one. Want them later? Text JOIN to the club number.";
   }
 
   const prettyPhone = (p) => {

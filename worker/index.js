@@ -206,7 +206,7 @@ async function sendCode(request, env, purpose, phone, payload) {
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) RETURNING id`
   ).bind(purpose, phone, ip, await hashCode(code, phone, t), JSON.stringify(payload), t + CODE_MINUTES * 60, t).first();
 
-  const text = `Soft Boys Club: your code is ${code}. It expires in ${CODE_MINUTES} minutes.`;
+  const text = `Soft Boys Club: your code is ${code}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`;
   if (env.LOCAL === '1') {
     console.log(`[dev] text to ${phone}: ${text}`);
     return { ok: true, id: row.id, devCode: code };

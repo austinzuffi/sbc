@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta name="robots" content="noindex">
+  <title>Your folio | Soft Boys Club</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="door.css">
+  <link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<main>
+  <a class="home" href="https://softboys.club/">&larr; softboys.club</a>
+
+  <!-- The member's page, at vip.softboys.club (the Worker serves it to
+       logged-in members only): the bill you get at the desk of a members-only resort, all $0.00.
+       Data from GET /api/status; switches post to /api/texts, /api/password, /api/logout. -->
+  <p class="loading" id="loading">Printing your folio&hellip;</p>
+
+  <section id="out" hidden>
+    <h1>Not checked in</h1>
+    <p class="lead">Your folio is for members.</p>
+    <p><a class="go" href="https://softboys.club/join/?login">Log in &rarr;</a></p>
+  </section>
+
+  <article class="receipt" id="folio" hidden>
+    <header>
+      <p class="brand">Soft Boys Club</p>
+      <p class="sub">Members' folio &middot; backstage</p>
+    </header>
+
+    <dl class="meta">
+      <div><dt>Guest</dt><dd data-f="username"></dd></div>
+      <div><dt>Member no.</dt><dd data-f="number"></dd></div>
+      <div><dt>Checked in</dt><dd data-f="joined"></dd></div>
+      <div><dt>Mobile</dt><dd data-f="phone"></dd></div>
+      <div data-admin hidden><dt>Standing</dt><dd>House (admin)</dd></div>
+    </dl>
+
+    <hr>
+
+    <ul class="items">
+      <li>
+        <span class="what">Backstage access</span><span class="dots"></span><span class="amt">included</span>
+      </li>
+
+      <li>
+        <span class="what">Club texts</span><span class="dots"></span><span class="amt" data-f="texts"></span>
+        <p class="note" data-texts-on hidden>News, events and when the radio goes live. A few a
+          month. <button type="button" class="link" id="texts-off">Stop them</button></p>
+        <p class="note" data-texts-off hidden>Off. Codes for logging in still come to your phone.
+          <button type="button" class="link" id="texts-want">Turn on</button></p>
+        <form class="consent-box" id="texts-form" hidden>
+          <!-- Same wording and unticked box as the sign-up form (CONSENT_TEXT in worker/index.js). -->
+          <label class="consent">
+            <input type="checkbox" name="sms_consent" value="yes">
+            <span>Optional: text me Soft Boys Club news, events and when the radio goes live.
+              I agree to receive recurring texts from Soft Boys Club at this number. Message
+              frequency varies (usually a few a month). Msg &amp; data rates may apply. Reply
+              STOP to stop, HELP for help. Not required to join. See our
+              <a href="https://softboys.club/privacy/">privacy policy</a> and
+              <a href="https://softboys.club/terms/#sms">texting terms</a>.</span>
+          </label>
+          <button type="submit">Turn on texts</button>
+          <p class="error" role="alert" hidden></p>
+        </form>
+      </li>
+
+      <li>
+        <span class="what">Mail forwarding</span><span class="dots"></span><span class="amt">not set up</span>
+        <p class="note">An address at softboys.club that forwards to you. Coming soon.</p>
+      </li>
+
+      <li>
+        <span class="what">Liked tracks</span><span class="dots"></span><span class="amt">0</span>
+        <p class="note">Coming soon.</p>
+      </li>
+
+      <li>
+        <span class="what">Password</span><span class="dots"></span><span class="amt">&bull;&bull;&bull;&bull;&bull;&bull;</span>
+        <p class="note"><button type="button" class="link" id="pw-want">Change it</button></p>
+        <form id="pw-form" hidden>
+          <label>
+            <span>New password</span>
+            <input type="password" name="password" autocomplete="new-password" minlength="5"
+              placeholder="5 characters or more" required>
+          </label>
+          <button type="submit">Save password</button>
+          <p class="note">Your other devices will be logged out.</p>
+          <p class="error" role="alert" hidden></p>
+        </form>
+      </li>
+    </ul>
+
+    <hr class="double">
+
+    <p class="total"><span>Total due</span><span>$0.00</span></p>
+    <p class="stamp" aria-hidden="true">Complimentary</p>
+
+    <p class="thanks">Thank you for staying with us.</p>
+    <div class="barcode" aria-hidden="true"></div>
+    <p class="fine" data-f="printed"></p>
+
+    <div class="actions">
+      <a class="go" href="https://pioneer.softboys.club">Back to the archive &rarr;</a>
+      <button type="button" id="checkout">Check out</button>
+    </div>
+  </article>
+</main>
+<script src="folio.js"></script>
+</body>
+</html>

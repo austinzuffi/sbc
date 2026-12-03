@@ -36,6 +36,7 @@ const CONSENT_TEXT =
 
 const ORIGINS = [
   'https://softboys.club', 'https://www.softboys.club', 'https://pioneer.softboys.club',
+  'https://vip.softboys.club',
 ];
 
 class Oops extends Error {
@@ -53,13 +54,24 @@ const json = (body, status = 200, headers = {}) =>
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Locally every request arrives as softboys.club; x-test-host: pioneer stands in.
-    const host = env.LOCAL === '1' && request.headers.get('x-test-host') === 'pioneer'
-      ? 'pioneer.softboys.club' : url.hostname;
-    if (host === 'pioneer.softboys.club') {
-      return pioneer(request, env, { currentUser, doorOpen, cookieName: COOKIE });
+    // Locally every request arrives as softboys.club; x-test-host: pioneer|vip stands in.
+    const testHost = env.LOCAL === '1' && request.headers.get('x-test-host');
+    const host = ['pioneer', 'vip'].includes(testHost) ? `${testHost}.softboys.club` : url.hostname;
+    const PIONEER = 'pioneer.softboys.club';
+
+    if (!url.pathname.startsWith('/api/')) {
+      // The member's folio: vip.softboys.club, logged in only.
+      if (host === VIP) return vipFile(request, env, url, url.pathname);
+      if (/^\/vip(\/|$)/.test(url.pathname)) {
+        // Locally there's no vip.softboys.club: /vip/ stands in, with the same login check.
+        if (env.LOCAL !== '1') return Response.redirect(`https://${VIP}/`, 301);
+        if (url.pathname === '/vip') return Response.redirect(new URL('/vip/', url), 301);
+        return vipFile(request, env, url, url.pathname.slice('/vip'.length));
+      }
+      if (host === PIONEER) return pioneer(request, env, { currentUser, doorOpen, cookieName: COOKIE });
+      return env.ASSETS.fetch(request);
     }
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    // /api/* answers on every address (softboys.club, pioneer, vip): one login cookie.
     try {
       if (request.method === 'POST') checkOrigin(request, env);
       const route = `${request.method} ${url.pathname.replace(/\/+$/, '')}`;
@@ -84,6 +96,7 @@ const ROUTES = {
   'POST /api/login/code/confirm': loginCodeConfirm,
   'POST /api/password': setPassword,
   'POST /api/logout': logout,
+  'POST /api/texts': setTexts,
 };
 
 // ---- routes ----
@@ -94,8 +107,62 @@ async function status({ request, env }) {
   return json({
     open: doorOpen(env),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-    user: user && { username: user.username, role: user.role, texts: !!user.sms_consent_at && !user.sms_opted_out_at },
+    user: user && member(user),
   });
+}
+
+// vip.softboys.club: the member's folio (pages in public/vip/), only for someone
+// logged in. Its own files come from public/vip/, the shared ones from the site root.
+const VIP = 'vip.softboys.club';
+const VIP_FILES = {
+  '/': '/vip/',
+  '/index.html': '/vip/',
+  '/folio.css': '/vip/folio.css',
+  '/folio.js': '/vip/folio.js',
+  '/door.css': '/door.css',
+  '/favicon-32x32.png': '/favicon-32x32.png',
+};
+
+async function vipFile(request, env, url, path) {
+  const user = await currentUser(request, env);
+  if (!user) {
+    const login = env.LOCAL === '1' ? '/join/?login'
+      : `https://softboys.club/join/?login&next=${encodeURIComponent(`https://${VIP}/`)}`;
+    return Response.redirect(new URL(login, url), 302);
+  }
+  const asset = VIP_FILES[path];
+  if (!asset) return new Response('Not found.', { status: 404 });
+  const res = await env.ASSETS.fetch(new Request(new URL(asset, url), request));
+  const out = new Response(res.body, res);
+  out.headers.set('cache-control', 'private, no-cache');
+  return out;
+}
+
+// What a member's own page (the folio, vip.softboys.club) shows about them.
+function member(u) {
+  return {
+    username: u.username,
+    role: u.role,
+    number: u.id,
+    joined: u.created_at,
+    phoneEnds: String(u.phone).slice(-4),
+    texts: !!u.sms_consent_at && !u.sms_opted_out_at,
+  };
+}
+
+// The texts switch on the member page. On records consent the same way the sign-up box
+// does (time + the wording shown); off stops dispatch texts. Codes still go to the number.
+async function setTexts({ request, env, body }) {
+  const user = await currentUser(request, env);
+  if (!user) throw new Oops(401, 'Log in first.');
+  const t = now();
+  if (body.on === true) {
+    await env.DB.prepare('UPDATE users SET sms_consent_at = ?, sms_consent_text = ?, sms_opted_out_at = NULL WHERE id = ?')
+      .bind(t, CONSENT_TEXT, user.id).run();
+  } else {
+    await env.DB.prepare('UPDATE users SET sms_opted_out_at = ? WHERE id = ?').bind(t, user.id).run();
+  }
+  return json({ ok: true, texts: body.on === true });
 }
 
 // Step 1 of joining: check everything, then text a code to the number.

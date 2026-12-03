@@ -11,6 +11,13 @@ const publicPages = () => ({
   configureServer(server) {
     server.middlewares.use((req, res, next) => {
       const url = (req.url || '').split('?')[0];
+      // The member's folio: live at vip.softboys.club (the Worker serves public/vip/
+      // there, logged in only). Here it's /vip/, open, for working on the design. Its
+      // links are relative, so its shared files come from the site root.
+      if (url === '/vip/door.css' || url === '/vip/favicon-32x32.png') {
+        req.url = url.slice('/vip'.length);
+        return next();
+      }
       const m = url.match(/^\/([a-z0-9-]+)\/?$/);
       if (m && fs.existsSync(path.resolve('public', m[1], 'index.html'))) {
         if (!url.endsWith('/')) {
@@ -30,5 +37,8 @@ export default defineConfig({
   envPrefix: 'REACT_APP_',
   server: {
     port: 3000,
+    // The backstage API (sign-up, login, the member folio) runs in the Worker: start it with
+    // `npx wrangler dev --port 8787` (after `npm run build` once) and /api goes there.
+    proxy: { '/api': 'http://localhost:8787' },
   },
 });

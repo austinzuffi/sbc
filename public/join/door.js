@@ -192,7 +192,8 @@
   // After logging in, back to the pioneer page that sent you here (?next=), if any.
   function goNext() {
     const next = new URLSearchParams(location.search).get('next') || '';
-    if (!next.startsWith('https://pioneer.softboys.club/')) return false;
+    const ok = ['https://pioneer.softboys.club/', 'https://vip.softboys.club/'];
+    if (!ok.some((home) => next.startsWith(home))) return false;
     location.href = next;
     return true;
   }

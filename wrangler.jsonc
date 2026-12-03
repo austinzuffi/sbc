@@ -10,6 +10,8 @@
   "routes": [
     { "pattern": "softboys.club", "custom_domain": true },
     { "pattern": "www.softboys.club", "custom_domain": true },
+    // the member's folio (logged in only); Cloudflare makes the DNS record on deploy
+    { "pattern": "vip.softboys.club", "custom_domain": true },
     // only reaches the Worker while pioneer's DNS record is proxied (orange cloud)
     { "pattern": "pioneer.softboys.club/*", "zone_name": "softboys.club" }
   ],

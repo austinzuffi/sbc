@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta name="robots" content="noindex">
+  <title>How to opt in to Soft Boys Club texts</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/door.css">
+  <style>
+    figure { margin: 1rem 0 2rem; }
+    figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+    figcaption { margin-top: .5rem; font-size: .8rem; color: var(--dim); }
+    .phone img { max-width: 20rem; }
+    .flow { padding: .9rem; border: 1px solid var(--line); font-size: .85rem; }
+    .flow p { margin: 0 0 .6rem; }
+    .flow p:last-child { margin: 0; }
+    .flow b { color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="home" href="/">&larr; softboys.club</a>
+
+  <!-- Opt-in proof for the Twilio A2P 10DLC campaign review (softboys-club docs/twilio-campaign.md). -->
+  <h1>Opting in to texts</h1>
+  <p class="lead">How someone opts in to Soft Boys Club texts. Texts are optional and never
+    required to join the club. Privacy policy and texting terms:
+    <a href="/privacy/">softboys.club/privacy</a>.</p>
+
+  <h2>1. The sign-up form (softboys.club/join)</h2>
+  <p>Live at <a href="/join/">softboys.club/join</a>. A new member picks a username and
+    password and enters a US mobile number. Below the fields is an <strong>unchecked</strong>
+    checkbox for the club texts with the full disclosure (brand, message types, frequency,
+    msg &amp; data rates, STOP and HELP, link to the terms). Ticking it is optional; the form
+    submits either way.</p>
+
+  <figure>
+    <img src="/opt-in/1-signup-form.png" alt="The sign-up form filled in, with the optional texts checkbox ticked">
+    <figcaption>The form, filled in, with the optional texts box ticked.</figcaption>
+  </figure>
+
+  <p>After submitting, we text a one-time code to confirm the number. The screen says
+    whether the member is on the club texts:</p>
+  <figure>
+    <img src="/opt-in/2-after-submit-code.png" alt="After submitting: check your phone, enter the 6-digit code">
+    <figcaption>What the member sees after submitting the form.</figcaption>
+  </figure>
+  <figure>
+    <img src="/opt-in/3-joined.png" alt="After the code: welcome to the club, you're on the club texts, reply STOP anytime">
+    <figcaption>After entering the code: joined, with a reminder of the texts and STOP.</figcaption>
+  </figure>
+  <figure class="phone">
+    <img src="/opt-in/4-signup-form-phone.png" alt="The sign-up form on a phone, texts checkbox unticked">
+    <figcaption>The form on a phone, as it first appears: the texts box is unticked.</figcaption>
+  </figure>
+
+  <p>Recurring texts go only to members who ticked the box. We record the time, the number
+    and the exact consent wording shown for every opt-in.</p>
+
+  <h2>2. Texting JOIN</h2>
+  <p>Someone can also opt in by texting JOIN (or START) to the club's number:</p>
+  <div class="flow">
+    <p><b>Member:</b> JOIN</p>
+    <p><b>Soft Boys Club:</b> Soft Boys Club: you're back on the club texts. News, events and
+      live alerts, a few a month. Msg &amp; data rates may apply. Reply HELP for help, STOP to
+      opt out.</p>
+  </div>
+
+  <h2>3. In the member's account</h2>
+  <p>A logged-in member who skipped the box can turn texts on from their account, with the
+    same unchecked checkbox and the same wording as the sign-up form.</p>
+
+  <h2>Opting out and help</h2>
+  <div class="flow">
+    <p><b>Member:</b> STOP</p>
+    <p><b>Soft Boys Club:</b> Soft Boys Club: you're unsubscribed and won't get more texts.
+      Your club login still works. Reply START to rejoin.</p>
+    <p><b>Member:</b> HELP</p>
+    <p><b>Soft Boys Club:</b> Soft Boys Club: club news, events and live alerts, a few texts a
+      month. Msg &amp; data rates may apply. Help: dispatch@softboys.club or
+      softboys.club/privacy. Reply STOP to opt out.</p>
+  </div>
+</main>
+</body>
+</html>

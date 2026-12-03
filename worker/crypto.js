@@ -2,9 +2,10 @@
 
 const enc = new TextEncoder();
 
-// Workers caps PBKDF2 at 100,000 rounds. If sign-up or login runs past the free plan's
-// CPU limit, lower this: old hashes keep working because each stores its own rounds.
-export const PBKDF2_ROUNDS = 100000;
+// 20,000 rounds keeps a password check near the free plan's 10 ms CPU limit. 100,000 (the
+// Workers maximum) measured 24-45 ms CPU live on 2026-12-03. Each hash stores its own
+// rounds, so changing this never breaks existing passwords.
+export const PBKDF2_ROUNDS = 20000;
 
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

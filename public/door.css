@@ -107,6 +107,34 @@ button {
 }
 button:disabled { background: var(--line); color: var(--dim); cursor: not-allowed; }
 
+/* the door's states (public/join/door.js) */
+.error {
+  margin: 1rem 0 0;
+  padding: .7rem .9rem;
+  border-left: 3px solid #ff7a6b;
+  color: var(--ink);
+}
+.alt { margin: .9rem 0 0; }
+button.link {
+  width: auto;
+  padding: 0;
+  font-weight: 400;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
+}
+button.link:hover { color: var(--ink); }
+.turnstile { margin: 0 0 1.1rem; min-height: 0; }
+.turnstile:empty { margin: 0; }
+input.code {
+  font-size: 1.6rem;
+  letter-spacing: .4em;
+  text-align: center;
+}
+.go { font-weight: 600; }
+#in .member, #login { margin-bottom: 0; }
+#code > p[data-texts] { margin-top: 1.2rem; }
+
 .closed {
   margin: 1.5rem 0 0;
   padding: .7rem .9rem;

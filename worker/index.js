@@ -105,7 +105,7 @@ async function join({ request, env, body }) {
     pass_hash: await hashPassword(password),
     consent: body.smsConsent === true,
   };
-  return sendCode(request, env, 'join', phone, payload);
+  return json(await sendCode(request, env, 'join', phone, payload));
 }
 
 // Step 2 of joining: the right code creates the account and logs in.
@@ -149,7 +149,9 @@ async function loginCode({ request, env, body }) {
   ).bind(username).first();
   if (!user) throw new Oops(404, 'No member by that username.');
   if (user.sms_opted_out_at) throw new Oops(409, 'Texts are stopped for your number. Text START to the club number first, or log in with your password.');
-  return sendCode(request, env, 'login', user.phone, { user_id: user.id });
+  const sent = await sendCode(request, env, 'login', user.phone, { user_id: user.id });
+  // Only the last 4 digits: the username alone shouldn't reveal someone's number.
+  return json({ ...sent, phone: `(•••) •••-${user.phone.slice(-4)}` });
 }
 
 async function loginCodeConfirm({ env, body }) {
@@ -207,7 +209,7 @@ async function sendCode(request, env, purpose, phone, payload) {
   const text = `Soft Boys Club: your code is ${code}. It expires in ${CODE_MINUTES} minutes.`;
   if (env.LOCAL === '1') {
     console.log(`[dev] text to ${phone}: ${text}`);
-    return json({ ok: true, id: row.id, devCode: code });
+    return { ok: true, id: row.id, devCode: code };
   }
   try {
     await sendText(env, phone, text);
@@ -216,7 +218,7 @@ async function sendCode(request, env, purpose, phone, payload) {
     await env.DB.prepare('UPDATE codes SET used_at = ? WHERE id = ?').bind(t, row.id).run();
     throw new Oops(502, "Couldn't text that number. Check it and try again.");
   }
-  return json({ ok: true, id: row.id });
+  return { ok: true, id: row.id };
 }
 
 // Check a code; on success mark it used and return its row.

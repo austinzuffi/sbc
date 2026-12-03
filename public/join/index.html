@@ -14,49 +14,118 @@
 <main>
   <a class="home" href="/">&larr; softboys.club</a>
 
-  <!-- The door between the front page and backstage (pioneer.softboys.club). -->
+  <!-- The door between the front page and backstage (pioneer.softboys.club).
+       Talks to the Worker's /api/* (worker/index.js). While the door is closed
+       (DOOR_OPEN off) the page stays as below: the form shown, nothing sent. -->
   <h1>Backstage</h1>
   <p class="lead">Backstage is the club's music archive, for members. Joining is free.</p>
 
-  <p class="member">Already a member? <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+  <!-- Logged in -->
+  <section id="in" hidden>
+    <p class="member">You're in as <strong data-username></strong>. <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+    <p class="small"><a href="#" id="logout">Log out</a></p>
+  </section>
 
-  <h2>Join the club</h2>
-  <!-- Closed until sign-up works: the fields show what joining asks for, nothing is sent. -->
-  <form id="door" action="#" method="post" novalidate>
-    <label>
-      <span>Username</span>
-      <input type="text" name="username" autocomplete="username" minlength="3" maxlength="20"
-        pattern="[a-z0-9_]{3,20}" placeholder="3–20 letters, numbers or _" required>
-    </label>
-    <label>
-      <span>Password</span>
-      <input type="password" name="password" autocomplete="new-password" minlength="8"
-        placeholder="8 characters or more" required>
-    </label>
-    <label>
-      <span>Mobile number (US)</span>
-      <input type="tel" name="phone" autocomplete="tel-national" inputmode="tel"
-        placeholder="(555) 555-0123" required>
-      <span class="hint">We'll text a one-time code to confirm it. Msg &amp; data rates may
-        apply. Your number is never sold or shared.</span>
-    </label>
+  <!-- Members: shared logins while closed; the login form once the door is open -->
+  <p class="member" id="member-closed">Already a member? <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
 
-    <label class="consent">
-      <input type="checkbox" name="sms_consent" value="yes">
-      <span>Optional: text me Soft Boys Club news, events and when the radio goes live.
-        I agree to receive recurring texts from Soft Boys Club at this number. Message
-        frequency varies (usually a few a month). Msg &amp; data rates may apply. Reply STOP
-        to stop, HELP for help. Not required to join. See our
-        <a href="/privacy/">privacy policy and texting terms</a>.</span>
-    </label>
+  <section id="login" hidden>
+    <h2>Log in</h2>
+    <form id="login-form" novalidate>
+      <label>
+        <span>Username</span>
+        <input type="text" name="username" autocomplete="username" autocapitalize="none" required>
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit">Log in</button>
+      <p class="alt"><button type="button" class="link" id="want-code">Text me a code instead</button>
+        <span class="small">(also for a forgotten password)</span></p>
+      <div class="turnstile" id="login-turnstile" hidden></div>
+      <p class="error" role="alert" hidden></p>
+    </form>
+  </section>
 
-    <button type="submit" disabled>Opening soon</button>
-    <p class="closed">Sign-up isn't open yet. Check back soon.</p>
-  </form>
+  <section id="join">
+    <h2>Join the club</h2>
+    <form id="door" action="#" method="post" novalidate>
+      <label>
+        <span>Username</span>
+        <input type="text" name="username" autocomplete="username" autocapitalize="none" minlength="3" maxlength="20"
+          pattern="[a-z0-9_]{3,20}" placeholder="3–20 letters, numbers or _" required>
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="new-password" minlength="8"
+          placeholder="8 characters or more" required>
+      </label>
+      <label>
+        <span>Mobile number (US)</span>
+        <input type="tel" name="phone" autocomplete="tel-national" inputmode="tel"
+          placeholder="(555) 555-0123" required>
+        <span class="hint">We'll text a one-time code to confirm it. Msg &amp; data rates may
+          apply. Your number is never sold or shared.</span>
+      </label>
+
+      <!-- This wording is stored with each opt-in: keep CONSENT_TEXT in worker/index.js the same. -->
+      <label class="consent">
+        <input type="checkbox" name="sms_consent" value="yes">
+        <span>Optional: text me Soft Boys Club news, events and when the radio goes live.
+          I agree to receive recurring texts from Soft Boys Club at this number. Message
+          frequency varies (usually a few a month). Msg &amp; data rates may apply. Reply STOP
+          to stop, HELP for help. Not required to join. See our
+          <a href="/privacy/">privacy policy and texting terms</a>.</span>
+      </label>
+
+      <div class="turnstile" id="join-turnstile"></div>
+      <button type="submit" disabled>Opening soon</button>
+      <p class="error" role="alert" hidden></p>
+      <p class="closed">Sign-up isn't open yet. Check back soon.</p>
+    </form>
+  </section>
+
+  <!-- After either form sends a code -->
+  <section id="code" hidden>
+    <h2 data-title>Check your phone</h2>
+    <p>We texted a 6-digit code to <strong data-phone></strong>. It expires in 10 minutes.</p>
+    <form id="code-form" novalidate>
+      <label>
+        <span>Code</span>
+        <input type="text" name="code" class="code" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" pattern="\d{6}" placeholder="123456" required>
+      </label>
+      <button type="submit">Confirm</button>
+      <p class="error" role="alert" hidden></p>
+    </form>
+    <p class="small" data-texts></p>
+    <p class="small"><a href="#" id="start-over">Wrong number? Start over</a></p>
+  </section>
+
+  <!-- Joined -->
+  <section id="welcome" hidden>
+    <h2>Welcome to the club, <span data-username></span></h2>
+    <p data-texts></p>
+    <p><a class="go" href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+  </section>
+
+  <!-- Logged in with a code: offer a new password -->
+  <section id="new-password" hidden>
+    <h2>You're in, <span data-username></span></h2>
+    <p>Forgot your password? Set a new one here, or skip it.</p>
+    <form id="password-form" novalidate>
+      <label>
+        <span>New password</span>
+        <input type="password" name="password" autocomplete="new-password" minlength="8"
+          placeholder="8 characters or more" required>
+      </label>
+      <button type="submit">Save password</button>
+      <p class="error" role="alert" hidden></p>
+    </form>
+    <p><a class="go" href="https://pioneer.softboys.club">Skip, go backstage &rarr;</a></p>
+  </section>
 </main>
-<script>
-  // Closed: never submit.
-  document.getElementById('door').addEventListener('submit', function (e) { e.preventDefault(); });
-</script>
+<script src="/join/door.js"></script>
 </body>
 </html>

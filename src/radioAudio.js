@@ -53,7 +53,10 @@ const canCopy = () => !!(element && typeof element.captureStream === 'function')
 const isTouch = () => window.matchMedia && !window.matchMedia('(pointer: fine)').matches;
 
 // Can the page listen to the radio in this browser without risking playback?
-export const canHearRadio = () => !!element && (canCopy() || !!source || !isTouch());
+// Safari (AirPlay) is left alone too: sound routed through Web Audio wouldn't reach the AirPlay
+// speaker, so its equalizer shows the gentle wave instead.
+const airplayBrowser = () => typeof window !== 'undefined' && !!window.WebKitPlaybackTargetAvailabilityEvent;
+export const canHearRadio = () => !!element && (canCopy() || !!source || (!isTouch() && !airplayBrowser()));
 
 // a fresh copy of the element's sound into the hub (a new stream needs a new copy)
 const refreshCopy = () => {

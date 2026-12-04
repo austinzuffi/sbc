@@ -11,7 +11,7 @@ import { dlog } from '../../debugLog';
 import styled from 'styled-components';
 import { motion } from "framer-motion";
 import { GiPlayButton, GiPauseButton, GiNextButton } from 'react-icons/gi';
-import { MdEject, MdCast, MdCastConnected } from 'react-icons/md';
+import { MdEject, MdCast, MdCastConnected, MdAirplay } from 'react-icons/md';
 
 // The Next button asks nginx on Whatbox to skip the song playing on the station, for everyone
 // (see radio/autodj.sh in softboys-club). Live DJs and video can't be skipped.
@@ -105,6 +105,22 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   const casting = cast.state === 'connected';
   const castingRef = useRef(casting);
   castingRef.current = casting;
+  // AirPlay (Safari only: iPhone, iPad, Mac): Safari says when an AirPlay device is on the
+  // network, and shows its own picker. The page's <audio> plays there as it is: play / pause /
+  // the knob keep working the page's player.
+  const [airplay, setAirplay] = useState({ available: false, on: false });
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el || !window.WebKitPlaybackTargetAvailabilityEvent) return undefined;
+    const onAvailable = (e) => setAirplay((a) => ({ ...a, available: e.availability === 'available' }));
+    const onTarget = () => setAirplay((a) => ({ ...a, on: !!el.webkitCurrentPlaybackTargetIsWireless }));
+    el.addEventListener('webkitplaybacktargetavailabilitychanged', onAvailable);
+    el.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', onTarget);
+    return () => {
+      el.removeEventListener('webkitplaybacktargetavailabilitychanged', onAvailable);
+      el.removeEventListener('webkitcurrentplaybacktargetiswirelesschanged', onTarget);
+    };
+  }, []);
   const reconnectRef = useRef(() => {});
   const castTimeoutRef = useRef(() => {});
   const tracksRef = useRef(tracks);
@@ -458,6 +474,8 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   const speaker = cast.device || 'the speaker';
   // shown once Chrome has found a Cast device on the network
   const castable = ['available', 'connecting', 'connected'].includes(cast.state);
+  // or, in Safari, once it has found an AirPlay device (same corner; never both at once)
+  const airplayable = !castable && (airplay.available || airplay.on);
   // the song on air, when the station says what it is
   const likeUrl = activeTrack ? spotifySearch(activeTrack.title) : null;
   const screen = notice || (!activeTrack
@@ -504,7 +522,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
       <VolumeKnob value={knob} onChange={changeVolume} label={casting ? 'Speaker volume' : 'Volume'} />
       <THEMERADIOMAINGOTH id="radio-insert" className="sbc-deck">
         <THEMERADIOINSERTGOTH id="insert-here" className="sbc-deck-inset">
-          <THEMESCREENGOTH className="sbc-screen" $castable={castable} $likeable={!!likeUrl}>
+          <THEMESCREENGOTH className="sbc-screen" $castable={castable || airplayable} $likeable={!!likeUrl}>
             {likeUrl && (
               <LikeLink
                 as="a"
@@ -530,6 +548,21 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
                 onClick={casting ? endCast : requestCast}
               >
                 {casting ? <MdCastConnected size="1.1em" /> : <MdCast size="1.1em" />}
+              </CastButton>
+            )}
+            {airplayable && (
+              <CastButton
+                className="sbc-cast sbc-airplay"
+                type="button"
+                data-cast={airplay.on ? 'connected' : 'available'}
+                aria-label={airplay.on ? 'Playing on AirPlay. Choose where to play' : 'AirPlay to a speaker or receiver'}
+                title={airplay.on ? 'Playing on AirPlay' : 'AirPlay'}
+                onClick={() => {
+                  dlog('airplay picker', { on: airplay.on });
+                  audioRef.current?.webkitShowPlaybackTargetPicker?.();
+                }}
+              >
+                <MdAirplay size="1.1em" />
               </CastButton>
             )}
           </THEMESCREENGOTH>

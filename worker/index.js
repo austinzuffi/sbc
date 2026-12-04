@@ -6,7 +6,8 @@
 // Plan: docs/backstage-plan.md in the private softboys-club repo.
 //
 // Settings (wrangler.jsonc vars, or .dev.vars locally):
-//   DOOR_OPEN = "1"         sign-up and texted login codes work (off: closed, as live today)
+//   DOOR_OPEN = "1"         sign-up works (off: closed). Texted codes also need the Twilio
+//                           secrets (textsLive): without them, numbers are saved unconfirmed
 //   TURNSTILE_SITE_KEY      the bot check's public key
 //   DAILY_CODE_CAP          most codes texted per 24 h, whole site (default 40)
 //   LOCAL = "1"             .dev.vars only: localhost may post, host-only cookie, and
@@ -20,6 +21,7 @@ import { pioneer } from './pioneer.js';
 import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same } from './crypto.js';
 
 const SESSION_DAYS = 90;
+const JOINS_PER_IP_HOUR = 5;
 const CODE_MINUTES = 10;
 const CODE_TRIES = 5;
 const CODES_PER_PHONE_HOUR = 3;
@@ -97,6 +99,8 @@ const ROUTES = {
   'POST /api/password': setPassword,
   'POST /api/logout': logout,
   'POST /api/texts': setTexts,
+  'POST /api/phone': setPhone,
+  'POST /api/phone/confirm': setPhoneConfirm,
 };
 
 // ---- routes ----
@@ -106,6 +110,7 @@ async function status({ request, env }) {
   const user = await currentUser(request, env);
   return json({
     open: doorOpen(env),
+    textsLive: textsLive(env),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
     user: user && member(user),
   });
@@ -145,8 +150,9 @@ function member(u) {
     role: u.role,
     number: u.id,
     joined: u.created_at,
-    phoneEnds: String(u.phone).slice(-4),
-    texts: !!u.sms_consent_at && !u.sms_opted_out_at,
+    phoneEnds: u.phone ? String(u.phone).slice(-4) : null,
+    phoneConfirmed: !!u.phone_confirmed,
+    texts: !!u.phone && !!u.sms_consent_at && !u.sms_opted_out_at,
   };
 }
 
@@ -157,6 +163,7 @@ async function setTexts({ request, env, body }) {
   if (!user) throw new Oops(401, 'Log in first.');
   const t = now();
   if (body.on === true) {
+    if (!user.phone) throw new Oops(409, 'Add your mobile number first.');
     await env.DB.prepare('UPDATE users SET sms_consent_at = ?, sms_consent_text = ?, sms_opted_out_at = NULL WHERE id = ?')
       .bind(t, CONSENT_TEXT, user.id).run();
   } else {
@@ -165,26 +172,40 @@ async function setTexts({ request, env, body }) {
   return json({ ok: true, texts: body.on === true });
 }
 
-// Step 1 of joining: check everything, then text a code to the number.
+// Joining. The number is optional. With texts live, a number gets a code first (joinConfirm
+// makes the account); otherwise the account is made right away, the number unconfirmed.
 async function join({ request, env, body }) {
   needDoorOpen(env);
   const username = cleanUsername(body.username);
   const password = cleanPassword(body.password);
-  const phone = cleanPhone(body.phone);
+  const phone = String(body.phone || '').trim() ? cleanPhone(body.phone) : null;
+  const consent = body.smsConsent === true;
+  if (consent && !phone) throw new Oops(400, 'Add your mobile number for the texts, or untick the box.');
+  await needFewJoins(env, request);
   await needHuman(request, env, body.turnstile);
 
   const taken = await env.DB.prepare(
     'SELECT (SELECT 1 FROM users WHERE username = ?1) AS name, (SELECT 1 FROM users WHERE phone = ?2) AS phone'
   ).bind(username, phone).first();
   if (taken.name) throw new Oops(409, 'That username is taken.');
-  if (taken.phone) throw new Oops(409, 'That number already has an account. Log in, or use "text me a code".');
+  if (taken.phone) throw new Oops(409, 'That number already has an account. Log in, or leave the number off.');
 
-  const payload = {
-    username,
-    pass_hash: await hashPassword(password),
-    consent: body.smsConsent === true,
-  };
-  return json(await sendCode(request, env, 'join', phone, payload));
+  const pass_hash = await hashPassword(password);
+  if (phone && textsLive(env)) {
+    return json(await sendCode(request, env, 'join', phone, { username, pass_hash, consent }));
+  }
+  const t = now();
+  await noteJoin(env, request);
+  try {
+    const user = await env.DB.prepare(
+      `INSERT INTO users (username, pass_hash, phone, phone_confirmed, sms_consent_at, sms_consent_text, created_at)
+       VALUES (?1, ?2, ?3, NULL, ?4, ?5, ?6) RETURNING id`
+    ).bind(username, pass_hash, phone, consent ? t : null, consent ? CONSENT_TEXT : null, t).first();
+    return startSession(env, user.id, { ok: true, username, joined: true });
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e.message))) throw new Oops(409, 'Someone just took that username or number. Try another.');
+    throw e;
+  }
 }
 
 // Step 2 of joining: the right code creates the account and logs in.
@@ -198,7 +219,7 @@ async function joinConfirm({ env, body }) {
       `INSERT INTO users (username, pass_hash, phone, phone_confirmed, sms_consent_at, sms_consent_text, created_at)
        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?4) RETURNING id`
     ).bind(p.username, p.pass_hash, row.phone, t, p.consent ? t : null, p.consent ? CONSENT_TEXT : null).first();
-    return startSession(env, user.id, { ok: true, username: p.username });
+    return startSession(env, user.id, { ok: true, username: p.username, joined: true });
   } catch (e) {
     if (/UNIQUE/i.test(String(e.message))) throw new Oops(409, 'Someone took that username or number in the meantime. Start again.');
     throw e;
@@ -222,11 +243,13 @@ async function login({ request, env, body }) {
 async function loginCode({ request, env, body }) {
   needDoorOpen(env);
   const username = String(body.username || '').trim().toLowerCase();
+  if (!textsLive(env)) throw new Oops(503, "Texted codes aren't on yet. Log in with your password.");
   await needHuman(request, env, body.turnstile);
   const user = username && await env.DB.prepare(
     'SELECT id, phone, sms_opted_out_at FROM users WHERE username = ?'
   ).bind(username).first();
   if (!user) throw new Oops(404, 'No member by that username.');
+  if (!user.phone) throw new Oops(409, 'No mobile number on that account. Log in with your password.');
   if (user.sms_opted_out_at) throw new Oops(409, 'Texts are stopped for your number. Text START to the club number first, or log in with your password.');
   const sent = await sendCode(request, env, 'login', user.phone, { user_id: user.id });
   // Only the last 4 digits: the username alone shouldn't reveal someone's number.
@@ -239,7 +262,49 @@ async function loginCodeConfirm({ env, body }) {
   const { user_id } = JSON.parse(row.payload);
   const user = await env.DB.prepare('SELECT username FROM users WHERE id = ?').bind(user_id).first();
   if (!user) throw new Oops(404, 'That account is gone.');
+  // The code reached the phone: that confirms the number.
+  await env.DB.prepare('UPDATE users SET phone_confirmed = ? WHERE id = ? AND phone = ? AND phone_confirmed IS NULL')
+    .bind(now(), user_id, row.phone).run();
   return startSession(env, user_id, { ok: true, username: user.username });
+}
+
+// Add or change the mobile number, from the folio. With texts live a code confirms it
+// first (setPhoneConfirm); without, it's saved unconfirmed. A new number drops the texts
+// opt-in: that was agreed for the old one.
+async function setPhone({ request, env, body }) {
+  const user = await currentUser(request, env);
+  if (!user) throw new Oops(401, 'Log in first.');
+  const phone = cleanPhone(body.phone);
+  if (phone === user.phone && (user.phone_confirmed || !textsLive(env))) return json({ ok: true, user: member(user) });
+  const other = await env.DB.prepare('SELECT 1 FROM users WHERE phone = ? AND id != ?').bind(phone, user.id).first();
+  if (other) throw new Oops(409, 'That number is on another account.');
+  if (textsLive(env)) return json(await sendCode(request, env, 'phone', phone, { user_id: user.id }));
+  return json({ ok: true, user: member(await savePhone(env, user, phone, null)) });
+}
+
+async function setPhoneConfirm({ request, env, body }) {
+  const user = await currentUser(request, env);
+  if (!user) throw new Oops(401, 'Log in first.');
+  const mine = await env.DB.prepare("SELECT payload FROM codes WHERE id = ? AND purpose = 'phone'").bind(Number(body.id) || 0).first();
+  if (!mine || JSON.parse(mine.payload).user_id !== user.id) throw new Oops(410, 'That code has expired. Ask for a new one.');
+  const row = await useCode(env, 'phone', body.id, body.code);
+  return json({ ok: true, user: member(await savePhone(env, user, row.phone, now())) });
+}
+
+async function savePhone(env, user, phone, confirmedAt) {
+  const keep = phone === user.phone ? 1 : 0;
+  try {
+    return await env.DB.prepare(
+      `UPDATE users SET phone = ?1, phone_confirmed = ?2,
+         sms_consent_at = CASE WHEN ?3 THEN sms_consent_at END,
+         sms_consent_text = CASE WHEN ?3 THEN sms_consent_text END,
+         sms_opted_out_at = CASE WHEN ?3 THEN sms_opted_out_at END
+       WHERE id = ?4 RETURNING *`
+    ).bind(phone, confirmedAt, keep, user.id).first();
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e.message))) throw new Oops(409, 'That number is on another account.');
+    throw e;
+  }
 }
 
 // New password for whoever is logged in; logs out every other device.
@@ -371,6 +436,24 @@ function cookie(env, value, maxAge) {
 // ---- checks ----
 
 const doorOpen = (env) => env.DOOR_OPEN === '1';
+
+// Texting works once Twilio's secrets are in (after the campaign is approved). Locally
+// nothing is really texted (the code comes back in the reply); TEXTS_OFF=1 tries it without.
+const textsLive = (env) => (env.LOCAL === '1' && env.TEXTS_OFF !== '1') ||
+  !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_MESSAGING_SERVICE_SID);
+
+// Sign-ups per address per hour: the bot check is the main guard, this is the backstop.
+async function needFewJoins(env, request) {
+  const key = `join:${request.headers.get('cf-connecting-ip') || ''}`;
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM failures WHERE key = ? AND at > ?')
+    .bind(key, now() - 3600).first();
+  if (row.n >= JOINS_PER_IP_HOUR) throw new Oops(429, 'Too many sign-ups from here. Try again in an hour.');
+}
+
+async function noteJoin(env, request) {
+  await env.DB.prepare('INSERT INTO failures (key, at) VALUES (?, ?)')
+    .bind(`join:${request.headers.get('cf-connecting-ip') || ''}`, now()).run();
+}
 
 function needDoorOpen(env) {
   if (!doorOpen(env)) throw new Oops(403, "Sign-up isn't open yet. Check back soon.");

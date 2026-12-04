@@ -51,7 +51,8 @@
     set('username', u.username);
     set('number', String(u.number).padStart(4, '0'));
     set('joined', date(u.joined));
-    set('phone', `(•••) •••-${u.phoneEnds}`);
+    textsLive = s.textsLive;
+    showPhone(u);
     set('printed', `Printed ${date(Date.now() / 1000)} · Room ${u.username}`);
     document.querySelector('[data-admin]').hidden = u.role !== 'admin';
     showTexts(u.texts);
@@ -66,7 +67,67 @@
     try { showTexts((await api('texts', { on: false })).texts); } catch (e) { alertInline(e); }
   });
   $('#texts-want').addEventListener('click', () => {
+    if (!me.phoneEnds) {
+      openPhone();
+      error($('#phone-form'), 'Add your mobile number first, then turn on texts.');
+      return;
+    }
     $('#texts-form').hidden = false;
+  });
+
+  // ---- mobile number ----
+  let me = {};
+  let textsLive = false;
+  let pendingCode = null;     // id of a texted code waiting to be typed in
+
+  function showPhone(u) {
+    me = u;
+    const ends = u.phoneEnds ? `(•••) •••-${u.phoneEnds}` : 'none';
+    set('phone', ends);
+    set('phone-amt', u.phoneEnds ? `•••-${u.phoneEnds}` : 'none');
+    set('phone-note', !u.phoneEnds
+      ? 'For texted login codes and club texts.'
+      : u.phoneConfirmed ? 'Confirmed.'
+        : textsLive ? 'Not confirmed yet.' : "We'll text a code to confirm it once the club's texting is up.");
+    $('#phone-want').textContent = !u.phoneEnds ? 'Add one'
+      : (!u.phoneConfirmed && textsLive) ? 'Confirm or change it' : 'Change it';
+  }
+
+  function openPhone() {
+    const form = $('#phone-form');
+    form.hidden = false;
+    form.phone.focus();
+  }
+
+  $('#phone-want').addEventListener('click', openPhone);
+  $('#phone-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    error(form, '');
+    try {
+      const out = pendingCode
+        ? await api('phone/confirm', { id: pendingCode, code: form.code.value })
+        : await api('phone', { phone: form.phone.value });
+      if (out.id) {
+        // Texts are live: a code went to the number.
+        pendingCode = out.id;
+        form.querySelector('[data-phone-code]').hidden = false;
+        form.phone.disabled = true;
+        button.textContent = 'Confirm';
+        form.code.focus();
+        return;
+      }
+      pendingCode = null;
+      form.reset();
+      form.hidden = true;
+      form.phone.disabled = false;
+      form.querySelector('[data-phone-code]').hidden = true;
+      button.textContent = 'Save number';
+      showPhone(out.user);
+      showTexts(out.user.texts);
+    } catch (err) { error(form, err.message); } finally { button.disabled = false; }
   });
   $('#texts-form').addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -30,8 +30,8 @@
   ],
   "vars": {
     // "1" opens sign-up and texted login codes; closed until Twilio is approved
-    "DOOR_OPEN": "0",
+    "DOOR_OPEN": "1",
     "DAILY_CODE_CAP": "40",
-    "TURNSTILE_SITE_KEY": ""
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGe75pAzMGO-BJ8d"
   }
 }

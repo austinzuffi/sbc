@@ -48,10 +48,29 @@
       </li>
 
       <li>
+        <span class="what">Mobile on file</span><span class="dots"></span><span class="amt" data-f="phone-amt"></span>
+        <p class="note"><span data-f="phone-note"></span>
+          <button type="button" class="link" id="phone-want"></button></p>
+        <form id="phone-form" hidden>
+          <label>
+            <span>Mobile number (US)</span>
+            <input type="tel" name="phone" autocomplete="tel-national" inputmode="tel" placeholder="(555) 555-0123">
+          </label>
+          <label data-phone-code hidden>
+            <span>Code we texted you</span>
+            <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+          </label>
+          <button type="submit">Save number</button>
+          <p class="note">Msg &amp; data rates may apply. Your number is never sold or shared.</p>
+          <p class="error" role="alert" hidden></p>
+        </form>
+      </li>
+
+      <li>
         <span class="what">Club texts</span><span class="dots"></span><span class="amt" data-f="texts"></span>
         <p class="note" data-texts-on hidden>News, events and when the radio goes live. A few a
           month. <button type="button" class="link" id="texts-off">Stop them</button></p>
-        <p class="note" data-texts-off hidden>Off. Codes for logging in still come to your phone.
+        <p class="note" data-texts-off hidden>Off. Login codes aren't affected.
           <button type="button" class="link" id="texts-want">Turn on</button></p>
         <form class="consent-box" id="texts-form" hidden>
           <!-- Same wording and unticked box as the sign-up form (CONSENT_TEXT in worker/index.js). -->

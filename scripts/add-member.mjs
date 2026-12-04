@@ -1,6 +1,6 @@
 // Make a backstage account by hand (before the door opens, or for someone without a code).
 //
-//   node scripts/add-member.mjs <username> <us-mobile> [--admin] [--local]
+//   node scripts/add-member.mjs <username> [us-mobile] [--admin] [--local]
 //
 // Asks for the password without showing it, hashes it the way the Worker does, and adds the
 // account to the live D1 database (--local: the wrangler dev one). The number counts as
@@ -17,16 +17,19 @@ const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const [username, phoneIn] = args.filter((a) => !a.startsWith('--')).map((a) => a.trim());
 
-if (!username || !phoneIn) {
-  console.error('usage: node scripts/add-member.mjs <username> <us-mobile> [--admin] [--local]');
+if (!username) {
+  console.error('usage: node scripts/add-member.mjs <username> [us-mobile] [--admin] [--local]');
   process.exit(1);
 }
 const name = username.toLowerCase();
 if (!/^[a-z0-9_]{3,20}$/.test(name)) fail('Username: 3-20 letters, numbers or _.');
-let d = phoneIn.replace(/\D/g, '');
-if (d.length === 11 && d[0] === '1') d = d.slice(1);
-if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) fail('Mobile number: a US number, like 415 555 0123.');
-const phone = `+1${d}`;
+let phone = null;   // optional: members can add one in their folio
+if (phoneIn) {
+  let d = phoneIn.replace(/\D/g, '');
+  if (d.length === 11 && d[0] === '1') d = d.slice(1);
+  if (!/^[2-9]\d{2}[2-9]\d{6}$/.test(d)) fail('Mobile number: a US number, like 415 555 0123.');
+  phone = `+1${d}`;
+}
 
 const password = await askHidden(`Password for ${name}: `);
 if (password.length < 5) fail('Password: 5 characters or more.');
@@ -36,7 +39,7 @@ const hash = await hashPassword(password);
 const t = Math.floor(Date.now() / 1000);
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const sql = `INSERT INTO users (username, pass_hash, phone, phone_confirmed, role, created_at)
-VALUES (${q(name)}, ${q(hash)}, ${q(phone)}, ${t}, ${q(flags.has('--admin') ? 'admin' : 'member')}, ${t});`;
+VALUES (${q(name)}, ${q(hash)}, ${phone ? q(phone) : 'NULL'}, ${phone ? t : 'NULL'}, ${q(flags.has('--admin') ? 'admin' : 'member')}, ${t});`;
 
 // Through a file, so the hash isn't on a command line.
 const file = join(tmpdir(), `add-member-${process.pid}.sql`);
@@ -45,7 +48,7 @@ try {
   // One command string (fixed text plus our own temp path), so Windows needs no shell args.
   execSync(`npx wrangler d1 execute sbc-backstage ${flags.has('--local') ? '--local' : '--remote'} --file "${file}" --yes`,
     { stdio: ['ignore', 'ignore', 'inherit'] });
-  console.log(`Added ${name}${flags.has('--admin') ? ' (admin)' : ''}, ${phone}. Log in at https://softboys.club/join/?login`);
+  console.log(`Added ${name}${flags.has('--admin') ? ' (admin)' : ''}${phone ? `, ${phone}` : ''}. Log in at https://softboys.club/join/?login`);
 } catch {
   fail('wrangler failed (username or number already taken, or not logged in to the softboys Cloudflare account).');
 } finally {

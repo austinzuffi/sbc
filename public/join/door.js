@@ -79,10 +79,14 @@
 
   // ---- what to say about texts ----
 
-  function textsLine(consent) {
-    return consent
-      ? "You're on the club texts too: news, events and when the radio goes live, a few a month. Reply STOP anytime to stop them."
-      : "You won't get club texts: we only text you codes like this one. Want them later? Text JOIN to the club number.";
+  // phone: given at sign-up; coded: it got a texted code (texts live).
+  function textsLine(consent, phone = true, coded = true) {
+    if (!phone) return 'Add your mobile number in your folio anytime, for texted login codes and club texts.';
+    if (consent && coded) return "You're on the club texts too: news, events and when the radio goes live, a few a month. Reply STOP anytime to stop them.";
+    if (consent) return "You're signed up for the club texts: news, events and when the radio goes live, a few a month. They start once the club's texting is up, after a code to confirm your number.";
+    return coded
+      ? "You won't get club texts: we only text you codes like this one. Want them later? Turn them on in your folio."
+      : "You won't get club texts. Want them later? Turn them on in your folio.";
   }
 
   const prettyPhone = (p) => {
@@ -94,7 +98,8 @@
 
   function wire(open) {
     if (open) wireJoin();
-    else $('#want-code').parentElement.hidden = true;   // texted codes wait for the door
+    // Texted codes wait for the door and for the club's texting (Twilio) to be up.
+    if (!open || !status.textsLive) $('#want-code').parentElement.hidden = true;
     wireLogin();
   }
 
@@ -115,8 +120,17 @@
           phone: f.get('phone'),
           smsConsent: f.get('sms_consent') === 'yes',
         };
-        body.turnstile = token('join-turnstile');
+        const phone = String(body.phone || '').trim();
+        if (body.smsConsent && !phone) throw new Error('Add your mobile number for the texts, or untick the box.');
+        if (status.turnstileSiteKey) body.turnstile = token('join-turnstile');
         const out = await api('join', body);
+        if (out.joined) {
+          // No code needed: the account is made and logged in.
+          fill('username', out.username);
+          fill('texts', textsLine(body.smsConsent, !!phone, false));
+          show('welcome');
+          return;
+        }
         pending = { kind: 'join', id: out.id, phone: body.phone, consent: body.smsConsent, username: body.username };
         codeScreen();
       });
@@ -130,8 +144,7 @@
       busy(login, async () => {
         const f = new FormData(login);
         const out = await api('login', { username: f.get('username'), password: f.get('password') });
-        fill('username', out.username);
-        if (!goNext()) show('in');
+        if (!goNext()) location.href = BACKSTAGE;
       });
     });
 
@@ -190,11 +203,13 @@
   // ---- start ----
 
   // After logging in, back to the pioneer page that sent you here (?next=), if any.
-  function goNext() {
+  const BACKSTAGE = location.hostname.endsWith('softboys.club') ? 'https://pioneer.softboys.club/' : '/vip/';
+
+  function goNext(replace) {
     const next = new URLSearchParams(location.search).get('next') || '';
     const ok = ['https://pioneer.softboys.club/', 'https://vip.softboys.club/'];
     if (!ok.some((home) => next.startsWith(home))) return false;
-    location.href = next;
+    if (replace) location.replace(next); else location.href = next;
     return true;
   }
 
@@ -224,8 +239,8 @@
   api('status').then(async (s) => {
     status = s;
     if (s.user) {
-      fill('username', s.user.username);
-      show('in');
+      // Already a member: no need for the door, straight backstage (or to ?next=).
+      if (!goNext(true)) location.replace(BACKSTAGE);
       return;
     }
     if (!s.open) {

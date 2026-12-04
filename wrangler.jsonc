@@ -28,6 +28,13 @@
       "database_id": "6725390e-2865-4f6c-a5fb-fa8789d89cf1"
     }
   ],
+  // mail to the admin: error alerts and the morning digest (worker/alerts.js); goes to the
+  // ALERT_TO secret, which must be a verified destination address in Email Routing
+  // Workers Logs: requests and console output, kept in the dashboard (Workers & Pages > softboys-club > Logs)
+  "observability": { "enabled": true },
+  "send_email": [{ "name": "ALERT_MAIL" }],
+  // the morning digest: 15:00 UTC = 7 am Pacific (8 am in summer)
+  "triggers": { "crons": ["0 15 * * *"] },
   "vars": {
     // "1" opens sign-up and texted login codes; closed until Twilio is approved
     "DOOR_OPEN": "1",

@@ -13,11 +13,12 @@
 //   LOCAL = "1"             .dev.vars only: localhost may post, host-only cookie, and
 //                           nothing is texted: the code comes back in the reply
 //   PIONEER_ORIGIN          local only: where the pioneer gate fetches from
-// Secrets (npx wrangler secret put NAME):
+// Secrets (npx wrangler secret put NAME): ALERT_TO (admin mail, worker/alerts.js),
 //   TURNSTILE_SECRET, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_MESSAGING_SERVICE_SID,
 //   BACKSTAGE_KEY (the header Whatbox's nginx lets through without its password box)
 
 import { pioneer } from './pioneer.js';
+import { reportError, sendDigest } from './alerts.js';
 import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same } from './crypto.js';
 
 const SESSION_DAYS = 90;
@@ -54,7 +55,24 @@ const json = (body, status = 200, headers = {}) =>
   });
 
 export default {
-  async fetch(request, env) {
+  // Anything that breaks unexpectedly is mailed to the admin (worker/alerts.js).
+  async fetch(request, env, ctx) {
+    try {
+      return await handle(request, env, ctx);
+    } catch (e) {
+      console.error(e.stack || e);
+      ctx.waitUntil(reportError(env, e, request));
+      return new Response('Something went wrong. Try again in a minute.', { status: 500 });
+    }
+  },
+
+  // The morning digest (cron in wrangler.jsonc).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendDigest(env).catch((e) => reportError(env, e, null)));
+  },
+};
+
+async function handle(request, env, ctx) {
     const url = new URL(request.url);
     // Locally every request arrives as softboys.club; x-test-host: pioneer|vip stands in.
     const testHost = env.LOCAL === '1' && request.headers.get('x-test-host');
@@ -84,10 +102,10 @@ export default {
     } catch (e) {
       if (e instanceof Oops) return json({ error: e.message }, e.status);
       console.error(e.stack || e);
+      ctx.waitUntil(reportError(env, e, request));
       return json({ error: 'Something went wrong. Try again in a minute.' }, 500);
     }
-  },
-};
+}
 
 const ROUTES = {
   'GET /api/status': status,

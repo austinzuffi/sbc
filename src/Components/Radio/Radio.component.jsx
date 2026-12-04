@@ -26,16 +26,40 @@ const CAST_TRIES = 4;
 // the speaker's player states that mean a stream is on it
 const STREAM_ON = ['PLAYING', 'BUFFERING', 'PAUSED'];
 
-// The plus on the screen (like Spotify's add button) looks the song up on Spotify. It's a plain link, so a phone with the
-// Spotify app usually opens it there. Things in square brackets ("[FLAC]", "[013 DJ]") and a
-// file extension (a song shown by its file name) are left out of the search.
+// The plus on the screen (like Spotify's add button) looks the song up on Spotify. Things in
+// square brackets ("[FLAC]", "[013 DJ]") and a file extension (a song shown by its file name)
+// are left out of the search.
+const spotifyQuery = (title) => (title || '')
+  .replace(/\[[^\]]*\]/g, ' ')
+  .replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/i, '')
+  .replace(/\s+/g, ' ')
+  .trim();
 const spotifySearch = (title) => {
-  const q = (title || '')
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/i, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const q = spotifyQuery(title);
   return q ? `https://open.spotify.com/search/${encodeURIComponent(q)}` : null;
+};
+
+// The app first, where there is one: a spotify: link opens the Spotify app (desktop, Android).
+// If the page keeps focus for a moment, no app took it: open the web search in a new tab, as
+// before. The radio's tab never navigates, so the music keeps playing. iPhones keep the plain
+// link: Safari shows an error page for an app link with no app, and Spotify's web page offers
+// its own "open in app".
+const IOS = typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const openSpotify = (e, title, webUrl) => {
+  if (IOS) return;                       // the link does it
+  e.preventDefault();
+  let left = false;
+  const gone = () => { left = true; };
+  const seen = () => { if (document.hidden) left = true; };
+  window.addEventListener('blur', gone);
+  document.addEventListener('visibilitychange', seen);
+  window.location.href = `spotify:search:${encodeURIComponent(spotifyQuery(title))}`;
+  setTimeout(() => {
+    window.removeEventListener('blur', gone);
+    document.removeEventListener('visibilitychange', seen);
+    if (!left) window.open(webUrl, '_blank', 'noopener');
+  }, 1500);
 };
 
 // Spotify's add button: a thin ring with a round-ended plus, in the screen's ink
@@ -490,7 +514,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
                 rel="noopener noreferrer"
                 aria-label={`Find ${activeTrack.title} on Spotify`}
                 title={`Find on Spotify: ${activeTrack.title}`}
-                onClick={() => dlog('like', { song: activeTrack.title, url: likeUrl })}
+                onClick={(e) => { dlog('like', { song: activeTrack.title, url: likeUrl }); openSpotify(e, activeTrack.title, likeUrl); }}
               >
                 <PlusIcon />
               </LikeLink>

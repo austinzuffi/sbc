@@ -33,12 +33,16 @@
   // Workers Logs: requests and console output, kept in the dashboard (Workers & Pages > softboys-club > Logs)
   "observability": { "enabled": true },
   "send_email": [{ "name": "ALERT_MAIL" }],
-  // the morning digest: 15:00 UTC = 7 am Pacific (8 am in summer)
-  "triggers": { "crons": ["0 15 * * *"] },
+  // the morning digest (15:00 UTC = 7 am Pacific, 8 am in summer; DIGEST_CRON in worker/index.js)
+  // and the station watch every 5 minutes (worker/watch.js)
+  "triggers": { "crons": ["0 15 * * *", "*/5 * * * *"] },
   "vars": {
     // "1" opens sign-up and texted login codes; closed until Twilio is approved
     "DOOR_OPEN": "1",
     "DAILY_CODE_CAP": "40",
+    // the station watch: mounts that should always be on air, and minutes off air before a mail
+    "STATIONS": "ozric jungle avalon blackberry perfectbeat",
+    "WATCH_GRACE": "10",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGe75pAzMGO-BJ8d"
   }
 }

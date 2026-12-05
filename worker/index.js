@@ -19,6 +19,9 @@
 
 import { pioneer } from './pioneer.js';
 import { reportError, sendDigest } from './alerts.js';
+import { watchStations } from './watch.js';
+
+const DIGEST_CRON = '0 15 * * *';   // must match wrangler.jsonc
 import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same } from './crypto.js';
 
 const SESSION_DAYS = 90;
@@ -66,9 +69,10 @@ export default {
     }
   },
 
-  // The morning digest (cron in wrangler.jsonc).
+  // Crons in wrangler.jsonc: the morning digest, and the station watch every 5 minutes.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(sendDigest(env).catch((e) => reportError(env, e, null)));
+    const job = event.cron === DIGEST_CRON ? sendDigest(env) : watchStations(env);
+    ctx.waitUntil(job.catch((e) => reportError(env, e, null)));
   },
 };
 

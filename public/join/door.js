@@ -148,8 +148,16 @@
       });
     });
 
-    // First press shows the bot check; the next one sends the code.
+    // Needs the username first (the code goes to that account's phone). First press
+    // shows the bot check; the next one sends the code.
     $('#want-code').addEventListener('click', () => {
+      const name = $('input[name="username"]', login);
+      if (!name.value.trim()) {
+        error(login, 'Type your username first. The code goes to the phone on that account.');
+        name.focus();
+        return;
+      }
+      error(login, '');
       if ($('#login-turnstile').hidden) {
         renderWidget('login-turnstile');
         $('#want-code').textContent = 'Text me the code';

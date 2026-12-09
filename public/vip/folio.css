@@ -224,6 +224,7 @@ main { position: relative; }
   overflow-wrap: anywhere;
   font-weight: 600;
 }
+.meta .split { display: block; font-weight: 400; font-size: .72rem; color: var(--faint); }
 .fine.left { text-align: left; margin: .4rem 0 1.1rem; }
 .receipt #send-form > .note { font-size: .8rem; color: var(--stamp); margin: 0 0 .8rem; }
 .receipt #send { width: 100%; }

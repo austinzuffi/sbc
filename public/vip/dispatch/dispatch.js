@@ -55,10 +55,13 @@
   let desk = null;      // the last GET /api/dispatch
   let armed = false;    // first press arms, second sends
 
-  function people(n) { return `${n} ${n === 1 ? 'member' : 'members'}`; }
+  function people(n) { return `${n} ${n === 1 ? 'person' : 'people'}`; }
 
   function render() {
+    // Members who opted in, plus people who texted JOIN (no account).
+    const members = desk.reach - desk.textOnly;
     set('reach', people(desk.reach));
+    set('reach-split', desk.reach ? `${members} ${members === 1 ? 'member' : 'members'} · ${desk.textOnly} by text` : '');
     const body = $('#send-form').body.value;
     const text = fullText(body || '…');
     set('preview', text);

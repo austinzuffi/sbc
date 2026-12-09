@@ -95,6 +95,10 @@ async function handle(request, env, ctx) {
       if (host === PIONEER) return pioneer(request, env, { currentUser, doorOpen, cookieName: COOKIE });
       return env.ASSETS.fetch(request);
     }
+    // Texts to the club number, from Twilio: signed by Twilio, not posted from our pages.
+    if (request.method === 'POST' && url.pathname.replace(/\/+$/, '') === '/api/sms') {
+      return smsIn(request, env);
+    }
     // /api/* answers on every address (softboys.club, pioneer, vip): one login cookie.
     try {
       if (request.method === 'POST') checkOrigin(request, env);
@@ -447,9 +451,26 @@ const DISPATCH_MAX = 400;          // characters the dispatcher writes (before n
 const DISPATCH_MAX_REACH = 40;     // one send's texts must fit the Worker's subrequest limit
 const TWILIO_UNSUBSCRIBED = 21610; // that number texted STOP
 
-// Who gets a dispatch: a confirmed number, the box ticked, not stopped.
-const REACH_SQL = `FROM users WHERE phone IS NOT NULL AND phone_confirmed IS NOT NULL
+// Who gets a dispatch, each number once:
+//   members: a confirmed number, the box ticked (or texted JOIN), not stopped;
+//   texts-only: texted JOIN (subscribers), not stopped, and not already counted as a
+//   member or stopped on their account.
+const MEMBER_REACH = `phone IS NOT NULL AND phone_confirmed IS NOT NULL
   AND sms_consent_at IS NOT NULL AND sms_opted_out_at IS NULL`;
+const PEOPLE_SQL = `
+  SELECT phone, 'member' AS kind FROM users WHERE ${MEMBER_REACH}
+  UNION ALL
+  SELECT s.phone, 'text' AS kind FROM subscribers s WHERE s.opted_out_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM users u WHERE u.phone = s.phone
+      AND (u.sms_opted_out_at IS NOT NULL OR (u.phone_confirmed IS NOT NULL AND u.sms_consent_at IS NOT NULL)))`;
+
+// A number that texted STOP: off the list everywhere.
+function stopStatements(env, phone, t) {
+  return [
+    env.DB.prepare('UPDATE subscribers SET opted_out_at = ? WHERE phone = ? AND opted_out_at IS NULL').bind(t, phone),
+    env.DB.prepare('UPDATE users SET sms_opted_out_at = ? WHERE phone = ? AND sms_opted_out_at IS NULL').bind(t, phone),
+  ];
+}
 
 // Every dispatch starts with the club's name and ends with the way out.
 function dispatchText(body) {
@@ -476,7 +497,7 @@ async function needDispatcher(request, env) {
 async function dispatchDesk({ request, env }) {
   await needDispatcher(request, env);
   const [reach, recent] = await env.DB.batch([
-    env.DB.prepare(`SELECT COUNT(*) AS n ${REACH_SQL}`),
+    env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(kind = 'text'), 0) AS text FROM (${PEOPLE_SQL})`),
     env.DB.prepare(
       `SELECT d.body, d.recipients, d.failed, d.sent_at, u.username AS sent_by
        FROM dispatches d LEFT JOIN users u ON u.id = d.sent_by ORDER BY d.sent_at DESC LIMIT 20`
@@ -484,6 +505,7 @@ async function dispatchDesk({ request, env }) {
   ]);
   return json({
     reach: reach.results[0].n,
+    textOnly: reach.results[0].text,
     textsLive: textsLive(env),
     quiet: quietHours(),
     max: DISPATCH_MAX,
@@ -499,7 +521,7 @@ async function dispatchSend({ request, env, body }) {
   if (env.LOCAL !== '1' && !textsLive(env)) throw new Oops(503, "Texting isn't set up.");
   if (quietHours()) throw new Oops(409, 'Texts go out 8 am to 9 pm Pacific. Send it in the morning.');
 
-  const { results: people } = await env.DB.prepare(`SELECT id, phone ${REACH_SQL}`).all();
+  const { results: people } = await env.DB.prepare(PEOPLE_SQL).all();
   // The page shows a count before sending: don't text more (or fewer) people than that.
   if (people.length !== Number(body.expect)) {
     throw new Oops(409, `The list changed: it's ${people.length} now. Check and send again.`);
@@ -528,17 +550,85 @@ async function dispatchSend({ request, env, body }) {
       else await sendText(env, p.phone, text);
     } catch (e) {
       failed++;
-      console.error('dispatch text failed', p.id, e.message);
-      // They texted STOP: Twilio won't send, so the database learns it here.
-      if (e.twilioCode === TWILIO_UNSUBSCRIBED) stopped.push(p.id);
+      console.error('dispatch text failed', p.kind, `…${p.phone.slice(-4)}`, e.message);
+      // They texted STOP and we missed it: Twilio won't send, so the database learns it here.
+      if (e.twilioCode === TWILIO_UNSUBSCRIBED) stopped.push(p.phone);
     }
   }
   const updates = [env.DB.prepare('UPDATE dispatches SET failed = ? WHERE id = ?').bind(failed, row.id)];
-  for (const id of stopped) {
-    updates.push(env.DB.prepare('UPDATE users SET sms_opted_out_at = ? WHERE id = ? AND sms_opted_out_at IS NULL').bind(t, id));
-  }
+  for (const phone of stopped) updates.push(...stopStatements(env, phone, t));
   await env.DB.batch(updates);
   return json({ ok: true, sent: people.length - failed, failed, stopped: stopped.length, text });
+}
+
+// ---- texts in: JOIN / STOP / START to the club number ----
+//
+// Twilio's Messaging Service posts every incoming text here (its "incoming messages"
+// webhook: https://softboys.club/api/sms). Twilio itself answers the keywords (Advanced
+// Opt-Out: the JOIN welcome, STOP, HELP); this keeps the list in step:
+//   JOIN / START  -> on the texts-only list (and texts back on for a member with that number)
+//   STOP          -> off everywhere
+// Anything else is ignored. Every request must carry Twilio's signature.
+
+const STOP_WORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'REVOKE', 'OPTOUT'];
+const START_WORDS = ['JOIN', 'START', 'UNSTOP', 'YES'];
+
+const TWIML_EMPTY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
+const twiml = (status = 200) => new Response(status === 200 ? TWIML_EMPTY : 'Forbidden', {
+  status, headers: { 'content-type': status === 200 ? 'text/xml' : 'text/plain' },
+});
+
+async function smsIn(request, env) {
+  const raw = await request.text();
+  if (raw.length > 8000) return twiml(403);
+  const params = new URLSearchParams(raw);
+  if (!(await twilioSigned(request, env, params))) {
+    console.warn('sms in: bad signature', env.LOCAL === '1' ? `(signed URL: ${request.url}, token ${env.TWILIO_AUTH_TOKEN ? 'set' : 'missing'})` : '');
+    return twiml(403);
+  }
+
+  const from = params.get('From') || '';
+  if (!/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(from)) return twiml();   // US numbers only
+  // Advanced Opt-Out names the keyword (STOP / START / HELP); else read the text itself.
+  const type = (params.get('OptOutType') || '').toUpperCase();
+  const word = (params.get('Body') || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+  const t = now();
+
+  if (type === 'STOP' || (!type && STOP_WORDS.includes(word))) {
+    await env.DB.batch(stopStatements(env, from, t));
+    console.log(`sms in: STOP from …${from.slice(-4)}`);
+  } else if (type === 'START' || (!type && START_WORDS.includes(word))) {
+    const said = START_WORDS.includes(word) ? word : 'START';
+    const consent = `Texted ${said} to the club number`;
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO subscribers (phone, joined_at, consent_at, consent_text) VALUES (?1, ?2, ?2, ?3)
+         ON CONFLICT(phone) DO UPDATE SET consent_at = ?2, consent_text = ?3, opted_out_at = NULL`
+      ).bind(from, t, consent),
+      // A member with this number: texting from it confirms it, and turns their texts on.
+      env.DB.prepare(
+        `UPDATE users SET phone_confirmed = COALESCE(phone_confirmed, ?1), sms_consent_at = ?1,
+           sms_consent_text = ?2, sms_opted_out_at = NULL WHERE phone = ?3`
+      ).bind(t, consent, from),
+    ]);
+    console.log(`sms in: ${said} from …${from.slice(-4)}`);
+  }
+  return twiml();
+}
+
+// Twilio's request signature: HMAC-SHA1 (auth token) over the URL plus every posted
+// field, sorted by name, as name+value; base64; sent as X-Twilio-Signature.
+async function twilioSigned(request, env, params) {
+  const given = request.headers.get('x-twilio-signature') || '';
+  if (!env.TWILIO_AUTH_TOKEN || !given) return false;
+  const keys = [...new Set(params.keys())].sort();
+  let data = request.url;
+  for (const k of keys) for (const v of params.getAll(k)) data += k + v;
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(env.TWILIO_AUTH_TOKEN), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
+  );
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data)));
+  return same(btoa(String.fromCharCode(...mac)), given);
 }
 
 // ---- sessions ----

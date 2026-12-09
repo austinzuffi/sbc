@@ -153,6 +153,10 @@ const VIP_FILES = {
   '/folio.css': '/vip/folio.css',
   '/folio.js': '/vip/folio.js',
   '/door.css': '/door.css',
+  // the paper receipt look and the switch between the looks (public/look.js)
+  '/door-receipt.css': '/door-receipt.css',
+  '/folio-receipt.css': '/vip/folio-receipt.css',
+  '/look.js': '/look.js',
   '/favicon-32x32.png': '/favicon-32x32.png',
   // the dispatch desk: admins only (canDispatch)
   '/dispatch/': '/vip/dispatch/',

@@ -8,8 +8,12 @@
   <title>Your folio | Soft Boys Club</title>
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png?v=3">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="door.css">
-  <link rel="stylesheet" href="folio.css">
+  <!-- two looks: ANSI (default) and the paper receipt; look.js picks one and adds the crayons -->
+  <link rel="stylesheet" href="door.css" data-look="ansi">
+  <link rel="stylesheet" href="folio.css" data-look="ansi">
+  <link rel="stylesheet" href="door-receipt.css" data-look="receipt" disabled>
+  <link rel="stylesheet" href="folio-receipt.css" data-look="receipt" disabled>
+  <script src="look.js"></script>
 </head>
 <body>
 <main>
@@ -17,7 +21,7 @@
 
   <!-- Admins only: the dispatch desk's mic (block art, scripts/block-art.cjs), the way in.
        It sits in the panel's corner (folio.css .mic-link), out of the flow. -->
-  <a class="mic-link" href="dispatch/" id="desk-link" hidden aria-label="Dispatch desk" title="Dispatch desk">
+  <a class="mic-link neon-link" href="dispatch/" id="desk-link" hidden aria-label="Dispatch desk" title="Dispatch desk">
     <svg class="mic" viewBox="0 0 13.5 15.5" aria-hidden="true" shape-rendering="crispEdges">
         <defs>
           <linearGradient id="mic-sunset" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36e"/><stop offset=".3" stop-color="#ff8fc8"/><stop offset=".55" stop-color="#ff3fa4"/><stop offset=".82" stop-color="#b9a8ff"/><stop offset="1" stop-color="#8fe0ff"/></linearGradient>
@@ -27,6 +31,19 @@
         <use href="#mic-px" x=".5" y=".5" fill="url(#mic-dither)" opacity=".5"/>
         <use href="#mic-px" class="lit" fill="url(#mic-sunset)"/>
       </svg>
+    <!-- the receipt look's neon tube mic, drawn in one line (folio-receipt.css .neon) -->
+    <svg class="neon" viewBox="0 0 100 140" aria-hidden="true">
+      <defs>
+        <path id="neon-mic" pathLength="1" d="
+          M34 28 A16 16 0 0 1 66 28 V68 A16 16 0 0 1 34 68 Z
+          M42 36 H58 M42 47 H58 M42 58 H58
+          M22 56 V68 A28 28 0 0 0 78 68 V56
+          M50 96 V124
+          M32 126 H68"/>
+      </defs>
+      <use href="#neon-mic" class="tube"/>
+      <use href="#neon-mic" class="lit"/>
+    </svg>
   </a>
 
   <!-- The member's page, at vip.softboys.club (the Worker serves it to
@@ -42,6 +59,7 @@
 
   <article class="receipt" id="folio" hidden>
     <header>
+      <p class="brand">Soft Boys Club</p>
       <svg class="banner" viewBox="0 0 50.5 11.5" role="img" aria-label="Soft Boys Club" shape-rendering="crispEdges">
         <defs>
           <linearGradient id="banner-sunset" x2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36e"/><stop offset=".3" stop-color="#ff8fc8"/><stop offset=".55" stop-color="#ff3fa4"/><stop offset=".82" stop-color="#b9a8ff"/><stop offset="1" stop-color="#8fe0ff"/></linearGradient>
@@ -67,6 +85,13 @@
     <ul class="items">
       <li>
         <span class="what">Backstage access</span><span class="dots"></span><span class="amt">included</span>
+        <p class="note">The music archive, for every member.</p>
+      </li>
+
+      <!-- dispatchers only (folio.js): the desk, said in words as well as the corner mic -->
+      <li data-dispatch hidden>
+        <span class="what">Dispatch desk</span><span class="dots"></span><span class="amt">open</span>
+        <p class="note">Club texts, sent by hand. <a href="dispatch/">Go to the desk &rarr;</a></p>
       </li>
 
       <li>

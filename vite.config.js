@@ -14,7 +14,7 @@ const publicPages = () => ({
       // The member's folio: live at vip.softboys.club (the Worker serves public/vip/
       // there, logged in only). Here it's /vip/, open, for working on the design. Its
       // links are relative, so its shared files come from the site root.
-      if (url === '/vip/door.css' || url === '/vip/favicon-32x32.png') {
+      if (['/vip/door.css', '/vip/door-receipt.css', '/vip/look.js', '/vip/favicon-32x32.png'].includes(url)) {
         req.url = url.slice('/vip'.length);
         return next();
       }

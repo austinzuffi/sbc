@@ -208,3 +208,7 @@ input.code {
 @media (prefers-reduced-motion: reduce) {
   main, h1::after, .mic .lit { animation: none; }
 }
+
+/* The receipt look's pieces (door-receipt.css, folio-receipt.css) stay in the pages for
+   the look switch (look.js); this look doesn't show them. */
+.brand, svg.neon { display: none; }

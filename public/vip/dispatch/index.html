@@ -8,8 +8,12 @@
   <title>Dispatch desk | Soft Boys Club</title>
   <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=3">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../door.css">
-  <link rel="stylesheet" href="../folio.css">
+  <!-- two looks: ANSI (default) and the paper receipt; look.js picks one and adds the crayons -->
+  <link rel="stylesheet" href="../door.css" data-look="ansi">
+  <link rel="stylesheet" href="../folio.css" data-look="ansi">
+  <link rel="stylesheet" href="../door-receipt.css" data-look="receipt" disabled>
+  <link rel="stylesheet" href="../folio-receipt.css" data-look="receipt" disabled>
+  <script src="../look.js"></script>
 </head>
 <body>
 <main>
@@ -18,6 +22,19 @@
   <!-- The dispatch desk, vip.softboys.club/dispatch/: club texts written by hand. The Worker
        serves it to admins only. GET /api/dispatch for the count and the log,
        POST /api/dispatch to send. -->
+  <!-- the receipt look's neon tube mic, drawn in one line (folio-receipt.css .neon) -->
+  <svg class="neon" viewBox="0 0 100 140" aria-hidden="true">
+    <defs>
+      <path id="neon-mic" pathLength="1" d="
+        M34 28 A16 16 0 0 1 66 28 V68 A16 16 0 0 1 34 68 Z
+        M42 36 H58 M42 47 H58 M42 58 H58
+        M22 56 V68 A28 28 0 0 0 78 68 V56
+        M50 96 V124
+        M32 126 H68"/>
+    </defs>
+    <use href="#neon-mic" class="tube"/>
+    <use href="#neon-mic" class="lit"/>
+  </svg>
   <!-- The desk's sign: the club mic in block art (scripts/block-art.cjs). -->
   <svg class="mic sign" viewBox="0 0 13.5 15.5" aria-hidden="true" shape-rendering="crispEdges">
         <defs>
@@ -33,6 +50,7 @@
 
   <article class="receipt" id="desk" hidden>
     <header>
+      <p class="brand">Soft Boys Club</p>
       <svg class="banner" viewBox="0 0 50.5 11.5" role="img" aria-label="Soft Boys Club" shape-rendering="crispEdges">
         <defs>
           <linearGradient id="banner-sunset" x2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36e"/><stop offset=".3" stop-color="#ff8fc8"/><stop offset=".55" stop-color="#ff3fa4"/><stop offset=".82" stop-color="#b9a8ff"/><stop offset="1" stop-color="#8fe0ff"/></linearGradient>

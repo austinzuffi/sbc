@@ -1,0 +1,238 @@
+/* The member's folio in the paper receipt look (with door-receipt.css; folio.css is the
+   ANSI look). A receipt on paper, on the door's dark page. */
+
+.loading { color: var(--dim); }
+
+.receipt {
+  --paper: #f3eee0;
+  --print: #23211c;
+  --faint: #7d786c;
+  --stamp: #b4372b;
+  position: relative;
+  margin: 0 auto 3rem;
+  max-width: 30rem;
+  padding: 2.2rem 1.6rem 2rem;
+  background: var(--paper);
+  color: var(--print);
+  font-size: 14px;
+  line-height: 1.55;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+  /* torn top and bottom edges */
+  --tooth: 9px;
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x;
+  animation: print .7s ease-out both;
+}
+@keyframes print { from { transform: translateY(-14px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .receipt { animation: none; } }
+
+.receipt a { color: var(--print); }
+.receipt a:hover { color: var(--stamp); }
+
+.receipt header { text-align: center; margin-bottom: 1.2rem; }
+.brand {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+}
+.sub {
+  margin: .2rem 0 0;
+  font-size: .72rem;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.meta { margin: 0; }
+.meta div { display: flex; justify-content: space-between; gap: 1rem; }
+.meta dt { color: var(--faint); text-transform: uppercase; font-size: .75rem; letter-spacing: .08em; padding-top: .15rem; }
+.meta dd { margin: 0; font-weight: 600; text-align: right; }
+
+.receipt hr {
+  border: 0;
+  border-top: 1px dashed var(--print);
+  margin: 1.2rem 0;
+  opacity: .55;
+}
+.receipt hr.double { border-top: 3px double var(--print); opacity: .8; }
+
+.items { list-style: none; margin: 0; padding: 0; }
+.items li { display: flex; flex-wrap: wrap; align-items: baseline; margin-bottom: .9rem; }
+.items .what { text-transform: uppercase; letter-spacing: .04em; }
+.items .dots {
+  flex: 1;
+  min-width: 1.5rem;
+  margin: 0 .4rem;
+  border-bottom: 2px dotted var(--faint);
+  transform: translateY(-.25rem);
+}
+.items .amt { text-transform: uppercase; font-weight: 600; }
+.items .note { flex-basis: 100%; margin: .15rem 0 0; font-size: .78rem; color: var(--faint); }
+.items form { flex-basis: 100%; margin-top: .8rem; }
+
+.receipt button.link { color: var(--print); font-size: inherit; }
+.receipt button.link:hover { color: var(--stamp); }
+
+.receipt .consent { border-color: var(--faint); font-size: .74rem; }
+.receipt .consent > span { color: var(--print); }
+.receipt .consent input { accent-color: var(--print); }
+.receipt label > span { color: var(--faint); }
+.receipt input[type="password"] { background: #fffdf6; color: var(--print); border-color: var(--faint); }
+.receipt input:focus { outline-color: var(--print); }
+.receipt form button[type="submit"], .receipt #checkout {
+  background: var(--print);
+  color: var(--paper);
+}
+.receipt .error { border-left-color: var(--stamp); color: var(--print); font-size: .8rem; }
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+.stamp {
+  display: table;               /* shrink to the word, sit under $0.00 */
+  margin: .9rem .2rem 0 auto;
+  padding: .25rem .6rem;
+  border: 3px solid var(--stamp);
+  border-radius: 4px;
+  color: var(--stamp);
+  font-weight: 600;
+  font-size: .95rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  transform: rotate(-11deg);
+  opacity: .78;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.thanks { text-align: center; margin: 1.8rem 0 .9rem; font-style: italic; }
+
+.barcode {
+  height: 46px;
+  margin: 0 auto;
+  max-width: 17rem;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.barcode span { display: inline-block; height: 100%; background: var(--print); vertical-align: top; }
+
+.fine {
+  margin: .35rem 0 0;
+  text-align: center;
+  font-size: .66rem;
+  letter-spacing: .16em;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+
+.actions { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 1.8rem; }
+.actions .go { font-weight: 600; }
+.actions #checkout { width: auto; padding: .6rem 1.6rem; letter-spacing: .08em; text-transform: uppercase; }
+
+/* The dispatch desk's sign: a neon mic over the desk, on the dark page. The glass tube
+   shows first, unlit; the light runs along it, then hums. */
+.neon {
+  --neon: #ff3fa4;
+  display: block;
+  width: 84px;
+  height: 118px;
+  margin: .4rem auto 1.4rem;
+  overflow: visible;
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.neon .tube { stroke: #3a1a2c; }
+.neon .lit {
+  stroke: #ffd3ec;   /* the hot core; the glow carries the colour */
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  filter:
+    drop-shadow(0 0 1.5px var(--neon))
+    drop-shadow(0 0 5px var(--neon))
+    drop-shadow(0 0 14px var(--neon));
+  animation:
+    neon-draw 1.8s cubic-bezier(.45, .05, .35, 1) .3s forwards,
+    neon-hum 7s linear 2.4s infinite;
+}
+@keyframes neon-draw { to { stroke-dashoffset: 0; } }
+@keyframes neon-hum {
+  0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; }
+  20% { opacity: .55; }
+  61.5% { opacity: .75; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon .lit { animation: none; stroke-dashoffset: 0; }
+}
+
+/* On the folio the mic is the link to the desk (admins only). Out of the page's flow, in
+   the dark margin by the top link, so nothing moves whether it's there or not. */
+main { position: relative; }
+.neon-link {
+  position: absolute;
+  top: 1.7rem;
+  /* lined up with the receipt's right edge (30rem wide, centred in main's 16px padding) */
+  right: calc(16px + (100% - 32px - min(30rem, 100% - 32px)) / 2);
+  display: block;
+  border-radius: 6px;
+}
+.neon-link .neon { width: 34px; height: 48px; margin: 0; stroke-width: 4.5; }
+.neon-link:hover .lit, .neon-link:focus-visible .lit { --neon: #ff70c0; }
+.neon-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* The dispatch desk (dispatch/): the same paper, a telegram slip. */
+.receipt form#send-form { margin-top: 0; }
+.receipt textarea {
+  display: block;
+  width: 100%;
+  padding: .6rem .7rem;
+  font: inherit;
+  line-height: 1.5;
+  background: #fffdf6;
+  color: var(--print);
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  resize: vertical;
+}
+.receipt textarea:focus { outline: 2px solid var(--print); outline-offset: -1px; }
+.slip-label {
+  margin: 0 0 .4rem;
+  font-size: .72rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.preview {
+  margin: 0;
+  padding: .7rem .8rem;
+  border: 1px dashed var(--faint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.meta .split { display: block; font-weight: 400; font-size: .72rem; color: var(--faint); }
+.fine.left { text-align: left; margin: .4rem 0 1.1rem; }
+.receipt #send-form > .note { font-size: .8rem; color: var(--stamp); margin: 0 0 .8rem; }
+.receipt #send { width: 100%; }
+.receipt #cancel { display: block; margin: .7rem auto 0; }
+.receipt #send:disabled { background: var(--faint); color: var(--paper); }
+.sent { margin: 1rem 0 0; font-weight: 600; color: var(--stamp); }
+.items .note.pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--print); }
+
+/* The folio's display rules (label, dl div) would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }

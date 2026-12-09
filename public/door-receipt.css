@@ -1,0 +1,148 @@
+/* The backstage pages' paper receipt look, the one before ANSI (door.css is ANSI, the
+   default). look.js switches between them; folio-receipt.css goes with this one.
+   The archive's terminal look (IBM Plex Mono) on the plain pages. */
+:root {
+  --bg: #0b0b0b;
+  --ink: #e8e4d8;
+  --dim: #9a968c;
+  --line: #3a3833;
+  --accent: #FFE186;
+  --field: #161614;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.6 'IBM Plex Mono', ui-monospace, Consolas, Menlo, monospace;
+}
+
+main {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 2.5rem 16px 4rem;
+}
+
+a { color: var(--accent); }
+a:hover { color: var(--ink); }
+
+.home {
+  display: inline-block;
+  margin-bottom: 2rem;
+  color: var(--dim);
+  text-decoration: none;
+}
+.home:hover { color: var(--accent); }
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 .5rem;
+}
+h1::after {
+  content: '█';
+  color: var(--accent);
+  margin-left: .3rem;
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { h1::after { animation: none; } }
+
+h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 2rem 0 .4rem;
+}
+
+p, li { margin: 0 0 .8rem; }
+ul { padding-left: 1.2rem; }
+.lead { color: var(--dim); }
+.small { font-size: .8rem; color: var(--dim); }
+
+/* the form */
+form { margin-top: 2rem; }
+label { display: block; margin-bottom: 1.1rem; }
+label > span { display: block; color: var(--dim); font-size: .85rem; margin-bottom: .25rem; }
+input[type="text"], input[type="password"], input[type="tel"] {
+  width: 100%;
+  padding: .6rem .7rem;
+  font: inherit;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 0;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+label > span.hint { margin: .35rem 0 0; font-size: .75rem; }
+
+.member {
+  padding: .8rem .9rem;
+  border: 1px solid var(--line);
+}
+
+.consent {
+  display: flex;
+  gap: .7rem;
+  align-items: flex-start;
+  padding: .9rem;
+  border: 1px solid var(--line);
+  font-size: .85rem;
+}
+.consent input { margin-top: .3rem; accent-color: var(--accent); flex: none; }
+.consent > span { color: var(--ink); margin: 0; }
+
+button {
+  width: 100%;
+  padding: .8rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  border: 0;
+  cursor: pointer;
+}
+button:disabled { background: var(--line); color: var(--dim); cursor: not-allowed; }
+
+/* the door's states (public/join/door.js) */
+.error {
+  margin: 1rem 0 0;
+  padding: .7rem .9rem;
+  border-left: 3px solid #ff7a6b;
+  color: var(--ink);
+}
+.alt { margin: .9rem 0 0; }
+button.link {
+  width: auto;
+  padding: 0;
+  font-weight: 400;
+  color: var(--accent);
+  background: none;
+  text-decoration: underline;
+}
+button.link:hover { color: var(--ink); }
+.turnstile { margin: 0 0 1.1rem; min-height: 0; }
+.turnstile:empty { margin: 0; }
+input.code {
+  font-size: 1.6rem;
+  letter-spacing: .4em;
+  text-align: center;
+}
+.go { font-weight: 600; }
+#in .member, #login { margin-bottom: 0; }
+#code > p[data-texts] { margin-top: 1.2rem; }
+
+.closed {
+  margin: 1.5rem 0 0;
+  padding: .7rem .9rem;
+  border-left: 3px solid var(--accent);
+  color: var(--dim);
+}
+
+/* The ANSI look's pieces (door.css): the block-art banner and mic. This look doesn't show
+   them. Switched by look.js. */
+.masthead, svg.banner, svg.mic { display: none; }

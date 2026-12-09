@@ -1,20 +1,10 @@
 /* The ansi theme: everything past its colors (those are in index.css).
    The backstage pages' BBS screen (public/door.css) on the front page: a near-black room
    with faint scanlines, every machine a square dark panel inside a dithered ▒ sunset frame
-   with a hard pixel shadow, the banner and the backstage mic in pixel blocks
-   (src/blockArt.jsx), inverse buttons, phosphor-green screens, and a status bar for a
+   with a hard pixel shadow, the banner in pixel blocks (src/blockArt.jsx), the backstage
+   window showing pioneer in its own ansi theme, inverse buttons, phosphor-green screens, and a status bar for a
    footer. Every rule sits inside the ansi selector, so none of it touches the other
    themes. */
-
-@keyframes ansi-blink {
-  50% { opacity: 0; }
-}
-
-@keyframes ansi-hum {
-  0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; }
-  20% { opacity: .5; }
-  61.5% { opacity: .75; }
-}
 
 :root[data-theme="ansi"] {
   --ansi-font: 'IBM Plex Mono', ui-monospace, Consolas, Menlo, monospace;
@@ -74,7 +64,7 @@
     visibility: hidden;
   }
 
-  /* ---------- the backstage window: the pixel mic and a word ---------- */
+  /* ---------- the backstage window: pioneer in its ansi theme, in a ▒ sunset frame ---------- */
 
   .sbc-badge {
     border-radius: 0;
@@ -85,31 +75,6 @@
       var(--ansi-dither) border-box,
       var(--ansi-sunset) border-box;
     box-shadow: 6px 6px 0 #2a1424;
-    gap: .6rem;
-    color: var(--ansi-ink);
-    text-decoration: none;
-  }
-  .sbc-portal-mic {
-    display: block;
-    height: 75%;
-    width: auto;
-    overflow: visible;
-    filter: drop-shadow(0 0 4px rgb(255 63 164 / .55));
-  }
-  .sbc-portal-mic .lit {
-    animation: ansi-hum 7s linear 1s infinite;
-  }
-  .sbc-portal-word {
-    font-family: var(--ansi-font);
-    font-weight: 600;
-    font-size: clamp(.6rem, 1.2vw, 1rem);
-    letter-spacing: .12em;
-  }
-  .sbc-portal-word::after {
-    content: '█';
-    color: var(--ansi-neon);
-    margin-left: .2em;
-    animation: ansi-blink 1s steps(1) infinite;
   }
   @media only screen and (orientation: portrait) {
     .sbc-badge { top: 3.2rem; }
@@ -305,12 +270,5 @@
   .sbc-footer::after {
     content: '▓▒░';
     letter-spacing: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="ansi"] .sbc-portal-mic .lit,
-  :root[data-theme="ansi"] .sbc-portal-word::after {
-    animation: none;
   }
 }

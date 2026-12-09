@@ -1,23 +1,24 @@
 import React from 'react';
-import styled from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { MdMoreHoriz } from 'react-icons/md'
-import { BlockLetter, BlockMic } from '../blockArt';
+import { BlockLetter } from '../blockArt';
 
-// pictures of the top of the archive (pioneer.softboys.club), one for each of its themes
+// pictures of the top of the archive (pioneer.softboys.club), one for each of its themes:
+// 760x215 screenshots at 2x
 import portalGreen from '../Images/portal-green.png';
 import portalWalnut from '../Images/portal-walnut.png';
 import portalShore from '../Images/portal-shore.png';
 import portalJelly from '../Images/portal-jelly.png';
+import portalAnsi from '../Images/portal-ansi.png';
 
 // the archive has no classic theme of its own; classic shows it in its usual green
-const PORTALS = { walnut: portalWalnut, shore: portalShore, jelly: portalJelly };
+const PORTALS = { walnut: portalWalnut, shore: portalShore, jelly: portalJelly, ansi: portalAnsi };
 
 const WORDS = ['SOFT', 'BOYS', 'CLUB'];
 const COUNT = WORDS.join('').length;
 
 const Header = ({ theme }) => {
-  // the ANSI theme draws the letters in pixel blocks, like backstage, and its window onto
-  // backstage shows backstage's pixel mic
+  // the ANSI theme draws the letters in pixel blocks, like backstage
   const ansi = theme === 'ansi';
   let n = 0;
   return (
@@ -37,14 +38,7 @@ const Header = ({ theme }) => {
       ))}
       {/* the way backstage goes through the door (/join/): sign up or log in, then pioneer */}
       <RadioBox className="sbc-badge sbc-portal" href="/join/" aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
-        {ansi ? (
-          <>
-            <BlockMic className="sbc-portal-mic" />
-            <span className="sbc-portal-word">BACKSTAGE</span>
-          </>
-        ) : (
-          <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
-        )}
+        <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
       </RadioBox>
     </Banner>
   )
@@ -67,15 +61,38 @@ const Letter = styled.div`
   font-weight: 800;
 `;
 
+// while a station plays, the page pulses darker and lighter (the reflect animation on the
+// sbc-dim layer in Player); the window follows the same 4 s beat
+const reflect = keyframes`
+  0%, 100% { filter: brightness(.5); }
+  50% { filter: brightness(.8); }
+`;
+
 // A small tilted window onto the archive. It straightens and grows under the pointer.
+// It sits above the page's dim layer, so it dims itself along with the page while a tape
+// is in the radio (good for a screen left on a station), and lights back up under the pointer.
 const RadioBox = styled.a`
   overflow: hidden;
   transform-origin: top right;
-  transition: transform .2s;
+  transition: transform .2s, filter .4s ease;
+  .sbc-app:has(.sbc-radio[data-loaded="yes"]) & {
+    filter: brightness(.5);
+  }
+  .sbc-app:has(.sbc-radio[data-phase="playing"]) & {
+    animation: ${reflect} 4s infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none !important;
+  }
   @media (hover: hover) {
     &:hover {
       transform: rotate(0deg) scale(1.6);
       z-index: 12;
+    }
+    /* as specific as the dimming rules above, so it wins over them */
+    .sbc-app:has(.sbc-radio) &:hover {
+      filter: none;
+      animation: none;
     }
   }
 @media only screen and (orientation: portrait) {

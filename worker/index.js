@@ -573,10 +573,15 @@ async function dispatchSend({ request, env, body }) {
 const STOP_WORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'REVOKE', 'OPTOUT'];
 const START_WORDS = ['JOIN', 'START', 'UNSTOP', 'YES'];
 
-const TWIML_EMPTY = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
-const twiml = (status = 200) => new Response(status === 200 ? TWIML_EMPTY : 'Forbidden', {
-  status, headers: { 'content-type': status === 200 ? 'text/xml' : 'text/plain' },
-});
+// Our answer to Twilio: nothing, or one text back (a <Message>).
+const xmlText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function twiml(status = 200, reply = '') {
+  if (status !== 200) return new Response('Forbidden', { status, headers: { 'content-type': 'text/plain' } });
+  const body = reply ? `<Message>${xmlText(reply)}</Message>` : '';
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?><Response>${body}</Response>`, {
+    headers: { 'content-type': 'text/xml' },
+  });
+}
 
 async function smsIn(request, env) {
   const raw = await request.text();
@@ -600,6 +605,10 @@ async function smsIn(request, env) {
   } else if (type === 'START' || (!type && START_WORDS.includes(word))) {
     const said = START_WORDS.includes(word) ? word : 'START';
     const consent = `Texted ${said} to the club number`;
+    // Twilio sends its opt-in welcome only to a number coming back after STOP. Everyone
+    // else (first JOIN, or JOIN again while on the list) gets the welcome from us.
+    const before = await env.DB.prepare('SELECT opted_out_at FROM subscribers WHERE phone = ?').bind(from).first();
+    const twilioWelcomes = !!(before && before.opted_out_at);
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO subscribers (phone, joined_at, consent_at, consent_text) VALUES (?1, ?2, ?2, ?3)
@@ -611,7 +620,8 @@ async function smsIn(request, env) {
            sms_consent_text = ?2, sms_opted_out_at = NULL WHERE phone = ?3`
       ).bind(t, consent, from),
     ]);
-    console.log(`sms in: ${said} from …${from.slice(-4)}`);
+    console.log(`sms in: ${said} from …${from.slice(-4)}${twilioWelcomes ? '' : ', welcomed'}`);
+    if (!twilioWelcomes && env.JOIN_WELCOME) return twiml(200, env.JOIN_WELCOME);
   }
   return twiml();
 }

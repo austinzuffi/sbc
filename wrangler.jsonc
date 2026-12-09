@@ -40,6 +40,9 @@
     // "1" opens sign-up and texted login codes; closed until Twilio is approved
     "DOOR_OPEN": "1",
     "DAILY_CODE_CAP": "40",
+    // texted back to a first-time JOIN (Twilio only welcomes people coming back after STOP);
+    // keep it the same as the opt-in reply in Twilio's Messaging Service > Opt-out tab
+    "JOIN_WELCOME": "welcome to soft boys club. i will text you party info. if you stay on, you'll hear about our dj streams. few texts/mo. msg&data rates may apply. HELP for help, STOP to get off this ride.",
     // the station watch: mounts that should always be on air, and minutes off air before a mail
     "STATIONS": "ozric jungle avalon blackberry perfectbeat",
     "WATCH_GRACE": "10",

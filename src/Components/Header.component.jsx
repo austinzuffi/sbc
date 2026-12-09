@@ -1,7 +1,8 @@
 import React from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 import { MdMoreHoriz } from 'react-icons/md'
 import { BlockLetter } from '../blockArt';
+import { dimWithPage } from '../dimWithPage';
 
 // pictures of the top of the archive (pioneer.softboys.club), one for each of its themes:
 // 760x215 screenshots at 2x
@@ -61,38 +62,17 @@ const Letter = styled.div`
   font-weight: 800;
 `;
 
-// while a station plays, the page pulses darker and lighter (the reflect animation on the
-// sbc-dim layer in Player); the window follows the same 4 s beat
-const reflect = keyframes`
-  0%, 100% { filter: brightness(.5); }
-  50% { filter: brightness(.8); }
-`;
-
 // A small tilted window onto the archive. It straightens and grows under the pointer.
-// It sits above the page's dim layer, so it dims itself along with the page while a tape
-// is in the radio (good for a screen left on a station), and lights back up under the pointer.
+// It fades with the page while a tape is in (dimWithPage).
 const RadioBox = styled.a`
   overflow: hidden;
   transform-origin: top right;
+  ${dimWithPage}
   transition: transform .2s, filter .4s ease;
-  .sbc-app:has(.sbc-radio[data-loaded="yes"]) & {
-    filter: brightness(.5);
-  }
-  .sbc-app:has(.sbc-radio[data-phase="playing"]) & {
-    animation: ${reflect} 4s infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    animation: none !important;
-  }
   @media (hover: hover) {
     &:hover {
       transform: rotate(0deg) scale(1.6);
       z-index: 12;
-    }
-    /* as specific as the dimming rules above, so it wins over them */
-    .sbc-app:has(.sbc-radio) &:hover {
-      filter: none;
-      animation: none;
     }
   }
 @media only screen and (orientation: portrait) {

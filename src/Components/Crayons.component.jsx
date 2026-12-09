@@ -1,8 +1,10 @@
 import React from 'react';
 import styled from 'styled-components';
+import { dimWithPage } from '../dimWithPage';
 
 // One crayon per color theme, under the RADIO badge. Clicking one colors the page with it.
-// Only on desktop; phones get the theme button in the footer.
+// Only on desktop; phones get the theme button in the footer. They fade with the page while
+// a tape is in (dimWithPage).
 const CRAYONS = {
   classic: { color: '#E9573F', tilt: -7 },
   walnut: { color: '#987044', tilt: 3 },
@@ -40,6 +42,7 @@ const Box = styled.div`
   z-index: 11;
   display: flex;
   gap: .7rem;
+  ${dimWithPage}
 
   @media (max-width: 799px), (orientation: portrait) {
     display: none;

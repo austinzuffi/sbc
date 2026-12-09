@@ -121,9 +121,11 @@
     box-shadow: none;
   }
 
-  /* the pile: the spines keep their station designs, the boxes get hard edges */
-  .sbc-pile-box {
-    filter: drop-shadow(4px 4px 0 #2a1424);
+  /* the pile: the spines keep their station designs and get a hard pixel shadow. It goes on
+     the spine face, not the 3D box: a filter on the box flattens it, and some graphics cards
+     then draw no tapes at all (only the pointer still finds them). */
+  .sbc-pile-front {
+    box-shadow: 4px 4px 0 #2a1424;
   }
 
   /* ---------- the radio ---------- */

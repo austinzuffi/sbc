@@ -231,6 +231,63 @@
   --power-on: #E5482F;
 }
 
+/* ansi: the backstage pages' BBS screen (public/door.css). Near-black, with dark plum
+   panels in a dithered sunset frame (butter #ffd36e, pink #ff8fc8, neon #ff3fa4, lilac
+   #b9a8ff, ice #8fe0ff), phosphor green #9dffb0 on the screens and hard pixel shadows.
+   Neon is the brand color, butter the figures and links. The frames, the block letters'
+   sizes and the text-mode details are in themes/ansi.css. */
+:root[data-theme="ansi"] {
+  --page: #0b0b0b;
+  --footer-bg: #b9a8ff;
+  --footer-fg: #0b0b0b;
+  --footer-hover: #ff3fa4;
+  --banner: transparent;
+  --banner-ink: #ff3fa4;
+  --badge: #120f17;
+  --badge-ink: #ff3fa4;
+
+  --tape: #120f17;
+  --tape-edge: #ff3fa4;
+  --tape-label: #ffd36e;
+  --tape-ink: #0b0b0b;
+  --tape-hole: #0a080d;
+  --tape-reel: #b9a8ff;
+
+  --radio: #120f17;
+  --radio-edge: #ff3fa4;
+  --radio-inset: #0a080d;
+  --screen: #07140b;
+  --screen-ink: #9dffb0;
+  --slot: #0a080d;
+  --slot-ink: #ffd36e;
+  --dial-ink: #a49cb6;
+
+  --btn: #ff3fa4;
+  --btn-ink: #0b0b0b;
+  --btn-edge: #4a1d3a;
+  --play: #9dffb0;
+  --play-ink: #0b0b0b;
+  --pause: #ffd36e;
+  --pause-ink: #0b0b0b;
+  --eject: #b9a8ff;
+  --eject-ink: #0b0b0b;
+  --next: #ff3fa4;
+  --next-ink: #0b0b0b;
+
+  --tv: #120f17;
+  --tv-edge: #b9a8ff;
+  --tv-inset: #0a080d;
+  --tv-dark: #3d3350;
+  --tv-foot: #3d3350;
+  --tv-label: #a49cb6;
+  --antenna: #b9a8ff;
+  --knob: #ffd36e;
+  --knob-edge: #4a1d3a;
+  --osd: #9dffb0;
+  --switch-on: #9dffb0;
+  --power-on: #ff3fa4;
+}
+
 body {
   margin: 0;
   padding: 0;

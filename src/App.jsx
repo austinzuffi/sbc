@@ -17,7 +17,7 @@ import { version } from '../package.json';
 
 // Themes. The colors are in index.css. A theme that changes more than colors also has a
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
-const THEMES = ['classic', 'walnut', 'shore', 'jelly'];
+const THEMES = ['classic', 'walnut', 'shore', 'jelly', 'ansi'];
 const savedTheme = () => {
   try {
     const t = localStorage.getItem('sbc.theme');

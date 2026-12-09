@@ -7,7 +7,9 @@ const CRAYONS = {
   classic: { color: '#E9573F', tilt: -7 },
   walnut: { color: '#987044', tilt: 3 },
   shore: { color: '#647D7D', tilt: 9 },
-  jelly: { color: '#D3DBDF', tilt: -4 }
+  jelly: { color: '#D3DBDF', tilt: -4 },
+  // the backstage sunset, top to bottom
+  ansi: { color: 'linear-gradient(#ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff)', tilt: 6 }
 };
 
 const Crayons = ({ themes, theme, setTheme }) => (

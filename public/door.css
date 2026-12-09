@@ -1,12 +1,21 @@
-/* The door (/join/) and the privacy & texting terms (/privacy/): plain pages outside the
-   React app, in the archive's terminal look (IBM Plex Mono). */
+/* The club's plain pages outside the React app: the door (/join/), privacy, terms, opt-in,
+   and backstage at vip.softboys.club (with folio.css). One ANSI / BBS screen: a dark panel
+   in a dithered ▒ frame, the pixel-block art from scripts/block-art.cjs, shade ramps for
+   rules, inverse blocks for buttons. IBM Plex Mono, like the archive. */
 :root {
   --bg: #0b0b0b;
-  --ink: #e8e4d8;
-  --dim: #9a968c;
-  --line: #3a3833;
-  --accent: #FFE186;
-  --field: #161614;
+  --panel: #120f17;
+  --ink: #ece6f4;
+  --dim: #a49cb6;
+  --line: #3d3350;
+  --field: #0a080d;
+  --neon: #ff3fa4;
+  --lilac: #b9a8ff;
+  --accent: #ffd36e;                /* butter: links, figures */
+  --phosphor: #9dffb0;
+  --sunset: linear-gradient(90deg, #ffd36e 0%, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff 100%);
+  --dither: repeating-conic-gradient(var(--panel) 0 25%, transparent 0 50%);
+  --frame: 8px;
   color-scheme: dark;
 }
 
@@ -19,22 +28,58 @@ body {
   font: 15px/1.6 'IBM Plex Mono', ui-monospace, Consolas, Menlo, monospace;
 }
 
+/* the screen: a text-mode window with a hard shadow */
 main {
-  max-width: 38rem;
-  margin: 0 auto;
-  padding: 2.5rem 16px 4rem;
+  position: relative;
+  max-width: 36rem;
+  margin: 2rem auto 4rem;
+  padding: calc(var(--frame) + 1.3rem) calc(var(--frame) + 1.4rem) calc(var(--frame) + 2rem);
+  background: var(--panel);
+  box-shadow: 10px 10px 0 #2a1424;
+  animation: boot .5s steps(6) both;
+}
+/* the ▒ frame: a checker of holes over the sunset, cut to a ring */
+main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: var(--frame);
+  background: var(--dither) 0 0 / 4px 4px, var(--sunset);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+@keyframes boot { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@media (max-width: 40rem) {
+  main { margin: 1rem 12px 3rem; padding-left: calc(var(--frame) + 1rem); padding-right: calc(var(--frame) + 1rem); box-shadow: 6px 6px 0 #2a1424; }
 }
 
 a { color: var(--accent); }
-a:hover { color: var(--ink); }
+a:hover { color: var(--neon); }
 
 .home {
   display: inline-block;
-  margin-bottom: 2rem;
+  margin-bottom: 1.4rem;
   color: var(--dim);
   text-decoration: none;
+  font-size: .85rem;
 }
+.home::before { content: '['; margin-right: .3em; color: var(--line); }
+.home::after { content: ']'; margin-left: .3em; color: var(--line); }
 .home:hover { color: var(--accent); }
+
+/* the block art */
+.banner { display: block; width: 100%; height: auto; }
+.masthead { margin: 0 0 1.8rem; }
+.mic { display: block; overflow: visible; filter: drop-shadow(0 0 6px rgba(255, 63, 164, .55)); }
+.mic .lit { animation: hum 7s linear 1s infinite; }
+@keyframes hum {
+  0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; }
+  20% { opacity: .5; }
+  61.5% { opacity: .75; }
+}
 
 h1 {
   font-size: 1.5rem;
@@ -43,27 +88,31 @@ h1 {
 }
 h1::after {
   content: '█';
-  color: var(--accent);
+  color: var(--neon);
   margin-left: .3rem;
   animation: blink 1s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { h1::after { animation: none; } }
 
 h2 {
-  font-size: 1rem;
+  font-size: .95rem;
   font-weight: 600;
-  color: var(--accent);
-  margin: 2rem 0 .4rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--neon);
+  margin: 2.2rem 0 .6rem;
 }
+h2::before { content: '░▒▓ '; letter-spacing: 0; opacity: .8; }
 
 p, li { margin: 0 0 .8rem; }
 ul { padding-left: 1.2rem; }
+li::marker { content: '▌ '; color: var(--neon); }
+strong { color: var(--accent); font-weight: 600; }
 .lead { color: var(--dim); }
 .small { font-size: .8rem; color: var(--dim); }
 
-/* the form */
-form { margin-top: 2rem; }
+/* forms */
+form { margin-top: 1.6rem; }
 label { display: block; margin-bottom: 1.1rem; }
 label > span { display: block; color: var(--dim); font-size: .85rem; margin-bottom: .25rem; }
 input[type="text"], input[type="password"], input[type="tel"] {
@@ -75,13 +124,14 @@ input[type="text"], input[type="password"], input[type="tel"] {
   border: 1px solid var(--line);
   border-radius: 0;
 }
-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+input:focus { outline: 2px solid var(--neon); outline-offset: -1px; }
 
 label > span.hint { margin: .35rem 0 0; font-size: .75rem; }
 
 .member {
   padding: .8rem .9rem;
   border: 1px solid var(--line);
+  border-left: 4px solid var(--neon);
 }
 
 .consent {
@@ -92,26 +142,34 @@ label > span.hint { margin: .35rem 0 0; font-size: .75rem; }
   border: 1px solid var(--line);
   font-size: .85rem;
 }
-.consent input { margin-top: .3rem; accent-color: var(--accent); flex: none; }
+.consent input { margin-top: .3rem; accent-color: var(--neon); flex: none; }
 .consent > span { color: var(--ink); margin: 0; }
 
+/* buttons: inverse blocks with a hard pixel shadow */
 button {
   width: 100%;
   padding: .8rem;
   font: inherit;
   font-weight: 600;
+  letter-spacing: .1em;
+  text-transform: uppercase;
   color: var(--bg);
-  background: var(--accent);
+  background: var(--neon);
   border: 0;
+  box-shadow: 4px 4px 0 #4a1d3a;
   cursor: pointer;
 }
-button:disabled { background: var(--line); color: var(--dim); cursor: not-allowed; }
+button:hover { background: #ff70c0; }
+button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #4a1d3a; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:disabled { background: var(--line); color: var(--dim); box-shadow: none; cursor: not-allowed; transform: none; }
 
 /* the door's states (public/join/door.js) */
 .error {
   margin: 1rem 0 0;
   padding: .7rem .9rem;
-  border-left: 3px solid #ff7a6b;
+  border-left: 3px solid var(--neon);
+  background: var(--field);
   color: var(--ink);
 }
 .alt { margin: .9rem 0 0; }
@@ -119,17 +177,22 @@ button.link {
   width: auto;
   padding: 0;
   font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--accent);
   background: none;
+  box-shadow: none;
   text-decoration: underline;
 }
-button.link:hover { color: var(--ink); }
+button.link:hover { color: var(--neon); background: none; }
+button.link:active { transform: none; }
 .turnstile { margin: 0 0 1.1rem; min-height: 0; }
 .turnstile:empty { margin: 0; }
 input.code {
   font-size: 1.6rem;
   letter-spacing: .4em;
   text-align: center;
+  color: var(--phosphor);
 }
 .go { font-weight: 600; }
 #in .member, #login { margin-bottom: 0; }
@@ -140,4 +203,8 @@ input.code {
   padding: .7rem .9rem;
   border-left: 3px solid var(--accent);
   color: var(--dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main, h1::after, .mic .lit { animation: none; }
 }

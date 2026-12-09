@@ -1,6 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { MdMoreHoriz } from 'react-icons/md'
+import { BlockLetter, BlockMic } from '../blockArt';
 
 // pictures of the top of the archive (pioneer.softboys.club), one for each of its themes
 import portalGreen from '../Images/portal-green.png';
@@ -11,26 +12,39 @@ import portalJelly from '../Images/portal-jelly.png';
 // the archive has no classic theme of its own; classic shows it in its usual green
 const PORTALS = { walnut: portalWalnut, shore: portalShore, jelly: portalJelly };
 
+const WORDS = ['SOFT', 'BOYS', 'CLUB'];
+const COUNT = WORDS.join('').length;
+
 const Header = ({ theme }) => {
+  // the ANSI theme draws the letters in pixel blocks, like backstage, and its window onto
+  // backstage shows backstage's pixel mic
+  const ansi = theme === 'ansi';
+  let n = 0;
   return (
     <Banner className="sbc-banner">
-      <Letter className="sbc-letter">S</Letter>
-      <Letter className="sbc-letter">O</Letter>
-      <Letter className="sbc-letter">F</Letter>
-      <Letter className="sbc-letter">T</Letter>
-      <MdMoreHoriz className="sbc-banner-dots" color="white" size=".2em" />
-      <Letter className="sbc-letter">B</Letter>
-      <Letter className="sbc-letter">O</Letter>
-      <Letter className="sbc-letter">Y</Letter>
-      <Letter className="sbc-letter">S</Letter>
-      <MdMoreHoriz className="sbc-banner-dots" color="white" size=".2em" />
-      <Letter className="sbc-letter">C</Letter>
-      <Letter className="sbc-letter">L</Letter>
-      <Letter className="sbc-letter">U</Letter>
-      <Letter className="sbc-letter">B</Letter>
+      {WORDS.map((word, w) => (
+        <React.Fragment key={word}>
+          {w > 0 && <MdMoreHoriz className="sbc-banner-dots" color="white" size=".2em" />}
+          {[...word].map((c) => {
+            const i = n++;
+            return (
+              <Letter className="sbc-letter" key={i}>
+                {ansi ? <BlockLetter char={c} index={i} count={COUNT} /> : c}
+              </Letter>
+            );
+          })}
+        </React.Fragment>
+      ))}
       {/* the way backstage goes through the door (/join/): sign up or log in, then pioneer */}
       <RadioBox className="sbc-badge sbc-portal" href="/join/" aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
-        <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
+        {ansi ? (
+          <>
+            <BlockMic className="sbc-portal-mic" />
+            <span className="sbc-portal-word">BACKSTAGE</span>
+          </>
+        ) : (
+          <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
+        )}
       </RadioBox>
     </Banner>
   )

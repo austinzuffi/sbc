@@ -1,136 +1,156 @@
-/* The member's folio: a receipt on paper, on the door's dark page. */
+/* The member's folio and the dispatch desk, on door.css's ANSI screen. Class names are
+   the old receipt's, so folio.js and dispatch.js don't change. */
 
 .loading { color: var(--dim); }
+.loading::after { content: '█'; margin-left: .3rem; color: var(--neon); animation: blink 1s steps(1) infinite; }
 
+main { max-width: 34rem; }
 .receipt {
-  --paper: #f3eee0;
-  --print: #23211c;
-  --faint: #7d786c;
-  --stamp: #b4372b;
-  position: relative;
-  margin: 0 auto 3rem;
-  max-width: 30rem;
-  padding: 2.2rem 1.6rem 2rem;
-  background: var(--paper);
-  color: var(--print);
+  --print: var(--ink);
+  --faint: var(--dim);
+  --butter: var(--accent);
   font-size: 14px;
-  line-height: 1.55;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
-  /* torn top and bottom edges */
-  --tooth: 9px;
-  -webkit-mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x,
-    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x;
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--tooth) * 2) 51% repeat-x,
-    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--tooth) * 2) 51% repeat-x;
-  animation: print .7s ease-out both;
+  line-height: 1.6;
 }
-@keyframes print { from { transform: translateY(-14px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .receipt { animation: none; } }
 
-.receipt a { color: var(--print); }
-.receipt a:hover { color: var(--stamp); }
+.receipt a { color: var(--butter); }
+.receipt a:hover { color: var(--neon); }
 
-.receipt header { text-align: center; margin-bottom: 1.2rem; }
-.brand {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: .28em;
-  text-transform: uppercase;
-}
+.receipt header { text-align: center; margin-bottom: 1.4rem; }
+.banner { display: block; width: 100%; height: auto; margin: 0 auto; }
 .sub {
-  margin: .2rem 0 0;
+  margin: .9rem 0 0;
   font-size: .72rem;
-  letter-spacing: .22em;
+  letter-spacing: .24em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--neon);
+}
+.sub::before, .sub::after { content: '░▒▓'; letter-spacing: 0; margin: 0 .6em; opacity: .7; }
+.sub::after { content: '▓▒░'; }
+@media (max-width: 30rem) {
+  .sub { letter-spacing: .14em; }
+  .sub::before, .sub::after { margin: 0 .35em; }
 }
 
 .meta { margin: 0; }
 .meta div { display: flex; justify-content: space-between; gap: 1rem; }
 .meta dt { color: var(--faint); text-transform: uppercase; font-size: .75rem; letter-spacing: .08em; padding-top: .15rem; }
-.meta dd { margin: 0; font-weight: 600; text-align: right; }
+.meta dd { margin: 0; font-weight: 600; text-align: right; color: var(--butter); }
 
+/* rules: a shade ramp ░▒▓█▓▒░ in neon */
 .receipt hr {
+  height: 6px;
+  margin: 1.3rem 0;
   border: 0;
-  border-top: 1px dashed var(--print);
-  margin: 1.2rem 0;
-  opacity: .55;
+  background:
+    repeating-conic-gradient(var(--panel) 0 25%, transparent 0 50%) 0 0 / 3px 3px,
+    linear-gradient(90deg, transparent, var(--neon) 30% 70%, transparent);
+  opacity: .8;
 }
-.receipt hr.double { border-top: 3px double var(--print); opacity: .8; }
+/* the heavy rule: a solid bar of the sunset over a dithered edge */
+.receipt hr.double {
+  height: 9px;
+  background:
+    linear-gradient(var(--panel) 0 0) 0 100% / 100% 3px no-repeat,
+    repeating-conic-gradient(var(--panel) 0 25%, transparent 0 50%) 0 100% / 3px 3px,
+    var(--sunset);
+  opacity: 1;
+}
 
 .items { list-style: none; margin: 0; padding: 0; }
-.items li { display: flex; flex-wrap: wrap; align-items: baseline; margin-bottom: .9rem; }
+.items li { display: flex; flex-wrap: wrap; align-items: baseline; margin-bottom: 1rem; }
 .items .what { text-transform: uppercase; letter-spacing: .04em; }
+.items .what::before { content: '▌'; color: var(--neon); margin-right: .45em; }
 .items .dots {
   flex: 1;
   min-width: 1.5rem;
-  margin: 0 .4rem;
-  border-bottom: 2px dotted var(--faint);
+  margin: 0 .5rem;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #4b3f5e 0 2px, transparent 2px 6px);
   transform: translateY(-.25rem);
 }
-.items .amt { text-transform: uppercase; font-weight: 600; }
-.items .note { flex-basis: 100%; margin: .15rem 0 0; font-size: .78rem; color: var(--faint); }
+.items .amt { text-transform: uppercase; font-weight: 600; color: var(--butter); }
+.items .note { flex-basis: 100%; margin: .15rem 0 0 1.1em; font-size: .78rem; color: var(--faint); }
 .items form { flex-basis: 100%; margin-top: .8rem; }
 
-.receipt button.link { color: var(--print); font-size: inherit; }
-.receipt button.link:hover { color: var(--stamp); }
+.receipt button.link { color: var(--butter); font-size: inherit; }
+.receipt button.link:hover { color: var(--neon); }
 
-.receipt .consent { border-color: var(--faint); font-size: .74rem; }
+.receipt .consent { border-color: #3d3350; font-size: .74rem; }
 .receipt .consent > span { color: var(--print); }
-.receipt .consent input { accent-color: var(--print); }
+.receipt .consent input { accent-color: var(--neon); }
 .receipt label > span { color: var(--faint); }
-.receipt input[type="password"] { background: #fffdf6; color: var(--print); border-color: var(--faint); }
-.receipt input:focus { outline-color: var(--print); }
-.receipt form button[type="submit"], .receipt #checkout {
-  background: var(--print);
-  color: var(--paper);
+.receipt input[type="password"], .receipt input[type="tel"], .receipt input[type="text"] {
+  background: #0a080d;
+  color: var(--print);
+  border: 1px solid #3d3350;
 }
-.receipt .error { border-left-color: var(--stamp); color: var(--print); font-size: .8rem; }
+.receipt input:focus { outline: 2px solid var(--neon); outline-offset: -1px; }
+/* buttons: inverse blocks with a hard pixel shadow */
+.receipt form button[type="submit"], .receipt #checkout {
+  background: var(--neon);
+  color: #0b0b0b;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  box-shadow: 4px 4px 0 #4a1d3a;
+}
+.receipt form button[type="submit"]:hover, .receipt #checkout:hover { background: #ff70c0; }
+.receipt form button[type="submit"]:active, .receipt #checkout:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #4a1d3a; }
+.receipt form button[type="submit"]:focus-visible, .receipt #checkout:focus-visible { outline: 2px solid var(--butter); outline-offset: 3px; }
+.receipt .error { border-left-color: var(--neon); color: var(--print); font-size: .8rem; }
 
 .total {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   margin: 0;
   font-size: 1.15rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .06em;
 }
-
-.stamp {
-  display: table;               /* shrink to the word, sit under $0.00 */
-  margin: .9rem .2rem 0 auto;
-  padding: .25rem .6rem;
-  border: 3px solid var(--stamp);
-  border-radius: 4px;
-  color: var(--stamp);
-  font-weight: 600;
-  font-size: .95rem;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  transform: rotate(-11deg);
-  opacity: .78;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+.total span:last-child {
+  font-size: 1.6rem;
+  background: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.thanks { text-align: center; margin: 1.8rem 0 .9rem; font-style: italic; }
+/* COMPLIMENTARY: an inverse-video tag, not an ink stamp */
+.stamp {
+  display: table;
+  margin: .8rem 0 0 auto;
+  padding: .1rem .55rem;
+  background: var(--butter);
+  color: #0b0b0b;
+  font-weight: 600;
+  font-size: .8rem;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.stamp::before { content: '▓▒░ '; letter-spacing: 0; }
+.stamp::after { content: ' ░▒▓'; letter-spacing: 0; }
 
+.thanks { text-align: center; margin: 1.9rem 0 .9rem; color: var(--faint); }
+.thanks::before { content: '> '; color: var(--neon); }
+
+/* the barcode, bars lit through the sunset (folio.js makes the bars) */
 .barcode {
-  height: 46px;
+  height: 40px;
   margin: 0 auto;
   max-width: 17rem;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
 }
-.barcode span { display: inline-block; height: 100%; background: var(--print); vertical-align: top; }
+.barcode span { display: inline-block; height: 100%; background: var(--lilac); vertical-align: top; }
+.barcode span:nth-child(5n + 1) { background: var(--neon); }
+.barcode span:nth-child(7n + 3) { background: var(--butter); }
 
 .fine {
-  margin: .35rem 0 0;
+  margin: .45rem 0 0;
   text-align: center;
   font-size: .66rem;
   letter-spacing: .16em;
@@ -138,63 +158,25 @@
   text-transform: uppercase;
 }
 
-.actions { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin-top: 1.8rem; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: 1.1rem; margin-top: 1.9rem; }
 .actions .go { font-weight: 600; }
-.actions #checkout { width: auto; padding: .6rem 1.6rem; letter-spacing: .08em; text-transform: uppercase; }
+.actions #checkout { width: auto; padding: .6rem 1.6rem; }
 
-/* The dispatch desk's sign: a neon mic over the desk, on the dark page. The glass tube
-   shows first, unlit; the light runs along it, then hums. */
-.neon {
-  --neon: #ff3fa4;
-  display: block;
-  width: 84px;
-  height: 118px;
-  margin: .4rem auto 1.4rem;
-  overflow: visible;
-  fill: none;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.neon .tube { stroke: #3a1a2c; }
-.neon .lit {
-  stroke: #ffd3ec;   /* the hot core; the glow carries the colour */
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
-  filter:
-    drop-shadow(0 0 1.5px var(--neon))
-    drop-shadow(0 0 5px var(--neon))
-    drop-shadow(0 0 14px var(--neon));
-  animation:
-    neon-draw 1.8s cubic-bezier(.45, .05, .35, 1) .3s forwards,
-    neon-hum 7s linear 2.4s infinite;
-}
-@keyframes neon-draw { to { stroke-dashoffset: 0; } }
-@keyframes neon-hum {
-  0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; }
-  20% { opacity: .55; }
-  61.5% { opacity: .75; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .neon .lit { animation: none; stroke-dashoffset: 0; }
-}
-
-/* On the folio the mic is the link to the desk (admins only). Out of the page's flow, in
-   the dark margin by the top link, so nothing moves whether it's there or not. */
-main { position: relative; }
-.neon-link {
+/* The mic. On the folio it's the admins' way to the desk, in the panel's top corner, out
+   of the flow; on the desk it's the sign over the counter. */
+.mic-link {
   position: absolute;
-  top: 1.7rem;
-  /* lined up with the receipt's right edge (30rem wide, centred in main's 16px padding) */
-  right: calc(16px + (100% - 32px - min(30rem, 100% - 32px)) / 2);
+  top: calc(var(--frame) + 1rem);
+  right: calc(var(--frame) + 1.2rem);
   display: block;
-  border-radius: 6px;
+  padding: 4px;
 }
-.neon-link .neon { width: 34px; height: 48px; margin: 0; stroke-width: 4.5; }
-.neon-link:hover .lit, .neon-link:focus-visible .lit { --neon: #ff70c0; }
-.neon-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.mic-link .mic { width: 30px; height: auto; }
+.mic-link:hover .mic { filter: drop-shadow(0 0 10px rgba(255, 63, 164, .9)); }
+.mic-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mic.sign { width: 64px; height: auto; margin: 0 auto 1.4rem; }
 
-/* The dispatch desk (dispatch/): the same paper, a telegram slip. */
+/* The dispatch desk (dispatch/): the same screen, a message composer. */
 .receipt form#send-form { margin-top: 0; }
 .receipt textarea {
   display: block;
@@ -202,35 +184,38 @@ main { position: relative; }
   padding: .6rem .7rem;
   font: inherit;
   line-height: 1.5;
-  background: #fffdf6;
+  background: #0a080d;
   color: var(--print);
-  border: 1px solid var(--faint);
+  border: 1px solid #3d3350;
   border-radius: 0;
   resize: vertical;
 }
-.receipt textarea:focus { outline: 2px solid var(--print); outline-offset: -1px; }
+.receipt textarea:focus { outline: 2px solid var(--neon); outline-offset: -1px; }
 .slip-label {
   margin: 0 0 .4rem;
   font-size: .72rem;
   letter-spacing: .18em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--neon);
 }
+.slip-label::before { content: '░▒▓ '; letter-spacing: 0; }
 .preview {
   margin: 0;
   padding: .7rem .8rem;
-  border: 1px dashed var(--faint);
+  background: #0a080d;
+  border-left: 4px solid var(--neon);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-weight: 600;
+  color: #9dffb0;                  /* phosphor green: the text as it'll arrive */
 }
 .meta .split { display: block; font-weight: 400; font-size: .72rem; color: var(--faint); }
 .fine.left { text-align: left; margin: .4rem 0 1.1rem; }
-.receipt #send-form > .note { font-size: .8rem; color: var(--stamp); margin: 0 0 .8rem; }
+.receipt #send-form > .note { font-size: .8rem; color: var(--butter); margin: 0 0 .8rem; }
 .receipt #send { width: 100%; }
-.receipt #cancel { display: block; margin: .7rem auto 0; }
-.receipt #send:disabled { background: var(--faint); color: var(--paper); }
-.sent { margin: 1rem 0 0; font-weight: 600; color: var(--stamp); }
+.receipt #cancel { display: block; margin: .9rem auto 0; }
+.receipt #send:disabled { background: #3d3350; color: var(--faint); box-shadow: none; }
+.sent { margin: 1rem 0 0; font-weight: 600; color: #9dffb0; }
 .items .note.pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--print); }
 
 /* The folio's display rules (label, dl div) would otherwise beat the hidden attribute. */

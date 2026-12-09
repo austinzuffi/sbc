@@ -5,5 +5,6 @@ import './index.css';
 import './themes/walnut.css';
 import './themes/shore.css';
 import './themes/jelly.css';
+import './themes/ansi.css';
 
 createRoot(document.getElementById('root')).render(<App />);

@@ -1,0 +1,316 @@
+/* The ansi theme: everything past its colors (those are in index.css).
+   The backstage pages' BBS screen (public/door.css) on the front page: a near-black room
+   with faint scanlines, every machine a square dark panel inside a dithered ▒ sunset frame
+   with a hard pixel shadow, the banner and the backstage mic in pixel blocks
+   (src/blockArt.jsx), inverse buttons, phosphor-green screens, and a status bar for a
+   footer. Every rule sits inside the ansi selector, so none of it touches the other
+   themes. */
+
+@keyframes ansi-blink {
+  50% { opacity: 0; }
+}
+
+@keyframes ansi-hum {
+  0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; }
+  20% { opacity: .5; }
+  61.5% { opacity: .75; }
+}
+
+:root[data-theme="ansi"] {
+  --ansi-font: 'IBM Plex Mono', ui-monospace, Consolas, Menlo, monospace;
+  --ansi-panel: #120f17;
+  --ansi-field: #0a080d;
+  --ansi-ink: #ece6f4;
+  --ansi-dim: #a49cb6;
+  --ansi-line: #3d3350;
+  --ansi-neon: #ff3fa4;
+  --ansi-butter: #ffd36e;
+  --ansi-phosphor: #9dffb0;
+  --ansi-sunset: linear-gradient(90deg, #ffd36e 0%, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff 100%);
+  --ansi-sunset-down: linear-gradient(180deg, #ffd36e 0%, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff 100%);
+  /* the ▒ frame: the panel color checkered over the sunset, drawn in the border */
+  --ansi-dither: repeating-conic-gradient(var(--ansi-panel) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+  --ansi-shadow: 8px 8px 0 #2a1424;
+  --ansi-press: 3px 3px 0 #4a1d3a;
+  /* scanlines, faint */
+  --ansi-scan: repeating-linear-gradient(rgb(255 255 255 / .025) 0 1px, transparent 1px 3px);
+
+  /* ---------- the room ---------- */
+
+  .sbc-app {
+    background:
+      var(--ansi-scan),
+      radial-gradient(ellipse at 50% 110%, rgb(255 63 164 / .14), transparent 60%),
+      #0b0b0b;
+  }
+
+  .sbc-player:has(.sbc-radio[data-loaded="yes"]) .sbc-dim {
+    background-color: rgb(11 11 11 / .6);
+  }
+
+  /* ---------- SOFT BOYS CLUB in pixel blocks ---------- */
+
+  .sbc-banner {
+    box-sizing: border-box;
+    padding: .8rem 0 .4rem .8rem;
+    justify-content: flex-start;
+    gap: min(.55rem, 1.4vw);
+  }
+  @media (min-width: 800px) {
+    .sbc-banner { padding-right: 24%; justify-content: center; }
+  }
+  .sbc-letter {
+    line-height: 0;
+  }
+  .sbc-block-letter {
+    display: block;
+    width: min(2.4rem, 5.6vw);
+    height: auto;
+  }
+  /* the dots between the words are only a space here */
+  .sbc-banner-dots {
+    flex: none;
+    width: min(1.2rem, 3vw);
+    visibility: hidden;
+  }
+
+  /* ---------- the backstage window: the pixel mic and a word ---------- */
+
+  .sbc-badge {
+    border-radius: 0;
+    border-style: solid;
+    border-color: transparent;
+    background:
+      linear-gradient(var(--ansi-panel), var(--ansi-panel)) padding-box,
+      var(--ansi-dither) border-box,
+      var(--ansi-sunset) border-box;
+    box-shadow: 6px 6px 0 #2a1424;
+    gap: .6rem;
+    color: var(--ansi-ink);
+    text-decoration: none;
+  }
+  .sbc-portal-mic {
+    display: block;
+    height: 75%;
+    width: auto;
+    overflow: visible;
+    filter: drop-shadow(0 0 4px rgb(255 63 164 / .55));
+  }
+  .sbc-portal-mic .lit {
+    animation: ansi-hum 7s linear 1s infinite;
+  }
+  .sbc-portal-word {
+    font-family: var(--ansi-font);
+    font-weight: 600;
+    font-size: clamp(.6rem, 1.2vw, 1rem);
+    letter-spacing: .12em;
+  }
+  .sbc-portal-word::after {
+    content: '█';
+    color: var(--ansi-neon);
+    margin-left: .2em;
+    animation: ansi-blink 1s steps(1) infinite;
+  }
+  @media only screen and (orientation: portrait) {
+    .sbc-badge { top: 3.2rem; }
+  }
+
+  /* ---------- the tapes ---------- */
+
+  .sbc-tape {
+    border: 6px solid transparent;
+    border-radius: 0;
+    background:
+      linear-gradient(var(--ansi-panel), var(--ansi-panel)) padding-box,
+      var(--ansi-dither) border-box,
+      var(--ansi-sunset) border-box;
+    box-shadow: var(--ansi-shadow);
+  }
+  .sbc-tape-label {
+    border: 0;
+    border-radius: 0;
+    font-family: var(--ansi-font);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    background: var(--ansi-butter);
+    color: #0b0b0b;
+  }
+  .sbc-tape-label::before { content: '▓▒░ '; letter-spacing: 0; }
+  .sbc-tape-label::after { content: ' ░▒▓'; letter-spacing: 0; }
+  /* square reels */
+  .sbc-tape-hole {
+    border-radius: 0;
+    border-color: #b9a8ff;
+    box-shadow: 3px 3px 0 #4a1d3a;
+  }
+  .sbc-tape-genre {
+    border: 1px solid var(--ansi-line);
+    border-radius: 0;
+    background: var(--ansi-field);
+    color: var(--ansi-phosphor);
+    font-family: var(--ansi-font);
+  }
+  .sbc-tape-loaded {
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  /* the pile: the spines keep their station designs, the boxes get hard edges */
+  .sbc-pile-box {
+    filter: drop-shadow(4px 4px 0 #2a1424);
+  }
+
+  /* ---------- the radio ---------- */
+
+  .sbc-radio {
+    border: 8px solid transparent;
+    border-radius: 0;
+    background:
+      var(--ansi-scan) padding-box,
+      linear-gradient(var(--ansi-panel), var(--ansi-panel)) padding-box,
+      var(--ansi-dither) border-box,
+      var(--ansi-sunset) border-box;
+    box-shadow: var(--ansi-shadow);
+  }
+
+  /* the model name, in the bottom corner like a BBS sysop line */
+  .sbc-radio::after {
+    content: 'SBC/ANSI · 80x25';
+    position: absolute;
+    right: .9rem;
+    bottom: .35rem;
+    font-family: var(--ansi-font);
+    font-size: .55rem;
+    letter-spacing: .1em;
+    color: var(--ansi-dim);
+  }
+
+  /* inverse blocks with a pixel shadow that press down */
+  .sbc-btn {
+    border: 0;
+    border-radius: 0;
+    box-shadow: var(--ansi-press);
+    cursor: pointer;
+  }
+  .sbc-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #4a1d3a;
+  }
+  .sbc-btn:focus-visible {
+    outline: 2px solid var(--ansi-butter);
+    outline-offset: 2px;
+  }
+
+  .sbc-deck {
+    border-radius: 0;
+    border: 1px solid var(--ansi-line);
+    background: var(--ansi-field);
+  }
+  .sbc-deck-inset {
+    border-radius: 0;
+    background: var(--ansi-field);
+  }
+
+  /* a phosphor terminal */
+  .sbc-screen {
+    border-radius: 0;
+    border: 1px solid var(--ansi-line);
+    border-left: 4px solid var(--ansi-neon);
+    font-family: var(--ansi-font);
+    text-shadow: 0 0 6px rgb(157 255 176 / .65);
+    background-image: repeating-linear-gradient(rgb(157 255 176 / .06) 0 1px, transparent 1px 3px);
+  }
+
+  .sbc-slot {
+    border: 1px solid var(--ansi-line);
+    border-left: 4px solid #b9a8ff;
+    border-radius: 0;
+    font-family: var(--ansi-font);
+    color: transparent;
+    background:
+      repeating-linear-gradient(90deg, var(--ansi-line) 0 .5rem, transparent .5rem .75rem) 50% 50% / 100% 2px no-repeat,
+      var(--slot);
+  }
+
+  /* ---------- the TV ---------- */
+
+  .sbc-tv-cabinet {
+    border: 8px solid transparent;
+    border-radius: 0;
+    background:
+      var(--ansi-scan) padding-box,
+      linear-gradient(var(--ansi-panel), var(--ansi-panel)) padding-box,
+      var(--ansi-dither) border-box,
+      var(--ansi-sunset-down) border-box;
+    box-shadow: var(--ansi-shadow);
+  }
+  .sbc-tv-tube {
+    border-radius: 0;
+    border: 1px solid var(--ansi-line);
+  }
+  .sbc-tv-glass {
+    border-radius: 0;
+  }
+  .sbc-tv[data-power="off"] .sbc-tv-glass {
+    background: repeating-linear-gradient(rgb(157 255 176 / .05) 0 1px, transparent 1px 3px), #07140b;
+  }
+  .sbc-tv-antenna {
+    border-radius: 0;
+  }
+  .sbc-tv-label {
+    font-family: var(--ansi-font);
+    font-size: .55rem;
+    letter-spacing: .1em;
+  }
+  .sbc-tv-knob,
+  .sbc-volume,
+  .sbc-tv-switch,
+  .sbc-tv-power {
+    border-radius: 0;
+    border: 0;
+    box-shadow: var(--ansi-press);
+  }
+  .sbc-tv-knob-mark,
+  .sbc-volume-mark {
+    border-radius: 0;
+  }
+  .sbc-tv-switch[aria-pressed="true"] {
+    box-shadow: var(--ansi-press), 0 0 .5rem rgb(157 255 176 / .8);
+  }
+  .sbc-tv-power[aria-pressed="true"] {
+    box-shadow: var(--ansi-press), 0 0 .6rem rgb(255 63 164 / .85);
+  }
+  /* the speaker is a ▒ block */
+  .sbc-tv-grille {
+    background: repeating-conic-gradient(var(--tv-dark) 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+  }
+  .sbc-tv-foot {
+    border-radius: 0;
+  }
+
+  /* ---------- the footer: a status bar ---------- */
+
+  .sbc-footer {
+    height: 1.4rem;
+    font-family: var(--ansi-font);
+    font-weight: 600;
+    font-size: .75rem;
+    letter-spacing: .04em;
+  }
+  .sbc-footer::before {
+    content: '░▒▓';
+    letter-spacing: 0;
+  }
+  .sbc-footer::after {
+    content: '▓▒░';
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="ansi"] .sbc-portal-mic .lit,
+  :root[data-theme="ansi"] .sbc-portal-word::after {
+    animation: none;
+  }
+}

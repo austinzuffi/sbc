@@ -269,7 +269,9 @@
       renderWidget('join-turnstile');
     }
   }).catch(() => {
-    // API unreachable: say so, rather than "not open". Members can still try backstage.
-    $('#door .closed').textContent = "Can't reach the club right now. Try again in a minute.";
+    // API unreachable: show the door as closed, on purpose (it reads better than an error).
+    // Every page load asks /api/status again, so a reload brings the sign-up form back.
+    // Members can still try backstage.
+    $('#door .closed').textContent = 'Signups are closed. Try again in a moment.';
   });
 })();

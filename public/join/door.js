@@ -254,6 +254,8 @@
     if (!s.open) {
       // Closed: the page stays as it is, except /join/?login shows the login box
       // (accounts made before the door opens, like the admin's).
+      $('#door .closed').textContent = "Sign-up isn't open yet. Check back soon.";
+      $('#door button[type="submit"]').textContent = 'Opening soon';
       if (new URLSearchParams(location.search).has('login')) {
         show('login', 'join');
         wire(false);
@@ -266,5 +268,8 @@
       await loadTurnstile();
       renderWidget('join-turnstile');
     }
-  }).catch(() => { /* API unreachable: the closed page stays */ });
+  }).catch(() => {
+    // API unreachable: say so, rather than "not open". Members can still try backstage.
+    $('#door .closed').textContent = "Can't reach the club right now. Try again in a minute.";
+  });
 })();

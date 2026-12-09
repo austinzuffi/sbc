@@ -123,6 +123,8 @@ const ROUTES = {
   'POST /api/texts': setTexts,
   'POST /api/phone': setPhone,
   'POST /api/phone/confirm': setPhoneConfirm,
+  'GET /api/dispatch': dispatchDesk,
+  'POST /api/dispatch': dispatchSend,
 };
 
 // ---- routes ----
@@ -134,7 +136,7 @@ async function status({ request, env }) {
     open: doorOpen(env),
     textsLive: textsLive(env),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-    user: user && member(user),
+    user: user && { ...member(user), dispatcher: canDispatch(env, user) },
   });
 }
 
@@ -148,6 +150,10 @@ const VIP_FILES = {
   '/folio.js': '/vip/folio.js',
   '/door.css': '/door.css',
   '/favicon-32x32.png': '/favicon-32x32.png',
+  // the dispatch desk: admins only (canDispatch)
+  '/dispatch/': '/vip/dispatch/',
+  '/dispatch/index.html': '/vip/dispatch/',
+  '/dispatch/dispatch.js': '/vip/dispatch/dispatch.js',
 };
 
 async function vipFile(request, env, url, path) {
@@ -156,6 +162,10 @@ async function vipFile(request, env, url, path) {
     const login = env.LOCAL === '1' ? '/join/?login'
       : `https://softboys.club/join/?login&next=${encodeURIComponent(`https://${VIP}/`)}`;
     return Response.redirect(new URL(login, url), 302);
+  }
+  if (path === '/dispatch' || path.startsWith('/dispatch/')) {
+    if (!canDispatch(env, user)) return new Response('Not found.', { status: 404 });
+    if (path === '/dispatch') return Response.redirect(new URL(url.pathname + '/', url), 301);
   }
   const asset = VIP_FILES[path];
   if (!asset) return new Response('Not found.', { status: 404 });
@@ -275,7 +285,7 @@ async function loginCode({ request, env, body }) {
   if (user.sms_opted_out_at) throw new Oops(409, 'Texts are stopped for your number. Text START to the club number first, or log in with your password.');
   const sent = await sendCode(request, env, 'login', user.phone, { user_id: user.id });
   // Only the last 4 digits: the username alone shouldn't reveal someone's number.
-  return json({ ...sent, phone: `(•••) •••-${user.phone.slice(-4)}` });
+  return json({ ...sent, phone: `(â€¢â€¢â€¢) â€¢â€¢â€¢-${user.phone.slice(-4)}` });
 }
 
 async function loginCodeConfirm({ env, body }) {
@@ -417,7 +427,118 @@ async function sendText(env, to, body) {
     },
     body: new URLSearchParams({ To: to, MessagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID, Body: body }),
   });
-  if (!res.ok) throw new Error(`Twilio ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    const text = await res.text();
+    const err = new Error(`Twilio ${res.status}: ${text.slice(0, 300)}`);
+    try { err.twilioCode = JSON.parse(text).code; } catch { /* not JSON */ }
+    throw err;
+  }
+}
+
+// ---- dispatch: club texts, written by hand on vip.softboys.club/dispatch/ ----
+
+// Who may send: admins. Keep shared logins (like pioneer) members, or anyone with the
+// password can text the whole club.
+function canDispatch(env, user) {
+  return !!user && user.role === 'admin';
+}
+
+const DISPATCH_MAX = 400;          // characters the dispatcher writes (before name + STOP line)
+const DISPATCH_MAX_REACH = 40;     // one send's texts must fit the Worker's subrequest limit
+const TWILIO_UNSUBSCRIBED = 21610; // that number texted STOP
+
+// Who gets a dispatch: a confirmed number, the box ticked, not stopped.
+const REACH_SQL = `FROM users WHERE phone IS NOT NULL AND phone_confirmed IS NOT NULL
+  AND sms_consent_at IS NOT NULL AND sms_opted_out_at IS NULL`;
+
+// Every dispatch starts with the club's name and ends with the way out.
+function dispatchText(body) {
+  let text = String(body || '').trim().replace(/\r\n?/g, '\n');
+  if (!/^soft boys club\b/i.test(text)) text = `Soft Boys Club: ${text}`;
+  return `${text}\nReply STOP to stop.`;
+}
+
+// Texts go out 8 am to 9 pm Pacific only.
+function quietHours() {
+  const hour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23',
+  }).format(new Date()));
+  return hour < 8 || hour >= 21;
+}
+
+async function needDispatcher(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) throw new Oops(401, 'Log in first.');
+  if (!canDispatch(env, user)) throw new Oops(403, 'The dispatch desk is house only.');
+  return user;
+}
+
+async function dispatchDesk({ request, env }) {
+  await needDispatcher(request, env);
+  const [reach, recent] = await env.DB.batch([
+    env.DB.prepare(`SELECT COUNT(*) AS n ${REACH_SQL}`),
+    env.DB.prepare(
+      `SELECT d.body, d.recipients, d.failed, d.sent_at, u.username AS sent_by
+       FROM dispatches d LEFT JOIN users u ON u.id = d.sent_by ORDER BY d.sent_at DESC LIMIT 20`
+    ),
+  ]);
+  return json({
+    reach: reach.results[0].n,
+    textsLive: textsLive(env),
+    quiet: quietHours(),
+    max: DISPATCH_MAX,
+    recent: recent.results,
+  });
+}
+
+async function dispatchSend({ request, env, body }) {
+  const user = await needDispatcher(request, env);
+  const message = String(body.body || '').trim();
+  if (!message) throw new Oops(400, 'Write the text first.');
+  if (message.length > DISPATCH_MAX) throw new Oops(400, `${DISPATCH_MAX} characters at most.`);
+  if (env.LOCAL !== '1' && !textsLive(env)) throw new Oops(503, "Texting isn't set up.");
+  if (quietHours()) throw new Oops(409, 'Texts go out 8 am to 9 pm Pacific. Send it in the morning.');
+
+  const { results: people } = await env.DB.prepare(`SELECT id, phone ${REACH_SQL}`).all();
+  // The page shows a count before sending: don't text more (or fewer) people than that.
+  if (people.length !== Number(body.expect)) {
+    throw new Oops(409, `The list changed: it's ${people.length} now. Check and send again.`);
+  }
+  if (!people.length) throw new Oops(409, 'Nobody is signed up for the texts yet.');
+  if (people.length > DISPATCH_MAX_REACH) {
+    throw new Oops(413, `${people.length} people is more than one send can reach (${DISPATCH_MAX_REACH}). Time to batch the sends.`);
+  }
+
+  const text = dispatchText(message);
+  const t = now();
+  // The same text twice in 10 minutes is a double press, not a second dispatch.
+  const dupe = await env.DB.prepare('SELECT 1 FROM dispatches WHERE body = ? AND sent_at > ?').bind(text, t - 600).first();
+  if (dupe) throw new Oops(409, 'You sent that exact text a few minutes ago.');
+
+  // Logged first, so a send cut short still shows up.
+  const row = await env.DB.prepare(
+    'INSERT INTO dispatches (body, recipients, failed, sent_by, sent_at) VALUES (?, ?, 0, ?, ?) RETURNING id'
+  ).bind(text, people.length, user.id, t).first();
+
+  let failed = 0;
+  const stopped = [];
+  for (const p of people) {
+    try {
+      if (env.LOCAL === '1') console.log(`[dev] dispatch to ${p.phone}: ${text}`);
+      else await sendText(env, p.phone, text);
+    } catch (e) {
+      failed++;
+      console.error('dispatch text failed', p.id, e.message);
+      // They texted STOP: Twilio won't send, so the database learns it here.
+      if (e.twilioCode === TWILIO_UNSUBSCRIBED) stopped.push(p.id);
+    }
+  }
+  const updates = [env.DB.prepare('UPDATE dispatches SET failed = ? WHERE id = ?').bind(failed, row.id)];
+  for (const id of stopped) {
+    updates.push(env.DB.prepare('UPDATE users SET sms_opted_out_at = ? WHERE id = ? AND sms_opted_out_at IS NULL').bind(t, id));
+  }
+  await env.DB.batch(updates);
+  return json({ ok: true, sent: people.length - failed, failed, stopped: stopped.length, text });
 }
 
 // ---- sessions ----
@@ -500,7 +621,7 @@ async function readBody(request) {
 
 function cleanUsername(s) {
   const u = String(s || '').trim().toLowerCase();
-  if (!/^[a-z0-9_]{3,20}$/.test(u)) throw new Oops(400, 'Username: 3–20 letters, numbers or _.');
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) throw new Oops(400, 'Username: 3â€“20 letters, numbers or _.');
   return u;
 }
 

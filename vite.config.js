@@ -18,7 +18,8 @@ const publicPages = () => ({
         req.url = url.slice('/vip'.length);
         return next();
       }
-      const m = url.match(/^\/([a-z0-9-]+)\/?$/);
+      // nested pages too, like /vip/dispatch/
+      const m = url.match(/^\/([a-z0-9-]+(?:\/[a-z0-9-]+)*)\/?$/);
       if (m && fs.existsSync(path.resolve('public', m[1], 'index.html'))) {
         if (!url.endsWith('/')) {
           res.writeHead(307, { Location: `/${m[1]}/` });

@@ -15,6 +15,23 @@
 <main>
   <a class="home" href="https://softboys.club/">&larr; softboys.club</a>
 
+  <!-- Admins only: the dispatch desk's neon mic, the way in. It floats in the margin
+       (folio.css .neon-link), so the page sits the same with it or without it. -->
+  <a class="neon-link" href="dispatch/" id="desk-link" hidden aria-label="Dispatch desk" title="Dispatch desk">
+    <svg class="neon" viewBox="0 0 100 140" aria-hidden="true">
+      <defs>
+        <path id="mic" pathLength="1" d="
+          M34 28 A16 16 0 0 1 66 28 V68 A16 16 0 0 1 34 68 Z
+          M42 36 H58 M42 47 H58 M42 58 H58
+          M22 56 V68 A28 28 0 0 0 78 68 V56
+          M50 96 V124
+          M32 126 H68"/>
+      </defs>
+      <use href="#mic" class="tube"/>
+      <use href="#mic" class="lit"/>
+    </svg>
+  </a>
+
   <!-- The member's page, at vip.softboys.club (the Worker serves it to
        logged-in members only): the bill you get at the desk of a members-only resort, all $0.00.
        Data from GET /api/status; switches post to /api/texts, /api/password, /api/logout. -->
@@ -124,8 +141,7 @@
     <p class="fine" data-f="printed"></p>
 
     <div class="actions">
-      <a class="go" href="https://pioneer.softboys.club">Back to the archive &rarr;</a>
-      <button type="button" id="checkout">Check out</button>
+      <a class="go" href="https://pioneer.softboys.club">Back to the archive &rarr;</a>      <button type="button" id="checkout">Check out</button>
     </div>
   </article>
 </main>

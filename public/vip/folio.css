@@ -142,5 +142,95 @@
 .actions .go { font-weight: 600; }
 .actions #checkout { width: auto; padding: .6rem 1.6rem; letter-spacing: .08em; text-transform: uppercase; }
 
+/* The dispatch desk's sign: a neon mic over the desk, on the dark page. The glass tube
+   shows first, unlit; the light runs along it, then hums. */
+.neon {
+  --neon: #ff3fa4;
+  display: block;
+  width: 84px;
+  height: 118px;
+  margin: .4rem auto 1.4rem;
+  overflow: visible;
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.neon .tube { stroke: #3a1a2c; }
+.neon .lit {
+  stroke: #ffd3ec;   /* the hot core; the glow carries the colour */
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  filter:
+    drop-shadow(0 0 1.5px var(--neon))
+    drop-shadow(0 0 5px var(--neon))
+    drop-shadow(0 0 14px var(--neon));
+  animation:
+    neon-draw 1.8s cubic-bezier(.45, .05, .35, 1) .3s forwards,
+    neon-hum 7s linear 2.4s infinite;
+}
+@keyframes neon-draw { to { stroke-dashoffset: 0; } }
+@keyframes neon-hum {
+  0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; }
+  20% { opacity: .55; }
+  61.5% { opacity: .75; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neon .lit { animation: none; stroke-dashoffset: 0; }
+}
+
+/* On the folio the mic is the link to the desk (admins only). Out of the page's flow, in
+   the dark margin by the top link, so nothing moves whether it's there or not. */
+main { position: relative; }
+.neon-link {
+  position: absolute;
+  top: 1.7rem;
+  /* lined up with the receipt's right edge (30rem wide, centred in main's 16px padding) */
+  right: calc(16px + (100% - 32px - min(30rem, 100% - 32px)) / 2);
+  display: block;
+  border-radius: 6px;
+}
+.neon-link .neon { width: 34px; height: 48px; margin: 0; stroke-width: 4.5; }
+.neon-link:hover .lit, .neon-link:focus-visible .lit { --neon: #ff70c0; }
+.neon-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* The dispatch desk (dispatch/): the same paper, a telegram slip. */
+.receipt form#send-form { margin-top: 0; }
+.receipt textarea {
+  display: block;
+  width: 100%;
+  padding: .6rem .7rem;
+  font: inherit;
+  line-height: 1.5;
+  background: #fffdf6;
+  color: var(--print);
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  resize: vertical;
+}
+.receipt textarea:focus { outline: 2px solid var(--print); outline-offset: -1px; }
+.slip-label {
+  margin: 0 0 .4rem;
+  font-size: .72rem;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.preview {
+  margin: 0;
+  padding: .7rem .8rem;
+  border: 1px dashed var(--faint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.fine.left { text-align: left; margin: .4rem 0 1.1rem; }
+.receipt #send-form > .note { font-size: .8rem; color: var(--stamp); margin: 0 0 .8rem; }
+.receipt #send { width: 100%; }
+.receipt #cancel { display: block; margin: .7rem auto 0; }
+.receipt #send:disabled { background: var(--faint); color: var(--paper); }
+.sent { margin: 1rem 0 0; font-weight: 600; color: var(--stamp); }
+.items .note.pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--print); }
+
 /* The folio's display rules (label, dl div) would otherwise beat the hidden attribute. */
 [hidden] { display: none !important; }

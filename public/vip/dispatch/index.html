@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0b0b">
+  <meta name="robots" content="noindex">
+  <title>Dispatch desk | Soft Boys Club</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../door.css">
+  <link rel="stylesheet" href="../folio.css">
+</head>
+<body>
+<main>
+  <a class="home" href="../">&larr; your folio</a>
+
+  <!-- The dispatch desk, vip.softboys.club/dispatch/: club texts written by hand. The Worker
+       serves it to admins only. GET /api/dispatch for the count and the log,
+       POST /api/dispatch to send. -->
+  <!-- The desk's sign: a neon microphone, drawn in one line (folio.css .neon). The path is
+       several strokes, but the dash runs along all of them in order, so it draws as one. -->
+  <svg class="neon" viewBox="0 0 100 140" aria-hidden="true">
+    <defs>
+      <path id="mic" pathLength="1" d="
+        M34 28 A16 16 0 0 1 66 28 V68 A16 16 0 0 1 34 68 Z
+        M42 36 H58 M42 47 H58 M42 58 H58
+        M22 56 V68 A28 28 0 0 0 78 68 V56
+        M50 96 V124
+        M32 126 H68"/>
+    </defs>
+    <use href="#mic" class="tube"/>
+    <use href="#mic" class="lit"/>
+  </svg>
+
+  <p class="loading" id="loading">Warming up the wire&hellip;</p>
+
+  <article class="receipt" id="desk" hidden>
+    <header>
+      <p class="brand">Soft Boys Club</p>
+      <p class="sub">Dispatch desk &middot; house only</p>
+    </header>
+
+    <dl class="meta">
+      <div><dt>From</dt><dd>(831) 999-7589</dd></div>
+      <div><dt>To</dt><dd data-f="reach"></dd></div>
+      <div><dt>Hours</dt><dd>8 am&ndash;9 pm Pacific</dd></div>
+    </dl>
+
+    <hr>
+
+    <form id="send-form" novalidate>
+      <label>
+        <span>The text</span>
+        <textarea name="body" rows="5" maxlength="400"
+          placeholder="The radio's live tonight at 9: softboys.club"></textarea>
+      </label>
+
+      <p class="slip-label">What they'll get</p>
+      <p class="preview" data-f="preview"></p>
+      <p class="fine left" data-f="count"></p>
+
+      <p class="note" id="why-not" hidden></p>
+      <button type="submit" id="send">Send</button>
+      <button type="button" class="link" id="cancel" hidden>Not yet</button>
+      <p class="error" role="alert" hidden></p>
+    </form>
+
+    <p class="sent" id="sent" hidden></p>
+
+    <hr class="double">
+
+    <p class="slip-label">Sent before</p>
+    <ul class="items" id="log"></ul>
+    <p class="note" id="log-empty" hidden>Nothing yet.</p>
+  </article>
+</main>
+<script src="dispatch.js"></script>
+</body>
+</html>

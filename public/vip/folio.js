@@ -55,6 +55,7 @@
     showPhone(u);
     set('printed', `Printed ${date(Date.now() / 1000)} · Room ${u.username}`);
     document.querySelector('[data-admin]').hidden = u.role !== 'admin';
+    $('#desk-link').hidden = !u.dispatcher;
     showTexts(u.texts);
     barcode(u.number);
     $('#folio').hidden = false;

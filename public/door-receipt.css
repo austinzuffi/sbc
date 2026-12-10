@@ -1,5 +1,5 @@
-/* The backstage pages' paper receipt look, the one before ANSI (door.css is ANSI, the
-   default). look.js switches between them; folio-receipt.css goes with this one.
+/* The backstage pages' paper receipt look, the one before ANSI (door.css is ANSI). It goes
+   with every club theme but ansi; look.js switches between them; folio-receipt.css goes with this one.
    The archive's terminal look (IBM Plex Mono) on the plain pages. */
 :root {
   --bg: #0b0b0b;

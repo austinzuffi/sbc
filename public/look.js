@@ -1,24 +1,32 @@
-// The backstage pages' two looks: ANSI (door.css + folio.css, the default) and the paper
+// The backstage pages' two looks: ANSI (door.css + folio.css) and the paper
 // receipt (door-receipt.css + folio-receipt.css), switched by two crayons in the top
 // corner. Each page links both looks' stylesheets, tagged data-look; this runs in <head>,
 // right after them, and turns one look off before anything is drawn.
 //
-// The choice is a cookie on the whole softboys.club domain, not localStorage: the folio
-// (vip.softboys.club) is a different site from the door (softboys.club), and localStorage
-// isn't shared between them.
+// The look follows the club's theme: the sbc_theme cookie on the whole softboys.club domain,
+// which the front page (src/App.jsx) and pioneer also read and write (a cookie, not
+// localStorage, because the folio on vip.softboys.club and pioneer are different sites from
+// softboys.club). The ansi theme is the ANSI look; every other theme, and no cookie yet
+// (the front page starts on classic), is the paper receipt. The crayons here change the theme
+// too: ANSI makes it ansi, the receipt makes an ansi theme classic.
 (function () {
   var LOOKS = ['ansi', 'receipt'];
-  var NAME = 'sbc_look';
+  var NAME = 'sbc_theme';
+
+  function theme() {
+    var m = document.cookie.match(/(?:^|;\s*)sbc_theme=([a-z]+)/);
+    return m ? m[1] : '';
+  }
 
   function saved() {
-    var m = document.cookie.match(/(?:^|;\s*)sbc_look=([a-z]+)/);
-    return m && LOOKS.indexOf(m[1]) >= 0 ? m[1] : 'ansi';
+    return theme() === 'ansi' ? 'ansi' : 'receipt';
   }
 
   function save(look) {
+    var t = look === 'ansi' ? 'ansi' : (theme() === 'ansi' || !theme() ? 'classic' : theme());
     var host = location.hostname;
     var domain = host === 'softboys.club' || /\.softboys\.club$/.test(host) ? '; domain=softboys.club' : '';
-    document.cookie = NAME + '=' + look + '; path=/; max-age=31536000; samesite=lax' + domain + (location.protocol === 'https:' ? '; secure' : '');
+    document.cookie = NAME + '=' + t + '; path=/; max-age=31536000; samesite=lax' + domain + (location.protocol === 'https:' ? '; secure' : '');
   }
 
   function use(look) {

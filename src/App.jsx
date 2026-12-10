@@ -18,7 +18,21 @@ import { version } from '../package.json';
 // Themes. The colors are in index.css. A theme that changes more than colors also has a
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
 const THEMES = ['classic', 'walnut', 'shore', 'jelly', 'ansi'];
+
+// The theme is shared with the rest of the club through the sbc_theme cookie on the whole
+// softboys.club domain: pioneer opens in the same theme (classic is its green), and backstage
+// (public/look.js) is ANSI for ansi and the paper receipt for the rest. Whichever of them
+// changed it last wins. localStorage stays as the fallback (and for localhost).
+const THEME_COOKIE = 'sbc_theme';
+const themeCookie = () => (document.cookie.match(/(?:^|;\s*)sbc_theme=([a-z]+)/) || [])[1];
+const saveThemeCookie = (theme) => {
+  const host = location.hostname;
+  const domain = host === 'softboys.club' || /\.softboys\.club$/.test(host) ? '; domain=softboys.club' : '';
+  document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax${domain}${location.protocol === 'https:' ? '; secure' : ''}`;
+};
 const savedTheme = () => {
+  const c = themeCookie();
+  if (THEMES.includes(c)) return c;
   try {
     const t = localStorage.getItem('sbc.theme');
     return THEMES.includes(t) ? t : THEMES[0];
@@ -40,6 +54,7 @@ const App = () => {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
+    saveThemeCookie(theme);
     try {
       localStorage.setItem('sbc.theme', theme);
     } catch {
@@ -49,6 +64,16 @@ const App = () => {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = getComputedStyle(root).getPropertyValue('--page').trim();
   }, [theme]);
+
+  // back on this tab after changing the theme on pioneer or backstage: follow it
+  useEffect(() => {
+    const onVisible = () => {
+      const c = themeCookie();
+      if (!document.hidden && THEMES.includes(c)) setTheme(c);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
 
   // Keep the station list current: a DJ going live shows up as a new tape, a station that
   // stops loses its tape, and the song titles follow along.

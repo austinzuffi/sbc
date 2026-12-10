@@ -12,8 +12,50 @@
   <link rel="stylesheet" href="/door.css" data-look="ansi">
   <link rel="stylesheet" href="/door-receipt.css" data-look="receipt" disabled>
   <script src="/look.js"></script>
+  <!-- Loading screen: while door.js asks whether you're logged in, only the pixel mic shows,
+       centred. Logged in: it stays until backstage opens. Not: the door appears. Without
+       JavaScript the class is never added, so the page shows as normal. -->
+  <script>document.documentElement.classList.add('checking');</script>
+  <style>
+    .loading { display: none; }
+    html.checking body > main, html.checking .look-crayons { visibility: hidden; }
+    /* hold the door's boot-up reveal (door.css) until it shows, so it plays when seen */
+    html.checking body > main { animation: none; }
+    html.checking .loading {
+      display: grid; place-items: center;
+      position: fixed; inset: 0; z-index: 100;
+      /* only if the check takes a moment: a fast one doesn't flash it */
+      animation: loading-in .35s ease .2s both;
+    }
+    @keyframes loading-in { from { opacity: 0; } }
+    /* 13.5 x 15.5 mic pixels at a whole 8 (6 on phones) screen pixels each, so the edges stay crisp */
+    .loading svg { width: 108px; height: 124px; overflow: visible; animation: loading-glow 2.4s ease-in-out infinite; }
+    @media (max-width: 40rem) { .loading svg { width: 81px; height: 93px; } }
+    .loading .lit { animation: hum 7s linear 1s infinite; }
+    @keyframes loading-glow {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 63, 164, .35)); }
+      50% { filter: drop-shadow(0 0 14px rgba(255, 63, 164, .85)); }
+    }
+    @keyframes hum { 0%, 18%, 22%, 60%, 63%, 100% { opacity: 1; } 20% { opacity: .5; } 61.5% { opacity: .75; } }
+    @media (prefers-reduced-motion: reduce) { .loading svg, .loading .lit { animation: none; } }
+  </style>
 </head>
 <body>
+<div class="loading" role="status" aria-label="Checking whether you're logged in">
+  <svg viewBox="0 0 13.5 15.5" aria-hidden="true" shape-rendering="crispEdges">
+    <defs>
+      <!-- the sunset rolls up through the mic, there and back -->
+      <linearGradient id="loading-sunset" y2="15" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
+        <stop offset="0" stop-color="#ffd36e"/><stop offset=".3" stop-color="#ff8fc8"/><stop offset=".55" stop-color="#ff3fa4"/><stop offset=".82" stop-color="#b9a8ff"/><stop offset="1" stop-color="#8fe0ff"/>
+        <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="0 -30" dur="3s" repeatCount="indefinite"/>
+      </linearGradient>
+      <pattern id="loading-dither" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0h.25v.25H0zM.25 .25h.25v.25H.25z" fill="#ff3fa4"/></pattern>
+      <path id="loading-px" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM3 1h1v1h-1zM9 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM3 3h1v1h-1zM9 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM2 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM6 12h1v1h-1zM6 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1z"/>
+    </defs>
+    <use href="#loading-px" x=".5" y=".5" fill="url(#loading-dither)" opacity=".5"/>
+    <use href="#loading-px" class="lit" fill="url(#loading-sunset)"/>
+  </svg>
+</div>
 <main>
   <a class="home" href="/">&larr; softboys.club</a>
 

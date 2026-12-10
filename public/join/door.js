@@ -244,6 +244,14 @@
     location.reload();
   });
 
+  // The loading screen (index.html): only the mic shows until we know who you are. A member
+  // keeps it until backstage opens; anyone else gets the door. If the answer never comes,
+  // the door shows anyway after 8 s.
+  const ready = () => document.documentElement.classList.remove('checking');
+  setTimeout(ready, 8000);
+  // coming Back to this page from backstage restores it from memory, mid-redirect: show it
+  addEventListener('pageshow', (e) => { if (e.persisted) ready(); });
+
   api('status').then(async (s) => {
     status = s;
     if (s.user) {
@@ -251,6 +259,7 @@
       if (!goNext(true)) location.replace(BACKSTAGE);
       return;
     }
+    ready();
     if (!s.open) {
       // Closed: the page stays as it is, except /join/?login shows the login box
       // (accounts made before the door opens, like the admin's).
@@ -269,6 +278,7 @@
       renderWidget('join-turnstile');
     }
   }).catch(() => {
+    ready();
     // API unreachable: show the door as closed, on purpose (it reads better than an error).
     // Every page load asks /api/status again, so a reload brings the sign-up form back.
     // Members can still try backstage.

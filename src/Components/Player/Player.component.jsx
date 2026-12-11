@@ -5,6 +5,7 @@ import Radio from '../Radio/Radio.component';
 import PileTape, { BlankTape } from '../Cassette/PileTape.component';
 import Disco, { discoBallBottom } from '../Disco/Disco.component';
 import TV from '../TV/TV.component';
+import TapeSunset from '../TapeSunset.component';
 
 // libraries
 import styled from 'styled-components';
@@ -107,6 +108,8 @@ const Player = ({ tracks, channels, setDancing }) => {
         </Bottom>
         <Top className="sbc-tapes" $room={room} $dim={isLoaded}>
           <div className="sbc-pile">
+            {/* no tapes on air: the sunset where the pile would be (12/10) */}
+            {nothingOnAir && <TapeSunset />}
             {tracks === null && Array.from({ length: blanks }, (_, i) => <BlankTape key={`blank${i}`} index={i} />)}
             {pile.map((track, i) => (
               <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={activeTrack} setActiveTrack={setLoaded} />

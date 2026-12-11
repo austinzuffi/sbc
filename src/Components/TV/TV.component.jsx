@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
+import TapeSunset from '../TapeSunset.component';
 
 // only downloaded when the visualizer channel first comes on
 const Visualizer = lazy(() => import('./Visualizer.component'));
@@ -7,16 +8,18 @@ const Visualizer = lazy(() => import('./Visualizer.component'));
 // the last channel is always the visualizer, drawn from the radio
 const VISUALIZER = { id: 'visualizer', kind: 'visualizer', station: 'VISUALIZER' };
 
+
 // A television for the video streams (Icecast mounts that send video/webm), plus a
-// visualizer channel that dances to the radio. Power turns it on, CH steps through the
-// channels, and it starts with the sound off so it doesn't talk over the radio.
+// visualizer channel that dances to the radio. It's on from the start, on the visualizer:
+// the sunset while the radio is off, MilkDrop once it plays. CH steps through the channels,
+// and the sound starts off so it doesn't talk over the radio.
 const TV = ({ channels: videoChannels, radioOn }) => {
   const videoRef = useRef(null);
   const glassRef = useRef(null);
   const clickTimer = useRef(null);
-  const [power, setPower] = useState(false);
+  const [power, setPower] = useState(true);
   const [sound, setSound] = useState(false);
-  const [channelId, setChannelId] = useState(null);
+  const [channelId, setChannelId] = useState(VISUALIZER.id);
   // true once the video is actually showing
   const [picture, setPicture] = useState(false);
   // how many times the channel knob has been clicked; it turns even when nothing is on
@@ -96,6 +99,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   let message = '';
   if (visualizer && !radioOn) message = 'PLAY THE RADIO';
   else if (power && !visualizer && !picture) message = `TUNING CH ${number}`;
+  // over the sunset the words sit small at the top, out of the sun's way
   const showing = visualizer ? radioOn : picture;
 
   return (
@@ -113,13 +117,13 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             title={visualizer && radioOn ? 'Click for the next picture, double-click for full screen'
               : picture ? 'Double-click for full screen' : undefined}
           >
-            {power && !showing && <Static />}
+            {power && !showing && <TapeSunset fill />}
             <Picture ref={videoRef} muted={!sound} playsInline $show={picture && !visualizer} />
             {visualizer && radioOn && (
               <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>
             )}
             {power && showing && <Osd>{`CH ${number} ${channel.station || ''}`}</Osd>}
-            {message && <Message role="status">{message}</Message>}
+            {message && <Osd role="status">{message}</Osd>}
             <Glare />
           </Glass>
         </Tube>
@@ -140,9 +144,6 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   );
 };
 
-const flicker = keyframes`
-  100% { background-position: 50% 0, 60% 50%; }
-`;
 
 const Set = styled.div`
   order: 1;
@@ -201,18 +202,6 @@ const Glass = styled.div`
   }
 `;
 
-// television snow
-const Static = styled.div`
-  position: absolute;
-  inset: 0;
-  opacity: .55;
-  background:
-    repeating-radial-gradient(#000 0 0.0001%, #fff 0 0.0002%) 50% 0 / 2500px 2500px,
-    repeating-conic-gradient(#000 0 0.0001%, #fff 0 0.0002%) 60% 60% / 2500px 2500px;
-  background-blend-mode: difference;
-  animation: ${flicker} .2s infinite alternate;
-`;
-
 const Picture = styled.video`
   position: absolute;
   inset: 0;
@@ -231,18 +220,6 @@ const Osd = styled.div`
   font-size: .5rem;
   color: var(--osd);
   text-shadow: 0 0 .2rem black;
-`;
-
-const Message = styled.div`
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Press Start 2P', cursive;
-  font-size: .6rem;
-  color: var(--osd);
-  text-shadow: 0 0 .3rem black, 0 0 .3rem black;
 `;
 
 const Glare = styled.div`

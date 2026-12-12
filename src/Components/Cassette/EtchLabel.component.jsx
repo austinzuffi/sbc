@@ -173,10 +173,12 @@ const glyphWalk = (() => {
 })();
 
 // letters the font has; accents are dropped, lowercase drawn as capitals, and an apostrophe
-// before a number goes ('90s is drawn 90s: on its own it reads as a stray line)
+// before a number goes ('90s is drawn 90s: on its own it reads as a stray line), and a dash is
+// a space (LO-FI is drawn LO FI: the dashes were clutter)
 const clean = (text) => (text || '')
   .normalize('NFD').replace(/[̀-ͯ]/g, '')
   .replace(/['‘’](?=\d)/g, '')
+  .replace(/[-‐‑‒–—]/g, ' ')
   .toUpperCase().replace(/\s+/g, ' ').trim();
 
 const wordWidth = (word) => [...word].reduce((sum, ch, i) => sum + glyphWalk(ch).w + (i ? TRACK : 0), 0);

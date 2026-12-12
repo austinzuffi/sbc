@@ -192,3 +192,12 @@
 .s-pb2 .knob { width: 6cqw; aspect-ratio: 1; flex: none; border-radius: 50%; position: relative; background: radial-gradient(circle at 40% 35%, #6d6a62, #2e2c28 70%); }
 .s-pb2 .knob::after { content: ""; position: absolute; left: 50%; top: 12%; width: .45cqw; height: 38%; background: #e8e2d0; transform: translateX(-50%) rotate(35deg); transform-origin: bottom; }
 .s-pb2 .vtag { color: #4a4740; }
+
+/* lofi: jazz sleeve */
+.s-lf3 { background: #e3a52a; }
+.s-lf3 .blk { align-self: stretch; margin-left: -2.6cqw; width: 17cqw; flex: none; background: #141210; color: #f3ead2; display: flex; flex-direction: column; justify-content: center; padding-left: 2.6cqw; font: 400 2.5cqw/.95 'Bebas Neue', 'Oswald', sans-serif; letter-spacing: .06em; }
+.s-lf3 .blk b { font-weight: 400; color: #e3a52a; }
+.s-lf3 .grow { text-align: left; display: flex; align-items: center; gap: 2.4cqw; }
+.s-lf3 .nm { font: 400 10.5cqw/.8 'Bebas Neue', 'Oswald', sans-serif; color: #141210; letter-spacing: .02em; margin-top: 1cqw; }
+.s-lf3 .rules { flex: 1; height: 6cqw; background: repeating-linear-gradient(180deg, #141210 0 .35cqw, transparent .35cqw 1.4cqw); }
+.s-lf3 .dot { width: 6.4cqw; aspect-ratio: 1; flex: none; border-radius: 50%; background: #2457a8; box-shadow: 1.6cqw 0 0 -1.2cqw #d84a2a; }

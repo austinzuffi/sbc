@@ -10,6 +10,7 @@ export const PICKS = {
   '/ozric': 'stripes',
   '/blackberry': 'masking',
   '/perfectbeat': 'sampler',
+  '/lofi': 'sleeve',
 };
 
 const Star = () => (
@@ -117,6 +118,14 @@ const DESIGNS = {
       <div className="lcd"><span className="nm">SEARCHING FOR THE PERFECT BEAT</span></div>
       <div className="knob" />
       <span className="vtag">12-BIT</span>
+    </>) },
+  },
+  '/lofi': {
+    // a '60s jazz record sleeve: the genres stacked in a black block, tall condensed name, printed rules, two dots
+    sleeve: { cls: 's-lf3', body: () => (<>
+      <div className="blk"><span>JAZZ HOP</span><b>CHILL HOP</b><span>JAZZY HIP-HOP</span></div>
+      <div className="grow"><span className="nm">LOFI</span><span className="rules" /></div>
+      <div className="dot" />
     </>) },
   },
   '/blackberry': {

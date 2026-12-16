@@ -7,18 +7,30 @@
 // button stays hidden.
 //
 // Our own receiver, softboys.club/cast/ (cast/receiver.js), shows what is on air and MilkDrop on a
-// TV; pioneer casts to the same one. It is used once RECEIVER_APP_ID is filled in (see below).
+// TV; pioneer casts to the same one. It is app RECEIVER_APP_ID (see below).
 //
 // With ?debug on (debugLog.js), everything the Chromecast reports is written to the debug log.
 
 import { useSyncExternalStore } from 'react';
 import { dlog } from './debugLog';
 
-// The Application ID Google gives softboys.club/cast/ in the Cast SDK Developer Console
-// (cast.google.com/publish): fill it in once the app is published there (until then it only
-// launches on the test devices added by serial number). Empty: Google's Default Media Receiver.
-// Keep in step with pioneer's _theme/player.js.
-export const RECEIVER_APP_ID = '';
+// softboys.club/cast/ is app 2D8265FB in the Cast SDK Developer Console (cast.google.com/publish).
+// Until it is published there (RECEIVER_PUBLISHED) it only opens on the test devices (the
+// Shield), so only a browser opened once with ?castreceiver uses it (?castreceiver=off undoes
+// that); everyone else keeps Google's Default Media Receiver. Keep in step with pioneer's
+// _theme/player.js.
+export const RECEIVER_APP_ID = '2D8265FB';
+const RECEIVER_PUBLISHED = false;
+const ourReceiver = () => {
+  try {
+    const arg = new URLSearchParams(window.location.search).get('castreceiver');
+    if (arg === 'off') localStorage.removeItem('sbc.castreceiver');
+    else if (arg !== null) localStorage.setItem('sbc.castreceiver', '1');
+    return RECEIVER_PUBLISHED || localStorage.getItem('sbc.castreceiver') === '1';
+  } catch {
+    return RECEIVER_PUBLISHED;
+  }
+};
 
 const SDK = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
@@ -100,7 +112,7 @@ const init = () => {
   const { framework } = window.cast;
   context = framework.CastContext.getInstance();
   context.setOptions({
-    receiverApplicationId: RECEIVER_APP_ID || window.chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+    receiverApplicationId: ourReceiver() ? RECEIVER_APP_ID : window.chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
     // Reloading the tab that started a cast picks it back up; other tabs leave it alone, so two
     // softboys.club tabs never end up fighting over one speaker.
     autoJoinPolicy: window.chrome.cast.AutoJoinPolicy.TAB_AND_ORIGIN_SCOPED

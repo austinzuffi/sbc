@@ -6,13 +6,19 @@
 // no Cast device is on the network, the state stays 'unavailable' / 'none' and the cast
 // button stays hidden.
 //
-// Phase 2 (not built yet) would swap in a receiver of our own that also runs the MilkDrop
-// visualizer on a TV; on this side that only changes receiverApplicationId in init().
+// Our own receiver, softboys.club/cast/ (cast/receiver.js), shows what is on air and MilkDrop on a
+// TV; pioneer casts to the same one. It is used once RECEIVER_APP_ID is filled in (see below).
 //
 // With ?debug on (debugLog.js), everything the Chromecast reports is written to the debug log.
 
 import { useSyncExternalStore } from 'react';
 import { dlog } from './debugLog';
+
+// The Application ID Google gives softboys.club/cast/ in the Cast SDK Developer Console
+// (cast.google.com/publish): fill it in once the app is published there (until then it only
+// launches on the test devices added by serial number). Empty: Google's Default Media Receiver.
+// Keep in step with pioneer's _theme/player.js.
+export const RECEIVER_APP_ID = '';
 
 const SDK = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
@@ -94,7 +100,7 @@ const init = () => {
   const { framework } = window.cast;
   context = framework.CastContext.getInstance();
   context.setOptions({
-    receiverApplicationId: window.chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+    receiverApplicationId: RECEIVER_APP_ID || window.chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
     // Reloading the tab that started a cast picks it back up; other tabs leave it alone, so two
     // softboys.club tabs never end up fighting over one speaker.
     autoJoinPolicy: window.chrome.cast.AutoJoinPolicy.TAB_AND_ORIGIN_SCOPED
@@ -185,6 +191,7 @@ export const castLoad = ({ url, station }) => {
   meta.images = [new Image(`${window.location.origin}/android-chrome-256x256.png`)];
   info.metadata = meta;
   const request = new media.LoadRequest(info);
+  request.customData = { kind: 'radio' };   // for our receiver (cast/receiver.js)
   request.autoplay = true;
   ourUrl = url;
   lastReport = '';

@@ -8,10 +8,15 @@
 // Settings: BACKSTAGE_KEY (secret, also in ~/.config/nginx/backstage-key.conf on Whatbox),
 // PIONEER_ORIGIN (local testing only: where to fetch from instead of pioneer itself).
 
+import { checkPass } from './crypto.js';
+
 const KEY_HEADER = 'x-backstage-key';
+const PASS_PATH = /^\/c\/([^/]+)(\/.*)$/;
 
 export async function pioneer(request, env, { currentUser, doorOpen, cookieName }) {
   const url = new URL(request.url);
+  const pass = PASS_PATH.exec(url.pathname);
+  if (pass) return castPass(request, env, url, pass[1], pass[2], cookieName);
   const user = await currentUser(request, env);
   const publicPath = url.pathname.startsWith('/s/');   // share-link previews stay public
 
@@ -57,6 +62,39 @@ export async function pioneer(request, env, { currentUser, doorOpen, cookieName 
     return out;
   }
   return res;
+}
+
+// The Cast receiver (softboys.club/cast/) on a TV has no login cookie. A member's sender asks
+// /api/cast-pass for a pass and the TV fetches /c/<pass>/<path>: read only (listings, songs,
+// covers, _theme data), open to any origin so the receiver page can read it, until it expires.
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'range',
+  'access-control-expose-headers': 'content-length, content-range, accept-ranges',
+};
+
+async function castPass(request, env, url, pass, path, cookieName) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  if (!['GET', 'HEAD'].includes(request.method)) return text(405, 'Read only.');
+  if (!(await checkPass(env.BACKSTAGE_KEY, pass))) return text(401, 'This cast pass has expired. Cast again from pioneer.');
+
+  const headers = new Headers(request.headers);
+  dropCookie(headers, cookieName);
+  headers.delete('authorization');
+  headers.set(KEY_HEADER, env.BACKSTAGE_KEY);
+  const origin = env.PIONEER_ORIGIN || url.origin;
+  const res = await fetch(new URL(path + url.search, origin), { method: request.method, headers, redirect: 'manual', cache: 'no-store' });
+
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(CORS)) out.headers.set(k, v);
+  out.headers.set('cache-control', 'private, no-store');
+  // nginx's own redirects (a folder without its slash) stay inside the pass
+  const to = res.headers.get('location');
+  if (to) {
+    const at = new URL(to, origin);
+    if (at.hostname === new URL(origin).hostname) out.headers.set('location', `/c/${pass}${at.pathname}${at.search}`);
+  }
+  return out;
 }
 
 function dropCookie(headers, name) {

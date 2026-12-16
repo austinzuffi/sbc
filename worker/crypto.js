@@ -56,3 +56,22 @@ export function same(a, b) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
+
+// Cast passes (worker/pioneer.js): "<user id>.<expires>.<signature>", signed with a key only the
+// Worker has, so a Chromecast can fetch pioneer without the member's login cookie.
+async function passSignature(secret, body) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`cast:${body}`))).slice(0, 22);
+}
+
+export async function makePass(secret, userId, expires) {
+  const body = `${userId}.${expires}`;
+  return `${body}.${await passSignature(secret, body)}`;
+}
+
+// The user id when the pass is genuine and not expired, else null.
+export async function checkPass(secret, pass) {
+  const m = /^(\d+)\.(\d+)\.([\w-]{22})$/.exec(pass || '');
+  if (!m || !secret || Number(m[2]) < Date.now() / 1000) return null;
+  return same(await passSignature(secret, `${m[1]}.${m[2]}`), m[3]) ? Number(m[1]) : null;
+}

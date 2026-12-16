@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Soft Boys Club's own Cast receiver: what a Chromecast runs when the radio or pioneer casts
+       to it. See receiver.js. -->
+  <title>Soft Boys Club</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #f4ecd8; overflow: hidden; font-family: 'VT323', monospace; }
+    #viz { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    /* now playing: bold for a while after each change, then it fades back */
+    #np { position: fixed; left: 5vw; right: 5vw; bottom: 6vh; display: flex; align-items: flex-end; gap: 2vw;
+      text-shadow: 0 0 6px #000, 0 0 2px #000; opacity: .35; transition: opacity 2s; }
+    #np.fresh { opacity: 1; }
+    #np img { width: 14vh; height: 14vh; object-fit: cover; box-shadow: 0 0 12px #000; }
+    #np img:not([src]), #np img[src=""] { display: none; }
+    #title { font-size: 6vh; line-height: 1; }
+    #sub { font-size: 3.6vh; color: #ffb36b; margin-top: .6vh; }
+    #idle { position: fixed; inset: 0; display: grid; place-items: center; font-size: 9vh; letter-spacing: .1em; }
+    body.on #idle { display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="viz"></canvas>
+  <div id="idle">SOFT BOYS CLUB</div>
+  <div id="np"><img id="art" alt=""><div><div id="title"></div><div id="sub"></div></div></div>
+  <audio id="media" crossorigin="anonymous"></audio>
+  <script type="module" src="./receiver.js"></script>
+</body>
+</html>

@@ -36,6 +36,11 @@ export default defineConfig({
   plugins: [publicPages(), react()],
   // keep the REACT_APP_ names so the existing .env and Netlify env vars still work
   envPrefix: 'REACT_APP_',
+  // the Cast receiver (softboys.club/cast/) is a page of its own, built from cast/ so it can
+  // import Butterchurn
+  build: {
+    rollupOptions: { input: { main: path.resolve('index.html'), cast: path.resolve('cast/index.html') } },
+  },
   server: {
     port: 3000,
     // The backstage API (sign-up, login, the member folio) runs in the Worker: start it with

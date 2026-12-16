@@ -22,9 +22,10 @@ import { reportError, sendDigest } from './alerts.js';
 import { watchStations } from './watch.js';
 
 const DIGEST_CRON = '0 15 * * *';   // must match wrangler.jsonc
-import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same } from './crypto.js';
+import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same, makePass } from './crypto.js';
 
 const SESSION_DAYS = 90;
+const CAST_PASS_HOURS = 24;   // how long a TV can play pioneer after the member last cast
 const JOINS_PER_IP_HOUR = 5;
 const CODE_MINUTES = 10;
 const CODE_TRIES = 5;
@@ -129,9 +130,20 @@ const ROUTES = {
   'POST /api/phone/confirm': setPhoneConfirm,
   'GET /api/dispatch': dispatchDesk,
   'POST /api/dispatch': dispatchSend,
+  'GET /api/cast-pass': castPass,
 };
 
 // ---- routes ----
+
+// A pass for the Cast receiver: pioneer addresses the TV can fetch without a login (worker/pioneer.js).
+async function castPass({ request, env }) {
+  const user = await currentUser(request, env);
+  if (!user) throw new Oops(401, 'Log in first.');
+  if (!env.BACKSTAGE_KEY) throw new Oops(503, 'Casting pioneer is not set up here.');
+  const expires = now() + CAST_PASS_HOURS * 3600;
+  const origin = env.LOCAL === '1' ? new URL(request.url).origin : 'https://pioneer.softboys.club';
+  return json({ base: `${origin}/c/${await makePass(env.BACKSTAGE_KEY, user.id, expires)}/`, expires });
+}
 
 // What the door page needs: is it open, the bot check key, and who's logged in.
 async function status({ request, env }) {

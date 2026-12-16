@@ -1,0 +1,53 @@
+<!-- The TV wallpaper (public/tv-wallpaper.png, for the Shield's Projectivy Launcher): open in a 1920x1080 viewport and screenshot. Banner and mic from scripts/block-art.cjs. -->
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0b0b0b}
+canvas{position:absolute;inset:0}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(rgb(255 255 255 / .025) 0 1px,transparent 1px 3px)}
+.top{position:absolute;left:112px;top:104px;display:flex;align-items:flex-end;gap:44px}
+.prompt{position:absolute;left:112px;top:368px;font:600 34px "IBM Plex Mono",monospace;color:#a49cb6;letter-spacing:.02em}
+.prompt b{color:#9dffb0;font-weight:600}.prompt i{font-style:normal;color:#ff3fa4}
+</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas><div class="scan"></div>
+<div class="top"><svg style="height:218px;display:block" class="mic" viewBox="0 0 13.5 15.5" aria-hidden="true" shape-rendering="crispEdges">
+        <defs>
+          <linearGradient id="mic-sunset" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36e"/><stop offset=".3" stop-color="#ff8fc8"/><stop offset=".55" stop-color="#ff3fa4"/><stop offset=".82" stop-color="#b9a8ff"/><stop offset="1" stop-color="#8fe0ff"/></linearGradient>
+          <pattern id="mic-dither" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0h.25v.25H0zM.25 .25h.25v.25H.25z" fill="#ff3fa4"/></pattern>
+          <path id="mic-px" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM3 1h1v1h-1zM9 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM3 3h1v1h-1zM9 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM11 8h1v1h-1zM2 9h1v1h-1zM10 9h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1zM6 12h1v1h-1zM6 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1z"/>
+        </defs>
+        <use href="#mic-px" x=".5" y=".5" fill="url(#mic-dither)" opacity=".5"/>
+        <use href="#mic-px" class="lit" fill="url(#mic-sunset)"/>
+      </svg>
+<svg style="width:960px;display:block" class="banner" viewBox="0 0 50.5 11.5" role="img" aria-label="Soft Boys Club" shape-rendering="crispEdges">
+        <defs>
+          <linearGradient id="banner-sunset" x2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffd36e"/><stop offset=".3" stop-color="#ff8fc8"/><stop offset=".55" stop-color="#ff3fa4"/><stop offset=".82" stop-color="#b9a8ff"/><stop offset="1" stop-color="#8fe0ff"/></linearGradient>
+          <pattern id="banner-dither" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M0 0h.25v.25H0zM.25 .25h.25v.25H.25z" fill="#ff3fa4"/></pattern>
+          <path id="banner-px" d="M1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM7 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM34 0h1v1h-1zM35 0h1v1h-1zM36 0h1v1h-1zM39 0h1v1h-1zM43 0h1v1h-1zM46 0h1v1h-1zM47 0h1v1h-1zM48 0h1v1h-1zM49 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM20 1h1v1h-1zM27 1h1v1h-1zM31 1h1v1h-1zM33 1h1v1h-1zM37 1h1v1h-1zM40 1h1v1h-1zM42 1h1v1h-1zM45 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM20 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM33 2h1v1h-1zM37 2h1v1h-1zM41 2h1v1h-1zM46 2h1v1h-1zM47 2h1v1h-1zM48 2h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM20 3h1v1h-1zM27 3h1v1h-1zM31 3h1v1h-1zM33 3h1v1h-1zM37 3h1v1h-1zM41 3h1v1h-1zM49 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM12 4h1v1h-1zM20 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM34 4h1v1h-1zM35 4h1v1h-1zM36 4h1v1h-1zM41 4h1v1h-1zM45 4h1v1h-1zM46 4h1v1h-1zM47 4h1v1h-1zM48 4h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM19 6h1v1h-1zM25 6h1v1h-1zM29 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM13 7h1v1h-1zM19 7h1v1h-1zM25 7h1v1h-1zM29 7h1v1h-1zM31 7h1v1h-1zM35 7h1v1h-1zM13 8h1v1h-1zM19 8h1v1h-1zM25 8h1v1h-1zM29 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM13 9h1v1h-1zM19 9h1v1h-1zM25 9h1v1h-1zM29 9h1v1h-1zM31 9h1v1h-1zM35 9h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM31 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1z"/>
+        </defs>
+        <use href="#banner-px" x=".5" y=".5" fill="url(#banner-dither)" opacity=".5"/>
+        <use href="#banner-px" class="lit" fill="url(#banner-sunset)"/>
+      </svg>
+</div>
+<div class="prompt"><b>soft@boys</b>:<i>~</i>$ tune in █</div>
+<script>
+const c=document.getElementById("c").getContext("2d"),P=8;
+const stops=[[0,"#ffd36e"],[.3,"#ff8fc8"],[.55,"#ff3fa4"],[.82,"#b9a8ff"],[1,"#8fe0ff"]];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const col=t=>{for(let i=1;i<stops.length;i++)if(t<=stops[i][0]){const[a,ca]=stops[i-1],[b,cb]=stops[i],k=(t-a)/(b-a),x=hex(ca),y=hex(cb);return"rgb("+x.map((v,j)=>Math.round(v+(y[j]-v)*k))+")"}return stops[4][1]};
+// glow from the bottom
+const g=c.createRadialGradient(960,1180,0,960,1180,1100);g.addColorStop(0,"rgba(255,63,164,.16)");g.addColorStop(1,"rgba(255,63,164,0)");c.fillStyle=g;c.fillRect(0,0,1920,1080);
+// stars
+let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<90;i++){const x=Math.floor(rnd()*240)*P,y=Math.floor(rnd()*80)*P;if(x<1100&&y<460)continue;c.fillStyle=rnd()<.25?"#ffd36e":"#3d3350";c.fillRect(x,y,P/2,P/2)}
+// the sun: pixel blocks, bands that open up toward the horizon, dithered rim
+const cx=1424,cy=704,R=328,H=744;
+for(let y=cy-R;y<H;y+=P)for(let x=cx-R;x<cx+R;x+=P){const dx=x+P/2-cx,dy=y+P/2-cy,d=Math.hypot(dx,dy);if(d>R)continue;
+ const t=(y-(cy-R))/(H-(cy-R));const band=y>cy-R*.35&&Math.floor((y-(cy-R*.35))/P)%Math.max(2,Math.round(9-7*t))===0;if(band)continue;
+ if(d>R-P*2&&((x/P+y/P)%2===0))continue;c.fillStyle=col(t*.9);c.fillRect(x,y,P,P)}
+// horizon + grid
+c.fillStyle="#ff3fa4";c.fillRect(0,H,1920,P/2);
+c.fillStyle="rgba(185,168,255,.22)";
+for(let k=1,y=H;y<1080;k++){y=H+Math.round(k*k*5.5/P)*P;c.fillRect(0,y,1920,3)}
+c.strokeStyle="rgba(185,168,255,.22)";c.lineWidth=3;for(let i=-12;i<=12;i++){c.beginPath();c.moveTo(960+i*60,H+4);c.lineTo(960+i*60+i*(1080-H)*2.2,1080);c.stroke()}
+</script></body></html>

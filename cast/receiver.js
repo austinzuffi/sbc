@@ -268,12 +268,31 @@ async function level(item) {
 
 // ---------- MilkDrop ----------
 
+// When the picture can't start, the TV says so in a corner and the reason goes to the debug drop on
+// Whatbox (nginx.softboys.club/debug/log-cast-receiver.json, like the site's ?debug logs).
+const DEBUG_BASE = import.meta.env.REACT_APP_NEXT_URL || 'https://nginx.softboys.club';
+function noPicture(why, extra = {}) {
+  console.error('MilkDrop', why);
+  const note = document.createElement('div');
+  note.textContent = 'no picture';
+  note.style.cssText = 'position:fixed;top:4vh;right:4vw;font-size:2.4vh;opacity:.4';
+  document.body.appendChild(note);
+  const gl = document.createElement('canvas');
+  const body = JSON.stringify({
+    when: new Date().toISOString(), why: String(why && (why.stack || why.message) || why), ua: navigator.userAgent,
+    webgl2: !!gl.getContext('webgl2'), webgl: !!document.createElement('canvas').getContext('webgl'),
+    caps: context.getDeviceCapabilities ? context.getDeviceCapabilities() : null, ...extra,
+  });
+  fetch(`${DEBUG_BASE}/debug/log-cast-receiver.json`, { method: 'PUT', body, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+}
+
 const unwrap = (mod) => { let m = mod; while (m && m.default && !m.createVisualizer && !m.getPresets) m = m.default; return m; };
 let vizStarted = false;
 async function startViz() {
   const a = sound();
-  if (vizStarted || !a) return;
+  if (vizStarted) return;
   vizStarted = true;
+  if (!a) return noPicture('no Web Audio');
   try {
     const [butterchurn, pack] = (await Promise.all([import('butterchurn'), import('butterchurn-presets')])).map(unwrap);
     const canvas = $('viz');
@@ -293,12 +312,17 @@ async function startViz() {
     const draw = (t = 0) => { requestAnimationFrame(draw); if (t - last < 31) return; last = t; v.render(); };
     draw();
   } catch (e) {
-    console.error('MilkDrop', e);
+    noPicture(e);
   }
 }
 
 context.addEventListener(framework.system.EventType.READY, () => {
   const caps = context.getDeviceCapabilities();
+  if (!caps || caps[framework.system.DeviceCapabilities.DISPLAY_SUPPORTED] !== false) startViz();
+});
+// and with the first song, in case READY never reached us (the Shield showed no picture on 12/16)
+player.addEventListener(events.EventType.PLAYING, () => {
+  const caps = context.getDeviceCapabilities && context.getDeviceCapabilities();
   if (!caps || caps[framework.system.DeviceCapabilities.DISPLAY_SUPPORTED] !== false) startViz();
 });
 

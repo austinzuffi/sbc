@@ -320,22 +320,24 @@ async function level(item) {
 
 // ---------- MilkDrop ----------
 
-// When the picture can't start, the TV says so in a corner and the reason goes to the debug drop on
-// Whatbox (nginx.softboys.club/debug/log-cast-receiver.json, like the site's ?debug logs).
+// MilkDrop only shows while it really draws something: its canvas starts invisible over the sunset
+// and fades in once a small sample of its picture is lit (on the Shield on 12/16 it ran without an
+// error but stayed black). What happened goes to the debug drop on Whatbox
+// (nginx.softboys.club/debug/log-cast-receiver.json, like the site's ?debug logs): the error if it
+// can't start, or a status about 15 s in.
 const DEBUG_BASE = import.meta.env.REACT_APP_NEXT_URL || 'https://nginx.softboys.club';
-function noPicture(why, extra = {}) {
-  console.error('MilkDrop', why);
-  const note = document.createElement('div');
-  note.textContent = 'no picture';
-  note.style.cssText = 'position:fixed;top:4vh;right:4vw;font-size:2.4vh;opacity:.4';
-  document.body.appendChild(note);
-  const gl = document.createElement('canvas');
+function report(data) {
   const body = JSON.stringify({
-    when: new Date().toISOString(), why: String(why && (why.stack || why.message) || why), ua: navigator.userAgent,
-    webgl2: !!gl.getContext('webgl2'), webgl: !!document.createElement('canvas').getContext('webgl'),
-    caps: context.getDeviceCapabilities ? context.getDeviceCapabilities() : null, ...extra,
+    when: new Date().toISOString(), ua: navigator.userAgent,
+    webgl2: !!document.createElement('canvas').getContext('webgl2'), webgl: !!document.createElement('canvas').getContext('webgl'),
+    caps: context.getDeviceCapabilities ? context.getDeviceCapabilities() : null,
+    audio: audio ? audio.ctx.state : 'none', media: { paused: media.paused, time: Math.round(media.currentTime) }, ...data,
   });
   fetch(`${DEBUG_BASE}/debug/log-cast-receiver.json`, { method: 'PUT', body, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+}
+function noPicture(why) {
+  console.error('MilkDrop', why);
+  report({ why: String((why && (why.stack || why.message)) || why) });
 }
 
 const unwrap = (mod) => { let m = mod; while (m && m.default && !m.createVisualizer && !m.getPresets) m = m.default; return m; };
@@ -348,6 +350,8 @@ async function startViz() {
   try {
     const [butterchurn, pack] = (await Promise.all([import('butterchurn'), import('butterchurn-presets')])).map(unwrap);
     const canvas = $('viz');
+    canvas.style.opacity = '0';
+    canvas.style.transition = 'opacity 1.5s';
     // Chromecast GPUs are small: drawn at most 960 px across on a coarse mesh, 30 frames a second,
     // stretched to the screen (MilkDrop is soft anyway)
     const ratio = Math.min(1, 960 / (canvas.clientWidth || 960));
@@ -360,8 +364,34 @@ async function startViz() {
     let i = 0;
     v.loadPreset(all[names[0]], 0);
     setInterval(() => { i = (i + 1) % names.length; v.loadPreset(all[names[i]], 2.7); }, 30000);
-    let last = 0;
-    const draw = (t = 0) => { requestAnimationFrame(draw); if (t - last < 31) return; last = t; v.render(); };
+    // a 16x9 copy of the picture, read right after a frame is drawn: how lit is it?
+    const probe = document.createElement('canvas');
+    probe.width = 16;
+    probe.height = 9;
+    const pc = probe.getContext('2d', { willReadFrequently: true });
+    const seen = [];
+    let last = 0, frames = 0, lastCheck = 0;
+    const started = Date.now();
+    const draw = (t = 0) => {
+      requestAnimationFrame(draw);
+      if (t - last < 31) return;
+      last = t;
+      v.render();
+      frames++;
+      if (t - lastCheck < 1000) return;
+      lastCheck = t;
+      let lit = 0;
+      try {
+        pc.drawImage(canvas, 0, 0, 16, 9);
+        const d = pc.getImageData(0, 0, 16, 9).data;
+        let sum = 0;
+        for (let k = 0; k < d.length; k += 4) sum += d[k] + d[k + 1] + d[k + 2];
+        lit = sum / (16 * 9 * 3);
+      } catch (e) { lit = -1; }
+      seen.push(Math.round(lit));
+      canvas.style.opacity = lit > 6 ? '1' : '0';
+      if (seen.length === 15) report({ status: 'running', brightness: seen, frames, seconds: Math.round((Date.now() - started) / 1000), canvas: [canvas.width, canvas.height] });
+    };
     draw();
   } catch (e) {
     noPicture(e);

@@ -10,10 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
   <style>
-    html, body { margin: 0; height: 100%; background: #0b0b0b; color: #f4ecd8; overflow: hidden; font-family: 'VT323', monospace; }
-    /* the ansi sunset (drawn by receiver.js, like public/tv-wallpaper.png) behind everything;
-       MilkDrop covers it when it runs */
-    #sunset, #viz { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    html, body { margin: 0; height: 100%; background: #0b0b0b url(/cast-sunset.png) center / cover no-repeat; color: #f4ecd8; overflow: hidden; font-family: 'VT323', monospace; }
+    /* the ansi sunset (public/cast-sunset.png, from scripts/cast-sunset.html) behind everything, as a
+       picture: canvases do not show on the Shield's cast browser. MilkDrop covers it when it draws. */
+    #viz { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
     .scan { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(rgb(255 255 255 / .025) 0 1px, transparent 1px 3px); }
     /* now playing: bold for a while after each change, then it fades back */
     #np { position: fixed; left: 5vw; right: 5vw; bottom: 6vh; display: flex; align-items: flex-end; gap: 2vw;
@@ -28,7 +28,6 @@
   </style>
 </head>
 <body>
-  <canvas id="sunset" width="1920" height="1080"></canvas>
   <div class="scan"></div>
   <canvas id="viz"></canvas>
   <div id="idle">SOFT BOYS<br>CLUB</div>

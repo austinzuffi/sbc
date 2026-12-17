@@ -266,58 +266,6 @@ async function level(item) {
   if (now && (now.contentUrl || now.contentId) === url) setGain(Math.min(1, 10 ** ((TARGET - lufs) / 20)));
 }
 
-// ---------- the ansi sunset ----------
-// The backdrop, drawn once at 1920x1080 and stretched to the screen: a pixel sun in the sunset colors
-// with bands opening toward a neon horizon, a faint grid floor, a few stars and the pink glow.
-// Same drawing as scripts/tv-wallpaper.html (the TV wallpaper), without its banner.
-(function drawSunset() {
-  const c = $('sunset').getContext('2d'), P = 8;
-  const stops = [[0, '#ffd36e'], [0.3, '#ff8fc8'], [0.55, '#ff3fa4'], [0.82, '#b9a8ff'], [1, '#8fe0ff']];
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const col = (t) => {
-    for (let i = 1; i < stops.length; i++) {
-      if (t <= stops[i][0]) {
-        const [a, ca] = stops[i - 1], [b, cb] = stops[i], k = (t - a) / (b - a), x = rgb(ca), y = rgb(cb);
-        return 'rgb(' + x.map((v, j) => Math.round(v + (y[j] - v) * k)) + ')';
-      }
-    }
-    return stops[4][1];
-  };
-  c.fillStyle = '#0b0b0b';
-  c.fillRect(0, 0, 1920, 1080);
-  const g = c.createRadialGradient(960, 1180, 0, 960, 1180, 1100);
-  g.addColorStop(0, 'rgba(255,63,164,.16)');
-  g.addColorStop(1, 'rgba(255,63,164,0)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 1920, 1080);
-  let seed = 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 90; i++) {
-    const x = Math.floor(rnd() * 240) * P, y = Math.floor(rnd() * 80) * P;
-    c.fillStyle = rnd() < 0.25 ? '#ffd36e' : '#3d3350';
-    c.fillRect(x, y, P / 2, P / 2);
-  }
-  const cx = 1424, cy = 704, R = 328, H = 744;
-  for (let y = cy - R; y < H; y += P) {
-    for (let x = cx - R; x < cx + R; x += P) {
-      const d = Math.hypot(x + P / 2 - cx, y + P / 2 - cy);
-      if (d > R) continue;
-      const t = (y - (cy - R)) / (H - (cy - R));
-      if (y > cy - R * 0.35 && Math.floor((y - (cy - R * 0.35)) / P) % Math.max(2, Math.round(9 - 7 * t)) === 0) continue;
-      if (d > R - P * 2 && (x / P + y / P) % 2 === 0) continue;
-      c.fillStyle = col(t * 0.9);
-      c.fillRect(x, y, P, P);
-    }
-  }
-  c.fillStyle = '#ff3fa4';
-  c.fillRect(0, H, 1920, P / 2);
-  c.fillStyle = 'rgba(185,168,255,.22)';
-  for (let k = 1, y = H; y < 1080; k++) { y = H + Math.round((k * k * 5.5) / P) * P; c.fillRect(0, y, 1920, 3); }
-  c.strokeStyle = 'rgba(185,168,255,.22)';
-  c.lineWidth = 3;
-  for (let i = -12; i <= 12; i++) { c.beginPath(); c.moveTo(960 + i * 60, H + 4); c.lineTo(960 + i * 60 + i * (1080 - H) * 2.2, 1080); c.stroke(); }
-})();
-
 // ---------- MilkDrop ----------
 
 // MilkDrop only shows while it really draws something: its canvas starts invisible over the sunset
@@ -326,12 +274,23 @@ async function level(item) {
 // (nginx.softboys.club/debug/log-cast-receiver.json, like the site's ?debug logs): the error if it
 // can't start, or a status about 15 s in.
 const DEBUG_BASE = import.meta.env.REACT_APP_NEXT_URL || 'https://nginx.softboys.club';
+// can a canvas be read back here? (a red square drawn and read on a 2D canvas)
+function canvasReadback() {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 4;
+    const x = c.getContext('2d');
+    x.fillStyle = '#ff0000';
+    x.fillRect(0, 0, 4, 4);
+    return Array.from(x.getImageData(1, 1, 1, 1).data).join(',');
+  } catch (e) { return String(e); }
+}
 function report(data) {
   const body = JSON.stringify({
     when: new Date().toISOString(), ua: navigator.userAgent,
     webgl2: !!document.createElement('canvas').getContext('webgl2'), webgl: !!document.createElement('canvas').getContext('webgl'),
     caps: context.getDeviceCapabilities ? context.getDeviceCapabilities() : null,
-    audio: audio ? audio.ctx.state : 'none', media: { paused: media.paused, time: Math.round(media.currentTime) }, ...data,
+    audio: audio ? audio.ctx.state : 'none', readback: canvasReadback(), media: { paused: media.paused, time: Math.round(media.currentTime) }, ...data,
   });
   fetch(`${DEBUG_BASE}/debug/log-cast-receiver.json`, { method: 'PUT', body, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
 }

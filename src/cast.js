@@ -15,18 +15,17 @@ import { useSyncExternalStore } from 'react';
 import { dlog } from './debugLog';
 
 // softboys.club/cast/ is app 2D8265FB in the Cast SDK Developer Console (cast.google.com/publish).
-// Until it is published there (RECEIVER_PUBLISHED) it only opens on the test devices (the
-// Shield), so only a browser opened once with ?castreceiver uses it (?castreceiver=off undoes
-// that); everyone else keeps Google's Default Media Receiver. Keep in step with pioneer's
-// _theme/player.js.
+// It is published there (RECEIVER_PUBLISHED, since 12/16), so every cast uses it. A browser opened
+// once with ?castreceiver=off uses Google's Default Media Receiver instead (?castreceiver goes
+// back to ours). Keep in step with pioneer's _theme/player.js.
 export const RECEIVER_APP_ID = '2D8265FB';
-const RECEIVER_PUBLISHED = false;
+const RECEIVER_PUBLISHED = true;
 const ourReceiver = () => {
   try {
     const arg = new URLSearchParams(window.location.search).get('castreceiver');
-    if (arg === 'off') localStorage.removeItem('sbc.castreceiver');
-    else if (arg !== null) localStorage.setItem('sbc.castreceiver', '1');
-    return RECEIVER_PUBLISHED || localStorage.getItem('sbc.castreceiver') === '1';
+    if (arg !== null) localStorage.setItem('sbc.castreceiver', arg === 'off' ? '0' : '1');
+    const chosen = localStorage.getItem('sbc.castreceiver');
+    return chosen ? chosen === '1' : RECEIVER_PUBLISHED;
   } catch {
     return RECEIVER_PUBLISHED;
   }

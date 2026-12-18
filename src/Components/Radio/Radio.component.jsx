@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import Cassette from '../Cassette/Cassette.component';
 import VolumeKnob from './VolumeKnob.component';
 import AnsiLcd from './AnsiLcd.component';
+import { useAnsi } from '../../useAnsi';
 import useGrab from './useGrab';
 import { registerRadioAudio } from '../../radioAudio';
 import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolume, setCastPlayerListener, castMedia, castAdopt, castEndedByUs } from '../../cast';
@@ -71,19 +72,6 @@ const PlusIcon = () => (
     <path d="M12 7.5v9M7.5 12h9" />
   </svg>
 );
-
-// the page's theme (App sets it on <html data-theme>): the ansi theme has its own screen
-const useAnsi = () => {
-  const get = () => document.documentElement.dataset.theme === 'ansi';
-  const [ansi, setAnsi] = useState(get);
-  useEffect(() => {
-    setAnsi(get());
-    const mo = new MutationObserver(() => setAnsi(get()));
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => mo.disconnect();
-  }, []);
-  return ansi;
-};
 
 const VOLUME_KEY = 'sbc.volume';
 const savedVolume = () => {

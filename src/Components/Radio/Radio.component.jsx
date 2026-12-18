@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 // components
 import Cassette from '../Cassette/Cassette.component';
 import VolumeKnob from './VolumeKnob.component';
+import AnsiLcd from './AnsiLcd.component';
 import { registerRadioAudio } from '../../radioAudio';
 import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolume, setCastPlayerListener, castMedia, castAdopt, castEndedByUs } from '../../cast';
 import { dlog } from '../../debugLog';
@@ -70,6 +71,19 @@ const PlusIcon = () => (
   </svg>
 );
 
+// the page's theme (App sets it on <html data-theme>): the ansi theme has its own screen
+const useAnsi = () => {
+  const get = () => document.documentElement.dataset.theme === 'ansi';
+  const [ansi, setAnsi] = useState(get);
+  useEffect(() => {
+    setAnsi(get());
+    const mo = new MutationObserver(() => setAnsi(get()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
+  }, []);
+  return ansi;
+};
+
 const VOLUME_KEY = 'sbc.volume';
 const savedVolume = () => {
   try {
@@ -102,6 +116,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   // Casting: while connected to a Chromecast the stream plays there instead of in the page,
   // and play / pause / eject / the volume knob work the Chromecast (see cast.js).
   const cast = useCast();
+  const ansi = useAnsi();
   const casting = cast.state === 'connected';
   const castingRef = useRef(casting);
   castingRef.current = casting;
@@ -537,7 +552,19 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
                 <PlusIcon />
               </LikeLink>
             )}
-            <ScreenText role="status">{screen}</ScreenText>
+            {ansi ? (
+              <AnsiLcd
+                text={screen}
+                station={activeTrack?.station}
+                trackId={activeTrack?.id}
+                phase={phase}
+                eq={phase !== 'playing' ? 'off' : casting ? 'cast' : 'live'}
+                likeable={!!likeUrl}
+                castable={castable || airplayable}
+              />
+            ) : (
+              <ScreenText role="status">{screen}</ScreenText>
+            )}
             {castable && (
               <CastButton
                 className="sbc-cast"

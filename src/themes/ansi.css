@@ -188,6 +188,14 @@
     text-shadow: 0 0 6px rgb(157 255 176 / .65);
     background-image: repeating-linear-gradient(rgb(157 255 176 / .06) 0 1px, transparent 1px 3px);
   }
+  /* the screen holds a dot-matrix LCD (src/Components/Radio/AnsiLcd.component.jsx): station,
+     signal and time on top, a dot graph of the sound, the song along the bottom */
+  .sbc-screen {
+    padding: .15rem .35rem .2rem;
+  }
+  .sbc-lcd .lcd-lit {
+    filter: drop-shadow(0 0 1.5px rgb(157 255 176 / .7));
+  }
 
   .sbc-slot {
     border: 1px solid var(--ansi-line);

@@ -20,6 +20,7 @@
 import { pioneer } from './pioneer.js';
 import { reportError, sendDigest } from './alerts.js';
 import { watchStations } from './watch.js';
+import { queueGrab, recentGrabs } from './grab.js';
 
 const DIGEST_CRON = '0 15 * * *';   // must match wrangler.jsonc
 import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same, makePass } from './crypto.js';
@@ -131,6 +132,8 @@ const ROUTES = {
   'GET /api/dispatch': dispatchDesk,
   'POST /api/dispatch': dispatchSend,
   'GET /api/cast-pass': castPass,
+  'POST /api/grab': grab,
+  'GET /api/grab': grabs,
 };
 
 // ---- routes ----
@@ -152,7 +155,7 @@ async function status({ request, env }) {
     open: doorOpen(env),
     textsLive: textsLive(env),
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || null,
-    user: user && { ...member(user), dispatcher: canDispatch(env, user) },
+    user: user && { ...member(user), dispatcher: canDispatch(env, user), grabber: canGrab(user) },
   });
 }
 
@@ -655,6 +658,31 @@ async function twilioSigned(request, env, params) {
   );
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data)));
   return same(btoa(String.fromCharCode(...mac)), given);
+}
+
+// ---- grab (worker/grab.js): a song on the radio -> its album on pioneer ----
+
+// Who may grab: admins (it fills pioneer for everyone). Widen here to let members grab.
+function canGrab(user) {
+  return !!user && user.role === 'admin';
+}
+
+async function needGrabber(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) throw new Oops(401, 'Log in first.');
+  if (!canGrab(user)) throw new Oops(403, "Only the club's admins can grab.");
+  return user;
+}
+
+async function grab({ request, env, body }) {
+  await needGrabber(request, env);
+  const { status, ...out } = await queueGrab(env, body);
+  return json(out, status);
+}
+
+async function grabs({ request, env }) {
+  await needGrabber(request, env);
+  return json({ grabs: await recentGrabs(env) });
 }
 
 // ---- sessions ----

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 import Cassette from '../Cassette/Cassette.component';
 import VolumeKnob from './VolumeKnob.component';
 import AnsiLcd from './AnsiLcd.component';
+import useGrab from './useGrab';
 import { registerRadioAudio } from '../../radioAudio';
 import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolume, setCastPlayerListener, castMedia, castAdopt, castEndedByUs } from '../../cast';
 import { dlog } from '../../debugLog';
@@ -435,6 +436,8 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
     if (skipFrom.current !== null && nowPlaying !== skipFrom.current) skipped();
   }, [nowPlaying]);
   const skippable = canSkip(activeTrack);
+  // Grab (admins only, useGrab.js): hold the song title on the screen to put its album on pioneer
+  const grabber = useGrab(activeTrack, say);
   const next = async () => {
     if (!skippable || nextWait) return;
     const id = activeTrack.id;
@@ -561,9 +564,10 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
                 eq={phase !== 'playing' ? 'off' : casting ? 'cast' : 'live'}
                 likeable={!!likeUrl}
                 castable={castable || airplayable}
+                hold={grabber.hold}
               />
             ) : (
-              <ScreenText role="status">{screen}</ScreenText>
+              <ScreenText role="status" data-grab={grabber.busy ? 'busy' : undefined} {...grabber.hold}>{screen}</ScreenText>
             )}
             {castable && (
               <CastButton

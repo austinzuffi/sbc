@@ -102,7 +102,8 @@ const Marquee = ({ text, className, role }) => {
   );
 };
 
-const AnsiLcd = ({ text, station, trackId, phase, eq, likeable, castable }) => {
+// hold: press-and-hold props from useGrab (admins: hold the screen to grab the album)
+const AnsiLcd = ({ text, station, trackId, phase, eq, likeable, castable, hold }) => {
   const lit = useRef(null);
   const tunedIn = useTunedIn(phase, trackId);
 
@@ -124,7 +125,7 @@ const AnsiLcd = ({ text, station, trackId, phase, eq, likeable, castable }) => {
   }, [eq]);
 
   return (
-    <Lcd className="sbc-lcd" $likeable={likeable} $castable={castable}>
+    <Lcd className="sbc-lcd" $likeable={likeable} $castable={castable} {...hold}>
       <div className="lcd-top" aria-hidden="true">
         <Marquee className="lcd-station" text={station || (trackId ? 'ON AIR' : 'NO TAPE')} />
         <Signal phase={phase} />

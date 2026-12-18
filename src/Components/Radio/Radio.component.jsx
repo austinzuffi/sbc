@@ -481,13 +481,15 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   useEffect(() => {
     if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
     navigator.mediaSession.metadata = activeTrack ? new window.MediaMetadata({
-      title: nowPlaying,
+      // a note on the screen (Grabbing..., On pioneer: ...) shows on the lock screen too, so a
+      // grab from the lock screen's ⏮ says how it went without unlocking
+      title: notice || nowPlaying,
       artist: station,
       album: 'Soft Boys Club Radio',
       artwork: [{ src: '/android-chrome-256x256.png', sizes: '256x256', type: 'image/png' }]
     }) : null;
     navigator.mediaSession.playbackState = !activeTrack ? 'none' : on ? 'playing' : 'paused';
-  }, [activeTrack === null, nowPlaying, station, on]);
+  }, [activeTrack === null, nowPlaying, notice, station, on]);
 
   const speaker = cast.device || 'the speaker';
   // shown once Chrome has found a Cast device on the network

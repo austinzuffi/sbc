@@ -83,6 +83,20 @@ export default function useGrab(track, say) {
     }
   }, [grabbable, busy, track, say]);
 
+  // The lock screen's ⏮ (also headphone and car "previous" buttons): live radio has no
+  // previous song, so for admins it grabs. Without a handler the phone doesn't show ⏮ at all.
+  const grabRef = useRef(grab);
+  grabRef.current = grab;
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.setActionHandler('previoustrack', grabbable ? () => grabRef.current() : null);
+    } catch { /* this browser has no ⏮ */ }
+  }, [grabbable]);
+  useEffect(() => () => {
+    try { navigator.mediaSession?.setActionHandler('previoustrack', null); } catch { /* none */ }
+  }, []);
+
   // press and hold (touch or mouse); moving or letting go early cancels
   const cancel = () => clearTimeout(hold.current);
   const holdProps = grabbable ? {

@@ -3,7 +3,10 @@ import styled from 'styled-components';
 
 import { startLevels } from '../../radioLevels';
 
-// The radio's screen in the ansi theme: a dot-matrix LCD laid out like a sports watch's.
+// The radio's screen, in every theme: a dot-matrix LCD laid out like a sports watch's. Its
+// dots and letters are in the screen's ink (currentColor), so each theme's screen colors it
+// (--screen / --screen-ink in index.css, plus touches in themes/*.css). Before 2026-12-19 only
+// ansi had it; the other themes showed the song as plain text.
 //
 //   top row:   the station, then a signal meter and how long you've been tuned in. It sits
 //              between the plus (top left) and the cast button (top right).
@@ -103,7 +106,7 @@ const Marquee = ({ text, className, role }) => {
 };
 
 // hold: press-and-hold props from useGrab (admins: hold the screen to grab the album)
-const AnsiLcd = ({ text, station, trackId, phase, eq, likeable, castable, hold }) => {
+const RadioLcd = ({ text, station, trackId, phase, eq, likeable, castable, hold }) => {
   const lit = useRef(null);
   const tunedIn = useTunedIn(phase, trackId);
 
@@ -219,4 +222,4 @@ const Lcd = styled.div`
   }
 `;
 
-export default AnsiLcd;
+export default RadioLcd;

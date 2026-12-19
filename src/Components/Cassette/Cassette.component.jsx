@@ -1,10 +1,8 @@
 import React, { lazy, Suspense, useCallback, useState } from 'react';
 import styled from 'styled-components';
 import EtchLabel from './EtchLabel.component';
-import EtchEq from './EtchEq.component';
 import { useDoubleTap } from './useDoubleTap';
 import { canHearRadio } from '../../radioAudio';
-import { useAnsi } from '../../useAnsi';
 
 // the full-screen visualizer (an Easter egg), downloaded only when someone finds it
 const FullVisualizer = lazy(() => import('./FullVisualizer.component'));
@@ -27,15 +25,12 @@ const edgeLabel = (track) => {
 
 // The tape as it sits in the radio: only its top edge sticks out of the deck. The tape is an
 // Etch A Sketch: its own edge is the frame (red in the classic theme), its inside the grey
-// screen, and the label's words are drawn on it (EtchLabel), with an equalizer underneath
-// that moves with the sound (EtchEq; eq is its mode; not on ansi, whose radio screen has its
-// own graph). Double-tap the screen and MilkDrop
+// screen, and the label's words are drawn on it (EtchLabel). The sound is drawn on the radio's
+// LCD (RadioLcd), so the tape no longer has an equalizer of its own. Double-tap the screen and MilkDrop
 // fills the whole screen (FullVisualizer), where the page can listen without risking playback.
-const Cassette = ({ track, eq = 'off' }) => {
+const Cassette = ({ track }) => {
   const [full, setFull] = useState(false);
   const closeFull = useCallback(() => setFull(false), []);
-  // the ansi radio's LCD draws the sound already, so the tape leaves its equalizer out
-  const ansi = useAnsi();
   const onTap = useDoubleTap(() => { if (canHearRadio()) setFull(true); });
   return (
   <CassetteClosed className="sbc-tape sbc-tape-loaded" style={{ position: 'relative' }}>
@@ -43,11 +38,6 @@ const Cassette = ({ track, eq = 'off' }) => {
       <LabelArea>
         <EtchLabel text={edgeLabel(track)} vb={[270, 46]} color="#45494C" />
       </LabelArea>
-      {!ansi && (
-        <EqArea>
-          <EtchEq mode={eq} />
-        </EqArea>
-      )}
     </ShellScreen>
     {full && <Suspense fallback={null}><FullVisualizer onClose={closeFull} /></Suspense>}
   </CassetteClosed>
@@ -60,11 +50,6 @@ const LabelArea = styled.div`
 `;
 
 // a thin strip along the bottom of the screen
-const EqArea = styled.div`
-  flex: 0 0 28%;
-  --etch-ink: #45494C;
-`;
-
 // the grey aluminium-powder screen, filling the tape inside its edge
 const ShellScreen = styled.div`
   position: absolute;

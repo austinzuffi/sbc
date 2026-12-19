@@ -1,7 +1,7 @@
 import { canHearRadio, listenToRadio } from './radioAudio';
 
 // Bar levels (0..1) from the sound actually coming out of the radio, for the meters that draw
-// it: the tape's equalizer (EtchEq) and the ansi screen's graph (AnsiLcd).
+// it: the graph on the radio's LCD screen (RadioLcd).
 //
 // mode: 'off' (nothing runs), 'live' (the radio plays in this page) or 'cast' (it plays on a
 // Chromecast, so there's nothing here to hear: a slow, gentle wave instead). Where the page

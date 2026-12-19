@@ -3,8 +3,7 @@ import React, { useCallback, useEffect, useState, useRef } from 'react';
 // components
 import Cassette from '../Cassette/Cassette.component';
 import VolumeKnob from './VolumeKnob.component';
-import AnsiLcd from './AnsiLcd.component';
-import { useAnsi } from '../../useAnsi';
+import RadioLcd from './RadioLcd.component';
 import useGrab from './useGrab';
 import { registerRadioAudio } from '../../radioAudio';
 import { startCast, useCast, requestCast, endCast, castLoad, castStop, castVolume, setCastPlayerListener, castMedia, castAdopt, castEndedByUs } from '../../cast';
@@ -105,7 +104,6 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   // Casting: while connected to a Chromecast the stream plays there instead of in the page,
   // and play / pause / eject / the volume knob work the Chromecast (see cast.js).
   const cast = useCast();
-  const ansi = useAnsi();
   const casting = cast.state === 'connected';
   const castingRef = useRef(casting);
   castingRef.current = casting;
@@ -550,7 +548,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
       <VolumeKnob value={knob} onChange={changeVolume} label={casting ? 'Speaker volume' : 'Volume'} />
       <THEMERADIOMAINGOTH id="radio-insert" className="sbc-deck">
         <THEMERADIOINSERTGOTH id="insert-here" className="sbc-deck-inset">
-          <THEMESCREENGOTH className="sbc-screen" $castable={castable || airplayable} $likeable={!!likeUrl}>
+          <THEMESCREENGOTH className="sbc-screen">
             {likeUrl && (
               <LikeLink
                 as="a"
@@ -565,8 +563,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
                 <PlusIcon />
               </LikeLink>
             )}
-            {ansi ? (
-              <AnsiLcd
+            <RadioLcd
                 text={screen}
                 station={activeTrack?.station}
                 trackId={activeTrack?.id}
@@ -576,9 +573,6 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
                 castable={castable || airplayable}
                 hold={grabber.hold}
               />
-            ) : (
-              <ScreenText role="status" data-grab={grabber.busy ? 'busy' : undefined} {...grabber.hold}>{screen}</ScreenText>
-            )}
             {castable && (
               <CastButton
                 className="sbc-cast"
@@ -607,7 +601,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
               </CastButton>
             )}
           </THEMESCREENGOTH>
-          {activeTrack ? <Cassette track={activeTrack} reduced={true} eq={phase !== 'playing' ? 'off' : casting ? 'cast' : 'live'} /> : <THEMEINSERTGOTH className="sbc-slot">------------------------------------</THEMEINSERTGOTH>}
+          {activeTrack ? <Cassette track={activeTrack} reduced={true} /> : <THEMEINSERTGOTH className="sbc-slot">------------------------------------</THEMEINSERTGOTH>}
         </THEMERADIOINSERTGOTH>
       </THEMERADIOMAINGOTH>
       {/* crossOrigin lets the TV's visualizer read the sound (see radioAudio.js) */}
@@ -705,22 +699,13 @@ const LikeLink = styled(CastButton)`
   text-decoration: none;
 `;
 
-// the words on the screen, cut off after a few lines
-const ScreenText = styled.span`
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--screen-lines, 4);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-`;
 
 const THEMESCREENGOTH = styled(Screen)`
   position: relative;
   background: var(--screen);
   color: var(--screen-ink);
-  /* room for the cast button and the plus in the corners */
-  ${(p) => p.$castable && 'padding-right: 1.4rem;'}
-  ${(p) => p.$likeable && 'padding-left: 1.4rem;'}
+  /* the LCD fills it; its top row leaves room for the plus and the cast button */
+  padding: .15rem .35rem .2rem;
 `
 
 const Insert = styled.div`

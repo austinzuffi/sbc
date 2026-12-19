@@ -8,7 +8,7 @@ export const PICKS = {
   '/avalon': 'starburst',
   '/jungle': 'whitelabel',
   '/ozric': 'stripes',
-  '/blackberry': 'masking',
+  '/blackberry': 'crayon',
   '/perfectbeat': 'sampler',
   '/lofi': 'sleeve',
 };
@@ -143,6 +143,10 @@ const DESIGNS = {
       <Berry />
       <div className="grow"><span className="nm">blackberry's bramble</span></div>
       <div className="thorn" />
+    </>) },
+    // crayon on the smoke shell: hand-drawn strokes in blackberry-crayon.svg (a background, see spines.css)
+    crayon: { cls: 's-b5', body: () => (<>
+      <div className="grow"><span className="nm">blackberry's bramble</span></div>
     </>) },
     masking: { cls: 's-b3', body: () => (<>
       <span className="vtag">C60</span>

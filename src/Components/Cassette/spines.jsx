@@ -7,7 +7,7 @@ import React from 'react';
 export const PICKS = {
   '/avalon': 'starburst',
   '/jungle': 'whitelabel',
-  '/ozric': 'stripes',
+  '/ozric': 'dayglo',
   '/blackberry': 'crayon',
   '/perfectbeat': 'sampler',
   '/lofi': 'sleeve',
@@ -92,6 +92,10 @@ const DESIGNS = {
     </>) },
   },
   '/ozric': {
+    // day-glo op art: blacklight-poster rings at both ends (ozric-dayglo.svg, a background)
+    dayglo: { cls: 's-o5', body: () => (<>
+      <div className="grow"><div className="nm">OZRIC</div><div className="sub">TENTACLES</div></div>
+    </>) },
     dimension: { cls: 's-o4', body: () => (<>
       <div className="emblem" />
       <div className="grow"><span className="nm">OZRIC TENTACLES</span></div>

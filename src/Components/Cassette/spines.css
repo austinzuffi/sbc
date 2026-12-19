@@ -172,6 +172,14 @@
 .s-fk1 .in { padding-inline: 24cqw 16cqw; }
 .s-fk1 .nm { font: 400 5.9cqw/1 'IM Fell English SC', Georgia, serif; color: #1f3a2c; letter-spacing: .02em; position: relative; top: 1.3cqw; }
 
+/* Ozric 5: day-glo op art. Rings are fixed SVG paths (no filters); the name sits on the black
+   panel between the two yellow rules (20% to 80% of the spine). */
+.s-o5 { background: url('./ozric-dayglo.svg') 0 0 / 100% 100% no-repeat, #0a0a0c; }
+.s-o5 .in { padding-inline: 20cqw; }
+.s-o5 .grow { display: flex; flex-direction: column; align-items: center; gap: 1cqw; }
+.s-o5 .nm { font: 400 7.6cqw/1 'Monoton', sans-serif; color: #ff3fa4; letter-spacing: .14em; margin-right: -.14em; }
+.s-o5 .sub { font: 400 1.9cqw/1 'Righteous', sans-serif; color: #3dff8b; letter-spacing: .5em; margin-right: -.5em; }
+
 /* any other station */
 .s-fb { background: #111; }
 .s-fb .nm { font: 600 5cqw/1 'Oswald', sans-serif; color: #f3f3f3; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; display: block; }

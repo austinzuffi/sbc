@@ -3,8 +3,8 @@
 // src/Images/pirate/page.jpg) four repeats tall, cut into torn
 // horizontal bands: most darkened for reading, some lifted, some sunk, some slid sideways,
 // some smeared into chunky pixels, with now and then a thin bright tear between them.
-// Inspired by how Austin's laptop GPU first drew the theme. Everything is baked into one
-// picture (no layers over it), so every screen shows the same glitch. Seeded, so it is
+// After the first deploy cut bytes out of the JPEG and Austin liked the wreck. Everything is
+// baked into one picture, so every screen shows the same glitch. Seeded, so it is
 // the same every run:
 //   node scripts/pirate-glitch.cjs <out.jpg> [seed] [tile.jpg]
 // tile.jpg defaults to the scan on Austin's PC (Pictures\\scans\\flag\\flag-tile.jpg).

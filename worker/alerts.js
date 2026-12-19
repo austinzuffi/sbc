@@ -1,12 +1,13 @@
-// Mail to the club's admin: an email when the Worker breaks, and a morning digest.
+// Mail to the club's admin: an email when the Worker breaks, and the Monday email (the week backstage
+// plus the radio's own report from Whatbox).
 //
 // Sent through Cloudflare Email Routing (the ALERT_MAIL send_email binding in wrangler.jsonc).
 // It can only send to a verified destination address in Email Routing; that address is the
 // ALERT_TO secret (npx wrangler secret put ALERT_TO), kept out of this public repo. Without
 // it, or locally, alerts only go to the log.
 //
-// Errors are counted in the failures table ('error:<where>'), which keeps a day of rows: an
-// email goes out at most once an hour for the same error, and the digest counts the rest.
+// Errors are counted in the failures table ('error:<where>'), which keeps 8 days of rows: an
+// email goes out at most once an hour for the same error, and the Monday email counts the rest.
 
 import { EmailMessage } from 'cloudflare:email';
 
@@ -54,7 +55,7 @@ export async function reportError(env, error, request) {
       '',
       String((error && error.stack) || error),
       '',
-      'More of the same in the next hour are counted, not mailed: see the morning digest.',
+      'More of the same in the next hour are counted, not mailed: see the Monday email.',
       'Logs: Cloudflare dashboard > Workers & Pages > softboys-club > Logs.',
     ].join('\n'));
   } catch (e) {
@@ -62,9 +63,11 @@ export async function reportError(env, error, request) {
   }
 }
 
-// The morning digest: what happened backstage in the last 24 hours. Skipped on a quiet day.
-export async function sendDigest(env) {
-  const since = now() - 86400;
+// The Monday email: the week backstage, then the radio's report (collages, listeners), which
+// Whatbox's radio/weekly.js writes at 14:45 UTC and nginx gives only to BACKSTAGE_KEY.
+const WEEK = 7 * 86400;
+export async function sendWeekly(env) {
+  const since = now() - WEEK;
   const [joined, totals, logins, errors, codes] = await Promise.all([
     env.DB.prepare(
       `SELECT username, phone IS NOT NULL AS phone, sms_consent_at IS NOT NULL AS texts
@@ -88,10 +91,10 @@ export async function sendDigest(env) {
   const newMembers = joined.results;
   const badLogins = logins.results.reduce((sum, r) => sum + r.n, 0);
   const errorCount = errors.results.reduce((sum, r) => sum + r.n, 0);
-  console.log(`digest: ${newMembers.length} new, ${badLogins} wrong passwords, ${errorCount} errors`);
-  if (!newMembers.length && badLogins < 5 && !errorCount) return;   // quiet day
+  console.log(`weekly: ${newMembers.length} new, ${badLogins} wrong passwords, ${errorCount} errors`);
+  const radio = await radioReport(env);
 
-  const lines = [];
+  const lines = ['== Backstage (last 7 days) =='];
   lines.push(newMembers.length
     ? `New members (${newMembers.length}):\n` + newMembers.map((u) =>
       `  ${u.username}${u.phone ? ', gave a number' : ''}${u.texts ? ', wants texts' : ''}`).join('\n')
@@ -105,7 +108,25 @@ export async function sendDigest(env) {
     lines.push(`Errors: ${errorCount}\n` + errors.results.map((r) => `  ${r.n} × ${r.what}`).join('\n'));
   }
   lines.push('Logs: Cloudflare dashboard > Workers & Pages > softboys-club > Logs.');
+  lines.push(radio.text);
 
-  const subject = `Backstage: ${newMembers.length} new, ${errorCount} error${errorCount === 1 ? '' : 's'}`;
+  const subject = `SBC weekly: ${newMembers.length} new member${newMembers.length === 1 ? '' : 's'}, ${errorCount} error${errorCount === 1 ? '' : 's'}${radio.ok ? '' : ', no radio report'}`;
   await sendAlert(env, subject, lines.join('\n\n'));
+}
+
+// Whatbox's half of the Monday email. Never throws: a missing report is said in the email.
+async function radioReport(env) {
+  const origin = env.GRAB_ORIGIN || 'https://nginx.softboys.club';
+  if (!env.BACKSTAGE_KEY) return { ok: false, text: '(No radio report: BACKSTAGE_KEY is not set.)' };
+  try {
+    const res = await fetch(`${origin}/stats/weekly.txt`, { headers: { 'x-backstage-key': env.BACKSTAGE_KEY }, cache: 'no-store' });
+    if (!res.ok) return { ok: false, text: `(No radio report: nginx answered ${res.status}. On Whatbox: node ~/softboys/radio/weekly.js --print)` };
+    const text = (await res.text()).trim();
+    // weekly.js runs at 14:45 UTC; a report older than a day means it didn't run this week
+    const age = (Date.now() - Date.parse(res.headers.get('last-modified') || 0)) / 3600e3;
+    const stale = age > 24 ? `(This radio report is ${Math.round(age / 24)} days old: weekly.js didn't run this week.)\n\n` : '';
+    return { ok: !stale, text: stale + text };
+  } catch (e) {
+    return { ok: false, text: `(No radio report: ${String(e && e.message || e).slice(0, 200)})` };
+  }
 }

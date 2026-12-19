@@ -18,11 +18,11 @@
 //   BACKSTAGE_KEY (the header Whatbox's nginx lets through without its password box)
 
 import { pioneer } from './pioneer.js';
-import { reportError, sendDigest } from './alerts.js';
+import { reportError, sendWeekly } from './alerts.js';
 import { watchStations } from './watch.js';
 import { queueGrab, recentGrabs } from './grab.js';
 
-const DIGEST_CRON = '0 15 * * *';   // must match wrangler.jsonc
+const WEEKLY_CRON = '0 15 * * 1';   // Mondays 15:00 UTC; must match wrangler.jsonc
 import { hashPassword, checkPassword, DUMMY_HASH, sha256, newToken, newCode, hashCode, same, makePass } from './crypto.js';
 
 const SESSION_DAYS = 90;
@@ -71,9 +71,9 @@ export default {
     }
   },
 
-  // Crons in wrangler.jsonc: the morning digest, and the station watch every 5 minutes.
+  // Crons in wrangler.jsonc: the Monday email, and the station watch every 5 minutes.
   async scheduled(event, env, ctx) {
-    const job = event.cron === DIGEST_CRON ? sendDigest(env) : watchStations(env);
+    const job = event.cron === WEEKLY_CRON ? sendWeekly(env) : watchStations(env);
     ctx.waitUntil(job.catch((e) => reportError(env, e, null)));
   },
 };
@@ -814,6 +814,6 @@ async function noteFailure(env, request, key) {
   const t = now();
   await env.DB.batch([
     env.DB.prepare('INSERT INTO failures (key, at) VALUES (?, ?), (?, ?)').bind(key, t, ip, t),
-    env.DB.prepare('DELETE FROM failures WHERE at < ?').bind(t - 86400),
+    env.DB.prepare('DELETE FROM failures WHERE at < ?').bind(t - 8 * 86400),   // the Monday email counts a week
   ]);
 }

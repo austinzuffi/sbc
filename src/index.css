@@ -231,6 +231,19 @@
   --power-on: #E5482F;
 }
 
+/* pirate: Austin's own red skull-and-crossbones flag, scanned: dusty fabric red #b46f68 and
+   the cream print #f0e4d8. The page is the flag itself, tiled and darkened; the tapes, TV and
+   radio keep the classic colors. The flag pictures (page, banner, the TV's flag) are in
+   themes/pirate.css. */
+:root[data-theme="pirate"] {
+  --page: #3a2421;
+  --footer-bg: rgb(20 12 11 / .85);
+  --footer-fg: #d9c6b8;
+  --footer-hover: #f0e4d8;
+  --banner: #b46f68;
+  --banner-ink: #f0e4d8;
+}
+
 /* ansi: the backstage pages' BBS screen (public/door.css). Near-black, with dark plum
    panels in a dithered sunset frame (butter #ffd36e, pink #ff8fc8, neon #ff3fa4, lilac
    #b9a8ff, ice #8fe0ff), phosphor green #9dffb0 on the screens and hard pixel shadows.

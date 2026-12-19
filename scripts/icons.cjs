@@ -1,72 +1,81 @@
-// The site's icons, all drawn from the block-art mic (scripts/block-art.cjs): the tab
-// icons, the phone home-screen and Windows tile icons, the Cast / lock-screen artwork and
-// the link preview. Writes them into public/:
+// The site's icons, all drawn from the skull and crossbones on Austin's red flag
+// (scripts/flag-art.cjs, traced from a scan of the flag): the tab icons, the phone
+// home-screen and Windows tile icons, the Cast / lock-screen artwork and the link preview.
+// Writes them into public/:
 //   node scripts/icons.cjs
-// Plain Node, no browser: the art is only squares, so each icon pixel is worked out
-// directly (4x4 samples a pixel, so the small sizes stay smooth and the big ones exact).
+// Plain Node, no browser and no packages: the art is a few closed curves, flattened to
+// straight edges and filled even-odd, with 4x4 samples a pixel so the small sizes stay
+// smooth. The pixel mic it replaced is still in scripts/block-art.cjs.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { MIC } = require('./block-art.cjs');
+const { RED, CREAM, FULL, SKULL } = require('./flag-art.cjs');
 
 const OUT = path.join(__dirname, '..', 'public');
-const BG = [0x0b, 0x0b, 0x0b];            // the backstage page color
-const NEON = [0xff, 0x3f, 0xa4];
-const STOPS = [[0, '#ffd36e'], [.3, '#ff8fc8'], [.55, '#ff3fa4'], [.82, '#b9a8ff'], [1, '#8fe0ff']]
-  .map(([o, c]) => [o, [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))]);
-const H = MIC.length;
-const W = MIC[0].length;
-const on = (x, y) => y >= 0 && y < H && x >= 0 && x < W && MIC[y][x] === '#';
 
-// the sunset, top to bottom, at art row y
-function sunset(y) {
-  const t = Math.min(1, Math.max(0, y / H));
-  for (let i = 1; i < STOPS.length; i++) {
-    const [o1, c1] = STOPS[i];
-    const [o0, c0] = STOPS[i - 1];
-    if (t <= o1) {
-      const k = (t - o0) / (o1 - o0);
-      return c0.map((v, j) => v + (c1[j] - v) * k);
+// the art's outline as straight edges [x0, y0, x1, y1], curves cut into 12 pieces each
+function edges(d) {
+  const out = [];
+  const t = d.match(/[MCL]|-?[\d.]+/g);
+  let i = 0, x = 0, y = 0, sx = 0, sy = 0, cmd = '';
+  const num = () => +t[i++];
+  const close = () => { if (x !== sx || y !== sy) out.push([x, y, sx, sy]); };
+  while (i < t.length) {
+    if (/[MCL]/.test(t[i])) cmd = t[i++];
+    if (cmd === 'M') { close(); x = sx = num(); y = sy = num(); cmd = 'L'; }
+    else if (cmd === 'L') { const nx = num(), ny = num(); out.push([x, y, nx, ny]); x = nx; y = ny; }
+    else if (cmd === 'C') {
+      const [x1, y1, x2, y2, x3, y3] = [num(), num(), num(), num(), num(), num()];
+      let px = x, py = y;
+      for (let k = 1; k <= 12; k++) {
+        const s = k / 12, u = 1 - s;
+        const qx = u * u * u * x + 3 * u * u * s * x1 + 3 * u * s * s * x2 + s * s * s * x3;
+        const qy = u * u * u * y + 3 * u * u * s * y1 + 3 * u * s * s * y2 + s * s * s * y3;
+        out.push([px, py, qx, qy]); px = qx; py = qy;
+      }
+      x = x3; y = y3;
     }
   }
-  return STOPS[STOPS.length - 1][1];
+  close();
+  return out;
 }
 
-// the color at art point (x, y): a lit pixel, its dithered shadow half a pixel down-right
-// (a checker of quarter-pixel cells, at half strength), or nothing
-function sample(x, y, shadow) {
-  if (on(Math.floor(x), Math.floor(y))) return [...sunset(y), 1];
-  if (!shadow) return null;
-  const sx = x - .5;
-  const sy = y - .5;
-  if (on(Math.floor(sx), Math.floor(sy)) && (Math.floor(x * 4) + Math.floor(y * 4)) % 2 === 0) return [...NEON, .5];
-  return null;
-}
-
-// size: the icon in pixels; scale: icon pixels per art pixel; bg: a solid background or
-// none; shadow: off where it would be under a pixel and only blur the mic
-function draw(size, scale, bg, shadow = true) {
-  const ox = Math.round((size - (W + .5) * scale) / 2);
-  const oy = Math.round((size - (H + .5) * scale) / 2);
-  const px = Buffer.alloc(size * size * 4);
+// how much of each icon pixel the art covers (0..1). fit: the art's height or width,
+// whichever is longer, as a share of the icon
+function coverage(art, size, fit) {
+  const [l, t, r, b] = art.box;
+  const scale = (size * fit) / Math.max(r - l, b - t);
+  const ox = (size - (r - l) * scale) / 2 - l * scale;
+  const oy = (size - (b - t) * scale) / 2 - t * scale;
+  const es = edges(art.d).map(([x0, y0, x1, y1]) => [x0 * scale + ox, y0 * scale + oy, x1 * scale + ox, y1 * scale + oy]);
   const N = 4;
-  for (let py = 0; py < size; py++) {
-    for (let pxl = 0; pxl < size; pxl++) {
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let j = 0; j < N; j++) {
-        for (let i = 0; i < N; i++) {
-          const c = sample((pxl + (i + .5) / N - ox) / scale, (py + (j + .5) / N - oy) / scale, shadow);
-          if (!c) continue;
-          r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; a += c[3];
-        }
-      }
-      a /= N * N; r /= N * N; g /= N * N; b /= N * N;   // premultiplied
-      let out;
-      if (bg) out = [r + bg[0] * (1 - a), g + bg[1] * (1 - a), b + bg[2] * (1 - a), 1];
-      else out = a ? [r / a, g / a, b / a, a] : [0, 0, 0, 0];
-      const k = (py * size + pxl) * 4;
-      px[k] = Math.round(out[0]); px[k + 1] = Math.round(out[1]); px[k + 2] = Math.round(out[2]); px[k + 3] = Math.round(out[3] * 255);
+  const cov = new Float32Array(size * size);
+  for (let row = 0; row < size * N; row++) {
+    const sy = (row + .5) / N;
+    const xs = [];
+    for (const [x0, y0, x1, y1] of es) {
+      if ((y0 <= sy) === (y1 <= sy)) continue;
+      xs.push(x0 + ((sy - y0) / (y1 - y0)) * (x1 - x0));
     }
+    xs.sort((a, b) => a - b);
+    const py = Math.floor(row / N);
+    for (let k = 0; k + 1 < xs.length; k += 2) {
+      for (let col = Math.max(0, Math.ceil(xs[k] * N - .5)); col < size * N && (col + .5) / N < xs[k + 1]; col++) {
+        cov[py * size + Math.floor(col / N)] += 1 / (N * N);
+      }
+    }
+  }
+  return cov;
+}
+
+// cream art on the fabric's red, filling the square; fit as in coverage()
+function draw(size, art, fit) {
+  const cov = coverage(art, size, fit);
+  const px = Buffer.alloc(size * size * 4);
+  for (let p = 0; p < size * size; p++) {
+    const a = Math.min(1, cov[p]);
+    for (let c = 0; c < 3; c++) px[p * 4 + c] = Math.round(CREAM[c] * a + RED[c] * (1 - a));
+    px[p * 4 + 3] = 255;
   }
   return png(size, px);
 }
@@ -115,25 +124,25 @@ function ico(pngs) {
   return Buffer.concat([head, ...dir, ...pngs.map(([, d]) => d)]);
 }
 
-// Safari's pinned tab: one color, the lit pixels only
+// Safari's pinned tab: one color, the whole skull and crossbones
 function maskSvg() {
-  let d = '';
-  MIC.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') d += `M${x} ${y}h1v1h-1z`; }));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 0 15 15"><path d="${d}"/></svg>\n`;
+  const [l, t, r, b] = FULL.box;
+  const s = Math.max(r - l, b - t);
+  const vb = [(l + r - s) / 2, (t + b - s) / 2, s, s].map((v) => Math.round(v)).join(' ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"><path fill-rule="evenodd" d="${FULL.d}"/></svg>\n`;
 }
 
 const write = (name, data) => { fs.writeFileSync(path.join(OUT, name), data); console.log('wrote public/' + name); };
 
-// tab icons: the mic fills the square at a whole number of pixels per art pixel (so it
-// stays sharp), see-through around it
-const tab = (size) => { const k = Math.max(1, Math.floor(size / 16)); return draw(size, k, null, k >= 2); };
+// tab icons: below 32 px the crossbones run together, so the smallest are the skull alone
+const tab = (size) => (size < 32 ? draw(size, SKULL, .86) : draw(size, FULL, .88));
 write('favicon-16x16.png', tab(16));
 write('favicon-32x32.png', tab(32));
 write('favicon.ico', ico([16, 24, 32, 48, 64].map((s) => [s, tab(s)])));
-// home screens, the Windows tile, the Cast and lock-screen artwork, link previews: the mic
-// on the dark page, with room around it (phones round or cut the corners)
-write('apple-touch-icon.png', draw(180, 7, BG));
-write('android-chrome-192x192.png', draw(192, 8, BG));
-write('android-chrome-256x256.png', draw(256, 10, BG));
-write('mstile-150x150.png', draw(150, 6, BG));
+// home screens, the Windows tile, the Cast and lock-screen artwork, link previews: with
+// room around the art, since phones round or cut the corners
+write('apple-touch-icon.png', draw(180, FULL, .74));
+write('android-chrome-192x192.png', draw(192, FULL, .74));
+write('android-chrome-256x256.png', draw(256, FULL, .74));
+write('mstile-150x150.png', draw(150, FULL, .74));
 write('safari-pinned-tab.svg', maskSvg());

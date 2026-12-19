@@ -474,7 +474,7 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
       title: notice || nowPlaying,
       artist: station,
       album: 'Soft Boys Club Radio',
-      artwork: [{ src: '/android-chrome-256x256.png', sizes: '256x256', type: 'image/png' }]
+      artwork: [{ src: '/android-chrome-256x256.png?v=4', sizes: '256x256', type: 'image/png' }]
     }) : null;
     navigator.mediaSession.playbackState = !activeTrack ? 'none' : on ? 'playing' : 'paused';
   }, [activeTrack === null, nowPlaying, notice, station, on]);

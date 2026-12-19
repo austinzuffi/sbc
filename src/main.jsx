@@ -6,5 +6,6 @@ import './themes/walnut.css';
 import './themes/shore.css';
 import './themes/jelly.css';
 import './themes/ansi.css';
+import './themes/pirate.css';
 
 createRoot(document.getElementById('root')).render(<App />);

@@ -1,6 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { dimWithPage } from '../dimWithPage';
+import skull from '../Images/pirate/skull.svg';
 
 // One crayon per color theme, under the RADIO badge. Clicking one colors the page with it.
 // Only on desktop; phones get the theme button in the footer. They fade with the page while
@@ -11,7 +12,9 @@ const CRAYONS = {
   shore: { color: '#647D7D', tilt: 9 },
   jelly: { color: '#D3DBDF', tilt: -4 },
   // the backstage sunset, top to bottom
-  ansi: { color: 'linear-gradient(#ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff)', tilt: 6 }
+  ansi: { color: 'linear-gradient(#ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff)', tilt: 6 },
+  // the flag's red, with one of its skulls on the wrapper
+  pirate: { color: '#B46F68', tilt: -3, mark: skull }
 };
 
 const Crayons = ({ themes, theme, setTheme }) => (
@@ -29,7 +32,9 @@ const Crayons = ({ themes, theme, setTheme }) => (
         onClick={() => setTheme(name)}
       >
         <Tip $color={CRAYONS[name].color} />
-        <Stick $color={CRAYONS[name].color} />
+        <Stick $color={CRAYONS[name].color}>
+          {CRAYONS[name].mark && <Mark src={CRAYONS[name].mark} alt="" />}
+        </Stick>
       </Crayon>
     ))}
   </Box>
@@ -78,6 +83,8 @@ const Tip = styled.div`
 // a paper wrapper with a dark band at each end
 const Stick = styled.div`
   flex: 1;
+  display: grid;
+  place-items: center;
   width: 100%;
   border-radius: .15rem;
   outline: .05rem solid rgb(0, 0, 0, .35);
@@ -90,6 +97,11 @@ const Stick = styled.div`
       transparent 90%
     ),
     ${(props) => props.$color};
+`;
+
+// a picture printed on the wrapper
+const Mark = styled.img`
+  width: 70%;
 `;
 
 export default Crayons;

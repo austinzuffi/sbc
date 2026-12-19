@@ -17,7 +17,7 @@ import { version } from '../package.json';
 
 // Themes. The colors are in index.css. A theme that changes more than colors also has a
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
-const THEMES = ['classic', 'walnut', 'shore', 'jelly', 'ansi'];
+const THEMES = ['classic', 'walnut', 'shore', 'jelly', 'ansi', 'pirate'];
 
 // The theme is shared with the rest of the club through the sbc_theme cookie on the whole
 // softboys.club domain: pioneer opens in the same theme (classic is its green), and backstage

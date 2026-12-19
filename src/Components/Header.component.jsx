@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { MdMoreHoriz } from 'react-icons/md'
 import { BlockLetter } from '../blockArt';
 import { dimWithPage } from '../dimWithPage';
+import skull from '../Images/pirate/skull.svg';
 
 // pictures of the top of the archive (pioneer.softboys.club), one for each of its themes:
 // 760x215 screenshots at 2x
@@ -21,12 +22,16 @@ const COUNT = WORDS.join('').length;
 const Header = ({ theme }) => {
   // the ANSI theme draws the letters in pixel blocks, like backstage
   const ansi = theme === 'ansi';
+  // the pirate theme puts one of the flag's skulls between the words
+  const pirate = theme === 'pirate';
   let n = 0;
   return (
     <Banner className="sbc-banner">
       {WORDS.map((word, w) => (
         <React.Fragment key={word}>
-          {w > 0 && <MdMoreHoriz className="sbc-banner-dots" color="white" size=".2em" />}
+          {w > 0 && (pirate
+            ? <img className="sbc-banner-skull" src={skull} alt="" />
+            : <MdMoreHoriz className="sbc-banner-dots" color="white" size=".2em" />)}
           {[...word].map((c) => {
             const i = n++;
             return (

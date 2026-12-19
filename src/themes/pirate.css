@@ -1,0 +1,46 @@
+/* pirate: Austin's red flag with the smiling skull and crossbones (the colors are in
+   index.css). Everything here is the real flag: a scan, straightened onto its grid. */
+
+/* the page: the flag tiled, at about a third of its brightness so the tapes stand out.
+   One repeat of the print is 110 px, so the 3 x 3 tile is 330 px */
+:root[data-theme="pirate"] .sbc-app {
+  background-image: url('../Images/pirate/page.jpg');
+  background-size: 330px auto;
+}
+
+/* the banner: plain fabric, from between two rows of skulls */
+:root[data-theme="pirate"] .sbc-banner {
+  background: url('../Images/pirate/banner.jpg') center / cover;
+}
+
+.sbc-banner-skull {
+  height: 1.2rem;
+}
+
+/* a little flag tied to the tip of the TV's right antenna, waving */
+:root[data-theme="pirate"] .sbc-tv-antenna + .sbc-tv-antenna::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: .15rem;
+  width: 3.4rem;
+  aspect-ratio: 3 / 2;
+  background: url('../Images/pirate/flag.jpg') center / cover;
+  border-radius: .1rem;
+  box-shadow: 0 .15rem .3rem rgb(0 0 0 / .45);
+  transform-origin: left top;
+  /* the antenna leans 24deg, the flag hangs level */
+  transform: rotate(-24deg);
+  animation: pirate-flag 2.4s ease-in-out infinite;
+}
+
+@keyframes pirate-flag {
+  0%, 100% { transform: rotate(-24deg) skewY(-5deg); }
+  50% { transform: rotate(-24deg) skewY(4deg) scaleX(.93); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="pirate"] .sbc-tv-antenna + .sbc-tv-antenna::after {
+    animation: none;
+  }
+}

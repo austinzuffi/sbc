@@ -17,30 +17,11 @@
   height: 1.2rem;
 }
 
-/* a little flag tied to the tip of the TV's right antenna, waving */
-:root[data-theme="pirate"] .sbc-tv-antenna + .sbc-tv-antenna::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: .15rem;
-  width: 3.4rem;
-  aspect-ratio: 3 / 2;
-  background: url('../Images/pirate/flag.jpg') center / cover;
-  border-radius: .1rem;
-  box-shadow: 0 .15rem .3rem rgb(0 0 0 / .45);
-  transform-origin: left top;
-  /* the antenna leans 24deg, the flag hangs level */
-  transform: rotate(-24deg);
-  animation: pirate-flag 2.4s ease-in-out infinite;
+/* the TV between programs: the flag in block characters (TapeFlag) instead of the sunset */
+:root[data-theme="pirate"] .sbc-tv-glass .sbc-sunset {
+  display: none;
 }
 
-@keyframes pirate-flag {
-  0%, 100% { transform: rotate(-24deg) skewY(-5deg); }
-  50% { transform: rotate(-24deg) skewY(4deg) scaleX(.93); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="pirate"] .sbc-tv-antenna + .sbc-tv-antenna::after {
-    animation: none;
-  }
+:root[data-theme="pirate"] .sbc-tv-flag {
+  display: block;
 }

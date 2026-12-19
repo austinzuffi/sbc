@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import TapeSunset from '../TapeSunset.component';
+import TapeFlag from '../TapeFlag.component';
 
 // only downloaded when the visualizer channel first comes on
 const Visualizer = lazy(() => import('./Visualizer.component'));
@@ -117,7 +118,8 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             title={visualizer && radioOn ? 'Click for the next picture, double-click for full screen'
               : picture ? 'Double-click for full screen' : undefined}
           >
-            {power && !showing && <TapeSunset fill />}
+            {/* between programs: the sunset, or in the pirate theme the flag (pirate.css picks) */}
+            {power && !showing && <><TapeSunset fill /><TapeFlag /></>}
             <Picture ref={videoRef} muted={!sound} playsInline $show={picture && !visualizer} />
             {visualizer && radioOn && (
               <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>

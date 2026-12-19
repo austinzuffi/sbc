@@ -6,6 +6,18 @@ import TapeFlag from '../TapeFlag.component';
 // only downloaded when the visualizer channel first comes on
 const Visualizer = lazy(() => import('./Visualizer.component'));
 
+// The VCR's tape keys (classic and pirate) are a remote for the radio: they send sbc:remote,
+// which Radio.component acts on. Stop and record are only for show.
+const TRANSPORT = [
+  ['◀◀', 'Rewind: find this song on Spotify (admins: grab its album onto pioneer)', 'rewind'],
+  ['▶', 'Play the radio', 'play'],
+  ['▶▶', 'Next song, for everyone listening', 'next'],
+  ['■'],
+  ['❚❚', 'Pause the radio', 'pause'],
+  ['●'],
+];
+const remote = (action) => window.dispatchEvent(new CustomEvent('sbc:remote', { detail: action }));
+
 // the last channel is always the visualizer, drawn from the radio
 const VISUALIZER = { id: 'visualizer', kind: 'visualizer', station: 'VISUALIZER' };
 
@@ -144,7 +156,11 @@ const TV = ({ channels: videoChannels, radioOn }) => {
           <Grille className="sbc-tv-grille" />
           <Power className="sbc-tv-power" type="button" aria-label={power ? 'Turn the TV off' : 'Turn the TV on'} aria-pressed={power} $on={power} onClick={() => setPower(!power)} />
           <Label className="sbc-tv-label">POWER</Label>
-          <div className="sbc-tv-transport" aria-hidden>{['◀◀', '▶', '▶▶', '■', '❚❚', '●'].map((b) => <span key={b}>{b}</span>)}</div>
+          <div className="sbc-tv-transport">
+            {TRANSPORT.map(([key, label, action]) => (action
+              ? <button key={key} type="button" aria-label={label} title={label} onClick={() => remote(action)}>{key}</button>
+              : <span key={key} aria-hidden>{key}</span>))}
+          </div>
         </Panel>
       </Cabinet>
       <Feet className="sbc-tv-feet"><Foot className="sbc-tv-foot" /><Foot className="sbc-tv-foot" /></Feet>

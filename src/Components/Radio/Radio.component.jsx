@@ -486,6 +486,26 @@ const Radio = ({tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPla
   const airplayable = !castable && (airplay.available || airplay.on);
   // the song on air, when the station says what it is
   const likeUrl = activeTrack ? spotifySearch(activeTrack.title) : null;
+
+  // The TV/VCR's tape keys (TV.component) are a remote: ▶ play, ❚❚ pause, ▶▶ next, and ◀◀
+  // rewind. Live radio can't rewind, so ◀◀ keeps the song instead: admins grab its album onto
+  // pioneer (like the lock screen's ⏮), everyone else finds it on Spotify (like the + on the screen).
+  const remoteRef = useRef(null);
+  remoteRef.current = {
+    play, pause, next,
+    rewind: () => {
+      if (grabber.grabbable) return grabber.grab();
+      if (!likeUrl) { say(activeTrack ? 'No song title to look up yet.' : 'Load a tape first!', 3000); return; }
+      dlog('like', { song: activeTrack.title, url: likeUrl, from: 'tv' });
+      if (IOS) window.open(likeUrl, '_blank', 'noopener');
+      else openSpotify({ preventDefault: () => {} }, activeTrack.title, likeUrl);
+    },
+  };
+  useEffect(() => {
+    const onRemote = (e) => remoteRef.current[e.detail]?.();
+    window.addEventListener('sbc:remote', onRemote);
+    return () => window.removeEventListener('sbc:remote', onRemote);
+  }, []);
   const screen = notice || (!activeTrack
     ? (nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')
     : {

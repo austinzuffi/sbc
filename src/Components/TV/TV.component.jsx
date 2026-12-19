@@ -129,6 +129,11 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             <Glare />
           </Glass>
         </Tube>
+        {/* the VCR under the screen: only the classic and pirate TV show it (themes/vcr.css) */}
+        <div className="sbc-tv-deck" aria-hidden>
+          <div className="sbc-tv-slot"><div className="sbc-tv-flap" /></div>
+          <div className="sbc-tv-led" data-blink={power ? undefined : ''}>{power ? `CH ${String(number).padStart(2, '0')}` : '12:00'}</div>
+        </div>
         <Panel className="sbc-tv-panel">
           <Knob className="sbc-tv-knob" type="button" aria-label="Next channel" title="Next channel" onClick={nextChannel} $turn={clicks * 40}>
             <KnobMark className="sbc-tv-knob-mark" />
@@ -139,6 +144,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
           <Grille className="sbc-tv-grille" />
           <Power className="sbc-tv-power" type="button" aria-label={power ? 'Turn the TV off' : 'Turn the TV on'} aria-pressed={power} $on={power} onClick={() => setPower(!power)} />
           <Label className="sbc-tv-label">POWER</Label>
+          <div className="sbc-tv-transport" aria-hidden>{['◀◀', '▶', '▶▶', '■', '❚❚', '●'].map((b) => <span key={b}>{b}</span>)}</div>
         </Panel>
       </Cabinet>
       <Feet className="sbc-tv-feet"><Foot className="sbc-tv-foot" /><Foot className="sbc-tv-foot" /></Feet>

@@ -1,0 +1,211 @@
+/* The classic (and pirate) TV: an 80s TV/VCR combo, like the 13-inch sets with a tape slot
+   under the screen. Charcoal plastic, the tube deep in a bevelled bezel, then the deck: the
+   cassette flap, a red LED (the channel, or 12:00 blinking while the TV is off) and a strip of
+   buttons. The other themes keep their own TVs; the deck and transport are hidden there. */
+
+.sbc-tv-deck,
+.sbc-tv-transport {
+  display: none;
+}
+
+:root:is([data-theme="classic"], [data-theme="pirate"]) {
+  --vcr-body: linear-gradient(#5a5a57, #444442 60%, #3b3b39);
+  --vcr-bezel-top: #2f2f2d;
+  --vcr-bezel-side: #282826;
+  --vcr-bezel-bottom: #3a3a37;
+  --vcr-deck: #2a2a28;
+  --vcr-btn: #1d1d1c;
+  --vcr-ink: #c9c9c4;
+  --vcr-led: #ff3b2b;
+
+  /* ---------- the box ---------- */
+  .sbc-tv-cabinet {
+    position: relative;
+    flex-direction: column;
+    width: 17.5rem;
+    padding: .8rem .8rem .55rem;
+    background: var(--vcr-body);
+    border: 0;
+    border-radius: 1.1rem 1.1rem .45rem .45rem;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / .22),
+      inset 0 -.2rem 0 rgb(0 0 0 / .35),
+      0 .6rem 1.3rem rgb(0 0 0 / .6);
+  }
+
+  /* the tube, sunk in a bezel that narrows toward the glass */
+  .sbc-tv-tube {
+    flex: none;
+    padding: 0;
+    background: #0c0c0c;
+    border-style: solid;
+    border-width: .8rem 1rem 1rem;
+    border-color: var(--vcr-bezel-top) var(--vcr-bezel-side) var(--vcr-bezel-bottom);
+    border-radius: .9rem;
+    box-shadow: 0 0 0 .12rem rgb(0 0 0 / .35), inset 0 0 0 .12rem #000;
+  }
+  .sbc-tv-glass {
+    border-radius: 9% / 11%;
+  }
+
+  /* ---------- the deck ---------- */
+  .sbc-tv-deck {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-top: .6rem;
+    padding: .35rem .5rem;
+    background: var(--vcr-deck);
+    border-radius: .25rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), inset 0 -1px 0 rgb(0 0 0 / .5);
+  }
+  .sbc-tv-slot {
+    flex: 1;
+    height: 1.1rem;
+    padding: .2rem .3rem;
+    background: #0d0d0d;
+    border-radius: .15rem;
+  }
+  .sbc-tv-flap {
+    height: 100%;
+    background: linear-gradient(#3d3d3b, #262625);
+    border-radius: .1rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
+  }
+  .sbc-tv-led {
+    min-width: 4.4rem;
+    padding: .25rem .4rem;
+    background: #160707;
+    border-radius: .15rem;
+    font: .5rem/1 'Press Start 2P', monospace;
+    text-align: right;
+    color: var(--vcr-led);
+    text-shadow: 0 0 .3rem rgb(255 50 30 / .85);
+  }
+  .sbc-tv-led[data-blink] {
+    animation: vcr-blink 1s steps(1) infinite;
+  }
+
+  /* ---------- the buttons: POWER, the tape keys, SOUND, CH ---------- */
+  .sbc-tv-panel {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: .45rem;
+    width: auto;
+    margin: .3rem 0 0;
+    padding: 0 .1rem;
+  }
+  .sbc-tv-label {
+    margin: 0 0 .15rem;
+    font-size: .28rem;
+    color: var(--vcr-ink);
+    text-align: center;
+    grid-row: 1;
+  }
+  .sbc-tv-label:nth-child(2) { grid-column: 4; }
+  .sbc-tv-label:nth-child(4) { grid-column: 3; }
+  .sbc-tv-label:nth-child(7) { grid-column: 1; }
+  .sbc-tv-grille { display: none; }
+
+  .sbc-tv-power,
+  .sbc-tv-switch,
+  .sbc-tv-knob {
+    grid-row: 2;
+    width: 2rem;
+    height: .8rem;
+    border: 0;
+    border-radius: .12rem;
+    background: var(--vcr-btn);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 .1rem .15rem rgb(0 0 0 / .5);
+  }
+  .sbc-tv-power { grid-column: 1; }
+  .sbc-tv-switch { grid-column: 3; }
+  .sbc-tv-knob {
+    grid-column: 4;
+    align-items: center;
+    transform: none;
+  }
+  /* a red stripe on POWER, a green light for SOUND, an up arrow on CH */
+  .sbc-tv-power { background: linear-gradient(#d23a2a, #d23a2a) 50% 55% / 1.1rem .2rem no-repeat, var(--vcr-btn); }
+  .sbc-tv-power[aria-pressed="true"] { box-shadow: inset 0 1px 0 rgb(255 255 255 / .15), 0 0 .35rem rgb(255 60 40 / .55); }
+  .sbc-tv-switch[aria-pressed="true"] { background: radial-gradient(circle, #36e46a 0 .12rem, transparent .15rem), var(--vcr-btn); }
+  .sbc-tv-knob-mark {
+    width: 0;
+    height: 0;
+    background: none;
+    border-radius: 0;
+    border: .2rem solid transparent;
+    border-bottom: .25rem solid var(--vcr-ink);
+    border-top: 0;
+  }
+
+  .sbc-tv-transport {
+    grid-row: 2;
+    grid-column: 2;
+    display: flex;
+    justify-content: center;
+    gap: .2rem;
+  }
+  .sbc-tv-transport span {
+    width: 1.25rem;
+    height: .8rem;
+    display: grid;
+    place-items: center;
+    background: var(--vcr-btn);
+    border-radius: .12rem;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 .1rem .15rem rgb(0 0 0 / .5);
+    font: .34rem/1 system-ui, sans-serif;
+    color: var(--vcr-ink);
+  }
+  .sbc-tv-transport span:nth-child(2) { color: #3fd46b; }
+  .sbc-tv-transport span:nth-child(4) { color: #4f8dff; }
+  .sbc-tv-transport span:nth-child(6) { color: #ff4a3a; }
+
+  /* ---------- the rabbit ears and the feet ---------- */
+  .sbc-tv-antenna {
+    width: .16rem;
+    background: linear-gradient(90deg, #7d7d7d, #f4f4f4, #8a8a8a);
+  }
+  .sbc-tv-antenna::after {
+    content: '';
+    position: absolute;
+    top: -.2rem;
+    left: 50%;
+    width: .45rem;
+    height: .45rem;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 35% 35%, #fff, #999);
+  }
+  /* the antennas stand in a little base on the top */
+  .sbc-tv::after {
+    content: '';
+    position: absolute;
+    top: 3.5rem;
+    left: 50%;
+    width: 2.6rem;
+    height: .55rem;
+    transform: translateX(-50%);
+    border-radius: .3rem .3rem 0 0;
+    background: #2e2e2c;
+  }
+  .sbc-tv-feet {
+    width: 15rem;
+  }
+  .sbc-tv-foot {
+    width: 2rem;
+    height: .3rem;
+    border-radius: 0 0 .2rem .2rem;
+    background: #151515;
+  }
+}
+
+@keyframes vcr-blink {
+  50% { opacity: .12; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sbc-tv-led[data-blink] { animation: none !important; }
+}

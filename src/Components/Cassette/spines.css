@@ -166,6 +166,12 @@
 .s-b5 .in { padding-inline: 13cqw; }
 .s-b5 .nm { font: 700 6.25cqw/1 'Cabin Sketch', 'Permanent Marker', cursive; color: #efe8da; letter-spacing: .01em; position: relative; left: 1.2cqw; top: .9cqw; }
 
+/* contemporary folk: linocut, one green ink on cream. The marks are fixed SVG paths (no filters);
+   the hills sit left and the sun right, so the name is nudged right of centre. */
+.s-fk1 { background: url('./folk-linocut.svg') 0 0 / 100% 100% no-repeat, #f0e8d4; }
+.s-fk1 .in { padding-inline: 24cqw 16cqw; }
+.s-fk1 .nm { font: 400 5.9cqw/1 'IM Fell English SC', Georgia, serif; color: #1f3a2c; letter-spacing: .02em; position: relative; top: 1.3cqw; }
+
 /* any other station */
 .s-fb { background: #111; }
 .s-fb .nm { font: 600 5cqw/1 'Oswald', sans-serif; color: #f3f3f3; letter-spacing: .08em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; display: block; }

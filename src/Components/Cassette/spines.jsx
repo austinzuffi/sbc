@@ -11,6 +11,7 @@ export const PICKS = {
   '/blackberry': 'crayon',
   '/perfectbeat': 'sampler',
   '/lofi': 'sleeve',
+  '/folk': 'linocut',
 };
 
 const Star = () => (
@@ -154,6 +155,13 @@ const DESIGNS = {
       <span className="vtag">NR</span>
     </>) },
   },
+};
+
+DESIGNS['/folk'] = {
+  // linocut: carved hills, sun and birds in folk-linocut.svg (a background, see spines.css)
+  linocut: { cls: 's-fk1', body: () => (<>
+    <div className="grow"><span className="nm">contemporary folk</span></div>
+  </>) },
 };
 
 // the plain spine, with the station's own name

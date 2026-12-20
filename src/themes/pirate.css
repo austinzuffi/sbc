@@ -14,7 +14,10 @@
 }
 
 .sbc-banner-skull {
-  height: 1.2rem;
+  /* as tall as the mockup's: a little over the capitals, so it reads as one more letter */
+  height: 1.6rem;
+  position: relative;
+  top: -.05rem;
 }
 
 /* the TV between programs: the flag in block characters (TapeFlag) instead of the sunset */

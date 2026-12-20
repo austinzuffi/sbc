@@ -7,8 +7,8 @@
 // which the front page (src/App.jsx) and pioneer also read and write (a cookie, not
 // localStorage, because the folio on vip.softboys.club and pioneer are different sites from
 // softboys.club). The ansi theme is the ANSI look; every other theme, and no cookie yet
-// (the front page starts on classic), is the paper receipt. The crayons here change the theme
-// too: ANSI makes it ansi, the receipt makes an ansi theme classic.
+// (the front page starts on pirate), is the paper receipt. The crayons here change the theme
+// too: ANSI makes it ansi, the receipt makes an ansi theme (or none yet) pirate.
 (function () {
   var LOOKS = ['ansi', 'receipt'];
   var NAME = 'sbc_theme';
@@ -23,7 +23,7 @@
   }
 
   function save(look) {
-    var t = look === 'ansi' ? 'ansi' : (theme() === 'ansi' || !theme() ? 'classic' : theme());
+    var t = look === 'ansi' ? 'ansi' : (theme() === 'ansi' || !theme() ? 'pirate' : theme());
     var host = location.hostname;
     var domain = host === 'softboys.club' || /\.softboys\.club$/.test(host) ? '; domain=softboys.club' : '';
     document.cookie = NAME + '=' + t + '; path=/; max-age=31536000; samesite=lax' + domain + (location.protocol === 'https:' ? '; secure' : '');

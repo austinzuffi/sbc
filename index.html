@@ -22,7 +22,7 @@
     <link rel="manifest" href="/manifest.json" />
     <!-- the station list comes from Icecast: start connecting before the script asks -->
     <link rel="preconnect" href="https://icecast.softboys.club" crossorigin>
-    <script>try{var t=localStorage.getItem('sbc.theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+    <script>try{var m=document.cookie.match(/(?:^|;\s*)sbc_theme=([a-z]+)/),t=(m&&m[1])||localStorage.getItem('sbc.theme')||'pirate';document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','pirate')}</script>
     <title>Soft Boys Club</title>
     <link href="https://fonts.googleapis.com/css?family=Arima+Madurai|Raleway:700|Oswald|Dosis:200|Rock+Salt|Press+Start+2P|DM+Serif+Display|Josefin+Sans:300,600|DotGothic16|M+PLUS+Rounded+1c:500,800&display=swap" rel="stylesheet">
     <!-- fonts for the station spines in the tape pile (src/Components/Cassette/spines.css) -->

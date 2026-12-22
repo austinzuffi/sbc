@@ -72,7 +72,7 @@
   </header>
 
   <!-- The door between the front page and backstage (pioneer.softboys.club).
-       Talks to the Worker's /api/* (worker/index.js). While the door is closed
+       Talks to the Worker's /api/* (worker/accounts.js). While the door is closed
        (DOOR_OPEN off) the page stays as below: the form shown, nothing sent. -->
   <h1>Backstage</h1>
   <p class="lead">Backstage is the club's music archive, for members. Joining is free.</p>
@@ -127,7 +127,7 @@
           sold or shared.</span>
       </label>
 
-      <!-- This wording is stored with each opt-in: keep CONSENT_TEXT in worker/index.js the same. -->
+      <!-- This wording is stored with each opt-in: keep CONSENT_TEXT in worker/texts.js the same. -->
       <label class="consent">
         <input type="checkbox" name="sms_consent" value="yes">
         <span>Optional: text me Soft Boys Club news, events and when the radio goes live.
@@ -186,6 +186,7 @@
     <p><a class="go" href="https://pioneer.softboys.club">Skip, go backstage &rarr;</a></p>
   </section>
 </main>
+<script src="/club.js"></script>
 <script src="/join/door.js"></script>
 </body>
 </html>

@@ -1,8 +1,7 @@
-// The door: sign-up, login and texted codes against the Worker's /api/* (worker/index.js).
+// The door: sign-up, login and texted codes against the Worker's /api/* (worker/accounts.js).
 // Closed door (status.open false): the page stays as the HTML has it, nothing is sent.
 (function () {
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const { $, $$, api, error, busy, onSend, live } = window.club;
   const SECTIONS = ['in', 'login', 'join', 'code', 'welcome', 'new-password'];
 
   let status = null;
@@ -16,37 +15,6 @@
 
   function fill(name, value) {
     $$(`[data-${name}]`).forEach((el) => { el.textContent = value; });
-  }
-
-  function error(form, message) {
-    const p = $('.error', form);
-    p.textContent = message || '';
-    p.hidden = !message;
-  }
-
-  async function api(path, body) {
-    const res = await fetch('/api/' + path, body === undefined ? {} : {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const out = await res.json().catch(() => ({ error: 'Something went wrong. Try again in a minute.' }));
-    if (out.devCode) console.log('[local test] code:', out.devCode);
-    if (!res.ok) throw new Error(out.error || 'Something went wrong.');
-    return out;
-  }
-
-  // Busy state on a form's main button while a request is out.
-  async function busy(form, fn) {
-    const button = $('button[type="submit"]', form);
-    const label = button.textContent;
-    button.disabled = true;
-    button.textContent = '…';
-    error(form, '');
-    try { await fn(); } catch (e) { error(form, e.message); } finally {
-      button.disabled = false;
-      button.textContent = label;
-    }
   }
 
   // ---- Turnstile (the bot check) ----
@@ -110,42 +78,34 @@
     joinButton.textContent = 'Join';
     $('.closed', door).hidden = true;
 
-    door.addEventListener('submit', (e) => {
-      e.preventDefault();
-      busy(door, async () => {
-        const f = new FormData(door);
-        const body = {
-          username: f.get('username'),
-          password: f.get('password'),
-          phone: f.get('phone'),
-          smsConsent: f.get('sms_consent') === 'yes',
-        };
-        const phone = String(body.phone || '').trim();
-        if (body.smsConsent && !phone) throw new Error('Add your mobile number for the texts, or untick the box.');
-        if (status.turnstileSiteKey) body.turnstile = token('join-turnstile');
-        const out = await api('join', body);
-        if (out.joined) {
-          // No code needed: the account is made and logged in.
-          fill('username', out.username);
-          fill('texts', textsLine(body.smsConsent, !!phone, false));
-          show('welcome');
-          return;
-        }
-        pending = { kind: 'join', id: out.id, phone: body.phone, consent: body.smsConsent, username: body.username };
-        codeScreen();
-      });
+    onSend(door, async (f) => {
+      const body = {
+        username: f.get('username'),
+        password: f.get('password'),
+        phone: f.get('phone'),
+        smsConsent: f.get('sms_consent') === 'yes',
+      };
+      const phone = String(body.phone || '').trim();
+      if (body.smsConsent && !phone) throw new Error('Add your mobile number for the texts, or untick the box.');
+      if (status.turnstileSiteKey) body.turnstile = token('join-turnstile');
+      const out = await api('join', body);
+      if (out.joined) {
+        // No code needed: the account is made and logged in.
+        fill('username', out.username);
+        fill('texts', textsLine(body.smsConsent, !!phone, false));
+        show('welcome');
+        return;
+      }
+      pending = { kind: 'join', id: out.id, phone: body.phone, consent: body.smsConsent, username: body.username };
+      codeScreen();
     });
   }
 
   function wireLogin() {
     const login = $('#login-form');
-    login.addEventListener('submit', (e) => {
-      e.preventDefault();
-      busy(login, async () => {
-        const f = new FormData(login);
-        const out = await api('login', { username: f.get('username'), password: f.get('password') });
-        if (!goNext()) location.href = BACKSTAGE;
-      });
+    onSend(login, async (f) => {
+      await api('login', { username: f.get('username'), password: f.get('password') });
+      goNext();
     });
 
     // Needs the username first (the code goes to that account's phone). First press
@@ -173,22 +133,19 @@
     });
 
     const codeForm = $('#code-form');
-    codeForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      busy(codeForm, async () => {
-        const code = new FormData(codeForm).get('code');
-        const out = await api(pending.kind === 'join' ? 'join/confirm' : 'login/code/confirm', { id: pending.id, code });
-        fill('username', out.username);
-        if (pending.kind === 'join') {
-          fill('texts', textsLine(pending.consent));
-          show('welcome');
-        } else {
-          fill('pw-title', `You're in, ${out.username}`);
-          fill('pw-lead', 'Forgot your password? Set a new one here, or skip it.');
-          show('new-password');
-        }
-        pending = null;
-      });
+    onSend(codeForm, async (f) => {
+      const out = await api(pending.kind === 'join' ? 'join/confirm' : 'login/code/confirm', { id: pending.id, code: f.get('code') });
+      fill('username', out.username);
+      if (pending.kind === 'join') {
+        fill('texts', textsLine(pending.consent));
+        show('welcome');
+      } else {
+        fill('pw-title', `You're in, ${out.username}`);
+        fill('pw-lead', 'Forgot your password? Set a new one here, or skip it.');
+        show('new-password');
+      }
+      pending = null;
+      codeForm.reset();
     });
 
     $('#start-over').addEventListener('click', (e) => {
@@ -210,24 +167,20 @@
 
   // ---- start ----
 
-  // After logging in, back to the pioneer page that sent you here (?next=), if any.
-  const BACKSTAGE = location.hostname.endsWith('softboys.club') ? 'https://pioneer.softboys.club/' : '/vip/';
-
-  function goNext(replace) {
+  // After logging in, back to the page that sent you here (?next=, a song's link say), else the archive.
+  const NEXT = (() => {
     const next = new URLSearchParams(location.search).get('next') || '';
-    const ok = ['https://pioneer.softboys.club/', 'https://vip.softboys.club/'];
-    if (!ok.some((home) => next.startsWith(home))) return false;
-    if (replace) location.replace(next); else location.href = next;
-    return true;
-  }
+    const ours = ['https://pioneer.softboys.club/', 'https://vip.softboys.club/'].some((home) => next.startsWith(home));
+    return ours ? next : live ? 'https://pioneer.softboys.club/' : '/vip/';
+  })();
+  const goNext = () => { location.href = NEXT; };
+  // the ways on from the welcome and the new password go there too
+  $$('a.go').forEach((a) => { a.href = NEXT; });
 
   const pw = $('#password-form');
-  pw.addEventListener('submit', (e) => {
-    e.preventDefault();
-    busy(pw, async () => {
-      await api('password', { password: new FormData(pw).get('password') });
-      if (!goNext()) location.href = 'https://pioneer.softboys.club';
-    });
+  onSend(pw, async (f) => {
+    await api('password', { password: f.get('password') });
+    goNext();
   });
 
   $('#change-password').addEventListener('click', (e) => {
@@ -256,7 +209,7 @@
     status = s;
     if (s.user) {
       // Already a member: no need for the door, straight backstage (or to ?next=).
-      if (!goNext(true)) location.replace(BACKSTAGE);
+      location.replace(NEXT);
       return;
     }
     ready();

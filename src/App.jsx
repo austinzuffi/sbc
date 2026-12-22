@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 // components
 import Player from './Components/Player/Player.component';
@@ -10,8 +10,7 @@ import styled from 'styled-components';
 import { AiFillGithub } from 'react-icons/ai';
 
 // resouces
-import headerImg from './Images/text.png';
-import { fetchStations, defaultTracks } from './stations';
+import { fetchStations, keepSame } from './stations';
 // the version in the footer is package.json's, so it moves with every release
 import { version } from '../package.json';
 
@@ -46,11 +45,6 @@ const savedTheme = () => {
 const App = () => {
   // tracks stays null until icecast answers
   const [tracks, setTracks] = useState(null);
-  const [poster, setPoster] = useState('');
-  const [gif, setGif] = useState('');
-  const [height, setHeight] = useState('100vh');
-  const [dancing, setDancing] = useState(false);
-  const [activeBg, setActiveBg] = useState('');
   const [theme, setTheme] = useState(savedTheme);
 
   useEffect(() => {
@@ -89,11 +83,11 @@ const App = () => {
       clearTimeout(timer);
       try {
         const next = await fetchStations();
-        if (alive) setTracks(next);
+        if (alive) setTracks((prev) => keepSame(prev, next));
       } catch (error) {
-        // icecast is unreachable: keep the tapes we had, or show the default tape if there is one
+        // icecast is unreachable: keep the tapes we had
         console.error(error);
-        if (alive) setTracks((prev) => prev || defaultTracks());
+        if (alive) setTracks((prev) => prev || []);
       }
       busy = false;
       if (alive) timer = setTimeout(load, document.hidden ? 30000 : 10000);
@@ -112,45 +106,14 @@ const App = () => {
     };
   }, []);
 
-  useEffect(() => {
-    // gig posters come from the db, skip when it isn't configured
-    if (!import.meta.env.REACT_APP_DB_LINK) return;
-    fetch(import.meta.env.REACT_APP_DB_LINK)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && data.length > 0) {
-          setPoster(data.data[0].gigPoster);
-          setGif(data.data[1].gigPoster);
-        }
-      })
-      .catch((error) => {
-        console.error(error);
-      });
-  }, []);
-
-  useEffect(() => {
-    const vh = window.innerHeight;
-    setHeight(`${vh}px`);
-  }, []);
-
-  useEffect(() => {
-    // do stuff with the background
-    if (dancing) {
-      setActiveBg(gif);
-    } else {
-      setActiveBg(poster);
-    }
-  }, [dancing, gif, poster]);
+  const tapes = useMemo(() => tracks && tracks.filter((t) => t.kind !== 'video'), [tracks]);
+  const channels = useMemo(() => (tracks || []).filter((t) => t.kind === 'video'), [tracks]);
 
   return (
-    <Body id="main" className="sbc-app" $height={height} $img={activeBg} $header={headerImg}>
+    <Body id="main" className="sbc-app">
       <Header theme={theme} />
       <Crayons themes={THEMES} theme={theme} setTheme={setTheme} />
-      <Player
-        tracks={tracks && tracks.filter((t) => t.kind !== 'video')}
-        channels={tracks ? tracks.filter((t) => t.kind === 'video') : []}
-        setDancing={setDancing}
-      />
+      <Player tracks={tapes} channels={channels} />
       <Footer className="sbc-footer">
         <FooterLink href="https://github.com/austinzuffi/sbc" target="_blank" rel="noopener noreferrer">
           <Wide>Wanna see how it works?</Wide>
@@ -173,7 +136,9 @@ const Body = styled.div`
   top: 0;
   left: 0;
   width: 100vw;
-  height: ${props => props.$height};
+  /* the part of the screen the phone's own bars leave, whichever way it's turned */
+  height: 100vh;
+  height: 100dvh;
   background-color: var(--page);
   background-image: var(--page-image);
   overflow: hidden;
@@ -181,24 +146,6 @@ const Body = styled.div`
   flex-direction: column;
   align-items: center;
 
-  @media only screen and (orientation: portrait) {
-    ${props => props.$img && props.$header &&
-      `background: 
-        url(${props.$img}) var(--page) center no-repeat;
-      `
-    }
-    ${props => props.$img && `background-size: 650px`}
-  }
-
-
-  @media (min-width: 800px) {
-    ${props => props.$img && props.$header &&
-      `background:
-        url(${props.$img}) var(--page) center no-repeat;
-      `
-    }
-    ${props => props.$img && `background-size: 650px`}
-  }
 `;
 
 const Footer = styled.div`

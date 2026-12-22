@@ -1,0 +1,6 @@
+# Built files carry a hash in their name: a browser never needs to ask for the same one twice.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

@@ -9,7 +9,6 @@ import TapeSunset from '../TapeSunset.component';
 
 // libraries
 import styled from 'styled-components';
-import { motion } from "framer-motion"
 import './Player.css';
 
 // the TV only fits beside the radio on a wide, landscape screen
@@ -38,7 +37,7 @@ const lastCount = () => {
   }
 };
 
-const Player = ({ tracks, channels, setDancing }) => {
+const Player = ({ tracks, channels }) => {
   const wideScreen = useMedia(WIDE);
   const phone = useMedia(PHONE);
   const constraintsRef = useRef(null);
@@ -77,11 +76,6 @@ const Player = ({ tracks, channels, setDancing }) => {
     return () => window.removeEventListener('resize', measure);
   }, [phone, isLoaded]);
 
-  // the disco ball and the dancing background follow the music
-  useEffect(() => {
-    setDancing(spinTheBall);
-  }, [spinTheBall, setDancing]);
-
   // the tapes not in the radio, lying in a pile with their spines out
   const pile = (tracks || []).filter((t) => !activeTrack || t.id !== activeTrack.id);
   // until Icecast answers, blank tapes stand in for them
@@ -101,7 +95,7 @@ const Player = ({ tracks, channels, setDancing }) => {
 
   return (
     <Container className="sbc-player">
-      <motion.div className="drag-area" ref={constraintsRef}>
+      <div className="drag-area" ref={constraintsRef}>
         <Bottom className="sbc-machines" $activeTrack={activeTrack}>
           {wideScreen && <TV channels={channels} radioOn={spinTheBall} />}
           <Radio tracks={tracks} activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} />
@@ -116,7 +110,7 @@ const Player = ({ tracks, channels, setDancing }) => {
             ))}
           </div>
         </Top>
-      </motion.div>
+      </div>
       <Background className="sbc-dim" $activeTrack={activeTrack} $spinTheBall={spinTheBall}/>
       {DiscoBall}
     </Container>

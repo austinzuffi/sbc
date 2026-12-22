@@ -29,3 +29,6 @@ yarn-error.log*
 
 # local Worker settings and secrets
 .dev.vars
+
+# copies of the member database (npm run backup): private
+/backups

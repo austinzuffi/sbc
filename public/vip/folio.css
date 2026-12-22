@@ -220,3 +220,9 @@ main { max-width: 34rem; }
 
 /* The folio's display rules (label, dl div) would otherwise beat the hidden attribute. */
 [hidden] { display: none !important; }
+
+/* liked songs: the title on its own line, where it goes and Remove under it */
+.liked { flex-basis: 100%; list-style: none; margin: .4rem 0 0; padding: 0; max-height: 22rem; overflow-y: auto; }
+.items .liked li { margin: 0; display: flex; flex-wrap: wrap; gap: 0 .75rem; padding: .4rem 0; font-size: .85em; }
+.liked a { flex: 1 0 100%; overflow-wrap: anywhere; }
+.liked .from { flex: 1; opacity: .75; }

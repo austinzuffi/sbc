@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, animate, useReducedMotion } from 'framer-motion';
 
 import { CassetteFace } from './Cassette.component';
@@ -125,4 +125,5 @@ export const BlankTape = ({ index }) => (
   </div>
 );
 
-export default PileTape;
+// the station list is checked every 10 seconds: only a tape that changed is drawn again
+export default memo(PileTape);

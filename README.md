@@ -4,12 +4,13 @@ Hi, you are cool and life is pretty tight.
 
 [softboys.club](https://softboys.club) is a small internet radio station run by friends. The page is a radio and a shelf of cassette tapes. Each tape is a station that is on the air right now. Put a tape in the radio, press play, and you're listening live.
 
-It has been on the air since February 2020. It was built by Warlock and Bird, has carried live DJ sets and a fundraiser, and runs on its own stream server rather than someone else's platform. It's a hobby project: no ads, no accounts, nothing to install.
+It has been on the air since February 2020. It was built by Warlock and Bird, has carried live DJ sets and a fundraiser, and runs on its own stream server rather than someone else's platform. It's a hobby project: no ads, nothing to install, and no account needed to listen.
 
 ## Contents
 
 - [The radio](#the-radio)
 - [Pioneer, the archive](#pioneer-the-archive)
+- [Being a member](#being-a-member)
 - [How it works](#how-it-works)
 - [For reference](#for-reference): running, deploying and version history
 
@@ -23,6 +24,12 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **It reconnects by itself.** If the stream drops because the DJ's connection hiccuped, the server restarted or your phone lost signal, the radio keeps retrying until it's back. If a station goes off the air while its tape is loaded, the tape stays in and the radio keeps trying to tune back in.
 
+**Recently played.** The button in the corner of the radio's screen lists what the station played before this song.
+
+**The plus.** `+` finds the song on Spotify. For a member it also keeps the song on their list.
+
+**Casting.** With a Chromecast (or, in Safari, an AirPlay speaker) nearby, a cast button appears on the screen. While casting, it says where the music is and has the button to stop.
+
 **Now playing.** The radio shows the song title the station sends. The title and play/pause also appear on your phone's lock screen and work from headphone buttons.
 
 **Volume.** The wheel on the right side of the radio goes from 0 to 11. Push its edge up or down, scroll over it, or use the arrow keys once it's selected. It's remembered for next time. (iPhones and iPads use their own volume buttons instead.)
@@ -31,7 +38,7 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **The TV.** On wide screens there's a television beside the radio, and stations that send video show up on it as channels. Power turns it on, the CH knob changes channel, and it starts muted so it doesn't talk over the radio. Double-click the picture for full screen.
 
-**Colors.** Four themes: classic, walnut, shore and jelly (clear plastic). On a computer, pick one with the crayons under the badge in the corner. On a phone, tap `theme:` in the footer. Your pick is remembered.
+**Colors.** Six themes: pirate, classic, walnut, shore, jelly (clear plastic) and ansi. On a computer, pick one with the crayons under the badge in the corner. On a phone, tap `theme:` in the footer. Your pick is remembered.
 
 **The portal.** The small tilted window in the top corner is a doorway to Pioneer.
 
@@ -45,7 +52,8 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 - Open an album to see its tracks and click one to play it. An album split into `CD 1`, `CD 2` and so on plays as one album.
 - Music keeps playing while you browse. If you reload or come back later, it picks up at the same track and position.
 - If your connection drops mid-song, the song resumes where it stopped instead of skipping ahead.
-- `[dl]` downloads a song.
+- `[dl]` downloads a song. `[like]` keeps it on your list.
+- Losing the connection never stops what's playing: a folder you've opened shows as it was, and a new one says it couldn't load.
 
 ### What plays next
 
@@ -82,10 +90,22 @@ Three themes (green, walnut and shore), each with a dark version. `[inv]` flips 
 | `t` | next theme |
 | `i` | invert colors |
 | `n` | volume leveling on / off |
+| `l` | like / unlike the song |
+
+## Being a member
+
+Anyone can [join](https://softboys.club/join/) with a username and a password; a mobile number is optional. One login covers everything below.
+
+| Who | Can |
+|---|---|
+| Anyone | listen, skip a song, see what was played, cast, find a song on Spotify, text JOIN to the club number |
+| Members | open pioneer, like songs on the radio and in pioneer, get club texts, and run their account from their folio ([vip.softboys.club](https://vip.softboys.club)): liked songs, number, texts, password, leaving for good |
+| Admins | also grab a radio song's album onto pioneer, delete albums there, and text the club from the dispatch desk |
 
 ## How it works
 
-- **This repo is the front page**: a React app built with Vite and served as static files from Cloudflare Workers. There's no backend of its own.
+- **This repo is the front page**: a React app built with Vite and served as static files from Cloudflare Workers. The Worker in front of it (`worker/`) does the accounts.
+- **The Worker** (`worker/index.js` lists every address it answers) keeps members, liked songs and logins in a D1 database, sends texts through Twilio, lets members into pioneer, checks every 5 minutes that the stations are on, and mails the admin when one isn't. On Mondays it mails a summary of the week.
 - **The stations come from [Icecast](https://icecast.org)**, an open-source stream server the club runs itself. The page asks Icecast which stations are live (`/status-json.xsl`) and makes a tape for each one. Playing a tape points an ordinary `<audio>` element at that station's stream.
 - **Live DJs** connect to Icecast from their own computers with any broadcasting software.
 - **The auto DJ** fills the air between live sets. It's a shell script around `ffmpeg` that shuffles a folder of music into a station around the clock. Songs play back to back with no gap, quiet and loud records are evened out, and each song's title is sent along so the radio can show it.
@@ -101,58 +121,42 @@ with <3 Warlock and Bird
 
 Notes for whoever is working on the site.
 
+### Where things are
+
+| | |
+|---|---|
+| `src/` | the front page. `Components/Radio/`: `useStream.js` plays, reconnects and casts; the other hooks each do one thing (skip, volume, grab...); `parts.js` is how it looks |
+| `src/member.js` | who's logged in, and their liked songs |
+| `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |
+| `public/` | the plain pages (join, folio, dispatch desk, privacy, terms); `club.js` is what they share |
+| `cast/` | the page a Chromecast shows |
+| `migrations/` | the database, step by step |
+| `test/` | the Worker run against an in-memory club: no network, about a second |
+
 ### Scripts
 
-In the project directory, you can run:
-
-#### `npm start`
-
-Runs the app in the development mode.<br />
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.
-
-#### `npm run build`
-
-Builds the app for production to the `dist` folder with Vite.
-
-#### `npm run preview`
-
-Serves the production build locally so you can check it before deploying.
+| | |
+|---|---|
+| `npm start` | the front page while you edit it |
+| `npm test` | the tests (Node 22.15 or newer) |
+| `npm run build` | builds to `dist`; then `npx wrangler dev` runs the whole site, Worker included |
+| `npm run backup` | saves the live database to `backups/` (never committed) |
+| `npm run migrate` | a backup, then any new migrations on the live database |
 
 ### Deploying
 
-The site is hosted on Cloudflare Workers as static assets (see `wrangler.jsonc`). Pushing to `master` deploys it. To deploy by hand, log in once with `npx wrangler login`, then run `npm run deploy` to build and upload `dist`.
+**Whatever lands on `master` is live** on Cloudflare about a minute later. Two ways to get it there:
 
-The station URLs are baked in at build time from the `REACT_APP_*` variables in `.env`.
+**Small change** (wording, colors, one obvious fix): run `npm test`, then push to `master`.
 
-### Themes
+**Big change** (sign-in, the database, the player, casting, anything you'd want to undo in one go): use a pull request. It's a branch with a page on GitHub showing what changed and whether the tests passed. Nothing is live until it's merged, and you can merge your own.
 
-The theme names are in `THEMES` at the top of `src/App.jsx` and the colors are in `src/index.css`. A theme that changes more than colors also has a stylesheet in `src/themes`, which restyles the parts of the page by their `sbc-` class names. Each theme needs a crayon in `src/Components/Crayons.component.jsx`.
+1. `git switch -c my-change`, commit, `git push -u origin my-change`.
+2. Open the link git prints and press **Create pull request**. Check that the base is `austinzuffi/sbc`: this repo is a fork, so GitHub may suggest the original.
+3. Wait for the green check. A red one says what broke; push the fix to the same branch.
+4. A new file in `migrations/`? `npm run migrate` now, **before** merging: the new code needs its tables the moment it's live. (Pushing straight to `master`? Same rule: migrate first.)
+5. Press **Merge pull request**. Then `git switch master && git pull`.
 
-### Goals from 2020
+The tests don't hold back Cloudflare: a push or merge to `master` goes live even when they fail.
 
-- add a server
-- send notifications when an SBC DJ is live-streaming
-- Build a Genre explorer that uses Spotify to tell you what genres of music that you like. (Aaron)
-- Become a mobile app?
-
-### Version history
-
-* v0.0.1 : Icecast Server deployed, hosting a test station.
-* v0.0.2 : Icecast client deployed, hosting test station.
-* v0.0.3 : Station #1 added to server
-* v0.0.4 : Alpha UI deployed to test environment
-* v0.0.5 : Alpha UI renders variable number of stations
-* v0.0.6 : Alpha UI plays, pauses, renders playing animation.
-* v0.0.7 : Deploy Alpha UI on Netlify
-* V0.0.8 : SSL encryption for main server route, change URL endpoint for media data
-* v0.0.9 : Update favicon icons
-* v0.1.0 : Deploy Beta UI, cassettes and radio in test environment
-* v0.1.1 : Mobile and Desktop friendly UI render
-* v0.1.2 : add version number to UI, Deploy Beta UI to Netlify
-* v0.1.3 : Add SSL encryption to all routes, all the way home
-* v0.1.4 : Used the site for a fundraiser!
-* v0.1.5 : Imagine a disco ball...
-* v0.2.0 : Moved from Create React App to Vite, upgraded to React 19
-* v0.2.1 : Stream reconnects by itself, tapes load with a tap, live station list, lock-screen controls, volume
+**Undo:** press **Revert** on the merged pull request and merge the one it makes, or `git revert <commit>` and push. Fastest: the Cloudflare dashboard (Workers, softboys-club, Deployments) goes back to the previous version; revert the code too, or the next push brings it back. A migration isn't undone by any of these.

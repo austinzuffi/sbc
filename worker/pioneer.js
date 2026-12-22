@@ -8,25 +8,27 @@
 // Settings: BACKSTAGE_KEY (secret, also in ~/.config/nginx/backstage-key.conf on Whatbox),
 // PIONEER_ORIGIN (local testing only: where to fetch from instead of pioneer itself).
 
-import { checkPass } from './crypto.js';
+import { checkPass, makePass } from './crypto.js';
+import { doorOpen, isLocal, json, now, Oops, text } from './lib.js';
+import { COOKIE, currentUser, isAdmin, needUser } from './session.js';
+import { KEY_HEADER } from './whatbox.js';
 
-const KEY_HEADER = 'x-backstage-key';
 const PASS_PATH = /^\/c\/([^/]+)(\/.*)$/;
 
-export async function pioneer(request, env, { currentUser, doorOpen, cookieName }) {
+export async function pioneer(request, env) {
   const url = new URL(request.url);
   const pass = PASS_PATH.exec(url.pathname);
-  if (pass) return castPass(request, env, url, pass[1], pass[2], cookieName);
+  if (pass) return viaPass(request, env, url, pass[1], pass[2]);
   const user = await currentUser(request, env);
   const publicPath = url.pathname.startsWith('/s/');   // share-link previews stay public
 
   const headers = new Headers(request.headers);
   headers.delete(KEY_HEADER);                           // never trust one from outside
-  dropCookie(headers, cookieName);                      // the club login stays with the Worker
+  dropCookie(headers);                                  // the club login stays with the Worker
 
   if (user) {
     // [ rm -rf ] deletes whole albums: admins only.
-    if (request.method === 'DELETE' && user.role !== 'admin') {
+    if (request.method === 'DELETE' && !isAdmin(user)) {
       return text(403, "Only the club's admins can delete albums.");
     }
     if (env.BACKSTAGE_KEY) {
@@ -67,19 +69,30 @@ export async function pioneer(request, env, { currentUser, doorOpen, cookieName 
 // The Cast receiver (softboys.club/cast/) on a TV has no login cookie. A member's sender asks
 // /api/cast-pass for a pass and the TV fetches /c/<pass>/<path>: read only (listings, songs,
 // covers, _theme data), open to any origin so the receiver page can read it, until it expires.
+const CAST_PASS_HOURS = 24;   // how long a TV can play pioneer after the member last cast
+
+// GET /api/cast-pass
+export async function castPass({ request, env }) {
+  const user = await needUser(request, env);
+  if (!env.BACKSTAGE_KEY) throw new Oops(503, 'Casting pioneer is not set up here.');
+  const expires = now() + CAST_PASS_HOURS * 3600;
+  const origin = isLocal(env) ? new URL(request.url).origin : 'https://pioneer.softboys.club';
+  return json({ base: `${origin}/c/${await makePass(env.BACKSTAGE_KEY, user.id, expires)}/`, expires });
+}
+
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'range',
   'access-control-expose-headers': 'content-length, content-range, accept-ranges',
 };
 
-async function castPass(request, env, url, pass, path, cookieName) {
+async function viaPass(request, env, url, pass, path) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (!['GET', 'HEAD'].includes(request.method)) return text(405, 'Read only.');
   if (!(await checkPass(env.BACKSTAGE_KEY, pass))) return text(401, 'This cast pass has expired. Cast again from pioneer.');
 
   const headers = new Headers(request.headers);
-  dropCookie(headers, cookieName);
+  dropCookie(headers);
   headers.delete('authorization');
   headers.set(KEY_HEADER, env.BACKSTAGE_KEY);
   const origin = env.PIONEER_ORIGIN || url.origin;
@@ -97,11 +110,8 @@ async function castPass(request, env, url, pass, path, cookieName) {
   return out;
 }
 
-function dropCookie(headers, name) {
-  const kept = (headers.get('cookie') || '').split(/;\s*/).filter((c) => c && !c.startsWith(name + '='));
+function dropCookie(headers) {
+  const kept = (headers.get('cookie') || '').split(/;\s*/).filter((c) => c && !c.startsWith(`${COOKIE}=`));
   if (kept.length) headers.set('cookie', kept.join('; '));
   else headers.delete('cookie');
 }
-
-const text = (status, body) =>
-  new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });

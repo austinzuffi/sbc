@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { dlog } from '../../debugLog';
+import { api, songKey, useMember } from '../../member';
+import { isAutoDj } from './useSkip';
 
 // Grab: an admin hears something on the radio they want to DJ, and its album goes onto
 // pioneer as MP3s (worker/grab.js -> Whatbox radio/grab.sh in softboys-club).
@@ -12,27 +14,18 @@ import { dlog } from '../../debugLog';
 const HOLD_MS = 600;
 const POLL_MS = 8000;
 const POLL_FOR_MS = 12 * 60 * 1000;   // a big album at V0 takes a few minutes
-const MOUNT = /^\/[a-z0-9]{1,24}$/;
-
-const sameSong = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 
 export default function useGrab(track, say) {
-  const [grabber, setGrabber] = useState(false);
+  const { user } = useMember();
   const [busy, setBusy] = useState(false);
   const poll = useRef(null);
   const hold = useRef(null);
 
   useEffect(() => {
-    let alive = true;
-    fetch('/api/status', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s) => { if (alive) setGrabber(!!s?.user?.grabber); })
-      .catch(() => {});
-    return () => { alive = false; clearInterval(poll.current); clearTimeout(hold.current); };
+    return () => { clearInterval(poll.current); clearTimeout(hold.current); };
   }, []);
 
-  const grabbable = grabber && !!track && track.kind !== 'video' && track.id !== '/live'
-    && MOUNT.test(track.id) && !!track.title;
+  const grabbable = !!user?.grabber && isAutoDj(track) && !!track.title;
 
   // what the server said about this song, once it's settled
   const watch = (mount, title) => {
@@ -41,10 +34,8 @@ export default function useGrab(track, say) {
     poll.current = setInterval(async () => {
       if (Date.now() > until) { clearInterval(poll.current); setBusy(false); return; }
       try {
-        const r = await fetch('/api/grab', { credentials: 'same-origin' });
-        if (!r.ok) return;
-        const { grabs } = await r.json();
-        const g = grabs.find((x) => x.mount === mount && sameSong(x.title, title));
+        const { grabs } = await api('grab');
+        const g = grabs.find((x) => x.mount === mount && songKey(x.title) === songKey(title));
         if (!g || g.status === 'converting') return;
         clearInterval(poll.current);
         setBusy(false);
@@ -66,14 +57,7 @@ export default function useGrab(track, say) {
     navigator.vibrate?.(40);
     say('Grabbing the album for pioneer...', 4000);
     try {
-      const r = await fetch('/api/grab', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ mount, title }),
-      });
-      const out = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(out.error || String(r.status));
+      await api('grab', { mount, title });
       dlog('grab queued', { mount, title });
       say('Grabbed. Converting, on pioneer in a few minutes.', 5000);
       watch(mount, title);

@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { MdMoreHoriz } from 'react-icons/md'
 import { BlockLetter } from '../blockArt';
 import { dimWithPage } from '../dimWithPage';
+import { useMember } from '../member';
 import skull from '../Images/pirate/skull.svg';
 
 // pictures of the top of the archive (pioneer.softboys.club), one for each of its themes:
@@ -25,6 +26,8 @@ const Header = ({ theme }) => {
   const ansi = theme === 'ansi';
   // the pirate theme puts one of the flag's skulls between the words
   const pirate = theme === 'pirate';
+  // the way backstage: through the door (/join/, sign up or log in), or straight in for a member
+  const { user } = useMember();
   let n = 0;
   return (
     <Banner className="sbc-banner">
@@ -43,8 +46,7 @@ const Header = ({ theme }) => {
           })}
         </React.Fragment>
       ))}
-      {/* the way backstage goes through the door (/join/): sign up or log in, then pioneer */}
-      <RadioBox className="sbc-badge sbc-portal" href="/join/" aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
+      <RadioBox className="sbc-badge sbc-portal" href={user && location.hostname.endsWith('softboys.club') ? 'https://pioneer.softboys.club/' : '/join/'} aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
         <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
       </RadioBox>
     </Banner>

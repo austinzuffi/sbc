@@ -1,28 +1,15 @@
 // The dispatch desk (vip.softboys.club/dispatch/): write a club text, see exactly what goes
-// out and to how many, press twice to send. Reads and posts /api/dispatch (worker/index.js).
+// out and to how many, press twice to send. Reads and posts /api/dispatch (worker/dispatch.js).
 (function () {
-  const $ = (s) => document.querySelector(s);
-  const set = (name, value) => document.querySelectorAll(`[data-f="${name}"]`).forEach((el) => { el.textContent = value; });
+  const { $, $$, api, error: say, plural } = window.club;
+  const set = (name, value) => $$(`[data-f="${name}"]`).forEach((el) => { el.textContent = value; });
 
   // About what one text segment costs to one phone: Twilio's price plus carrier fees.
   const CENTS_PER_SEGMENT = 1.1;
 
-  async function api(path, body) {
-    const res = await fetch('/api/' + path, body === undefined ? {} : {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
-    });
-    const out = await res.json().catch(() => ({ error: 'Something went wrong. Try again in a minute.' }));
-    if (!res.ok) throw new Error(out.error || 'Something went wrong.');
-    return out;
-  }
+  const error = (msg) => say($('#send-form'), msg);
 
-  function error(msg) {
-    const p = $('#send-form .error');
-    p.textContent = msg || '';
-    p.hidden = !msg;
-  }
-
-  // Same as dispatchText() in the Worker: the club's name first, the way out last.
+  // Same as fullText() in worker/dispatch.js: the club's name first, the way out last.
   function fullText(body) {
     let text = body.trim().replace(/\r\n?/g, '\n');
     if (!/^soft boys club\b/i.test(text)) text = `Soft Boys Club: ${text}`;
@@ -55,19 +42,19 @@
   let desk = null;      // the last GET /api/dispatch
   let armed = false;    // first press arms, second sends
 
-  function people(n) { return `${n} ${n === 1 ? 'person' : 'people'}`; }
+  const people = (n) => plural(n, 'person', 'people');
 
   function render() {
     // Members who opted in, plus people who texted JOIN (no account).
     const members = desk.reach - desk.textOnly;
     set('reach', people(desk.reach));
-    set('reach-split', desk.reach ? `${members} ${members === 1 ? 'member' : 'members'} · ${desk.textOnly} by text` : '');
+    set('reach-split', desk.reach ? `${plural(members, 'member', 'members')} · ${desk.textOnly} by text` : '');
     const body = $('#send-form').body.value;
     const text = fullText(body || '…');
     set('preview', text);
     const seg = segments(text);
     const cents = seg.n * desk.reach * CENTS_PER_SEGMENT;
-    set('count', `${[...text].length} chars · ${seg.n} ${seg.n === 1 ? 'segment' : 'segments'}`
+    set('count', `${[...text].length} chars · ${plural(seg.n, 'segment', 'segments')}`
       + `${seg.plain ? '' : ' (emoji or special characters: 70 per segment)'}`
       + ` · about ${cents < 100 ? `${cents.toFixed(1)}¢` : `$${(cents / 100).toFixed(2)}`}`);
 

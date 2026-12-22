@@ -49,7 +49,6 @@ const LabelArea = styled.div`
   min-height: 0;
 `;
 
-// a thin strip along the bottom of the screen
 // the grey aluminium-powder screen, filling the tape inside its edge
 const ShellScreen = styled.div`
   position: absolute;
@@ -95,12 +94,6 @@ const Title = styled.div`
   background: var(--tape-label);
 `;
 
-// const THEME_TITLE = styled(Title)`
-//   background: #F3F6F9;
-//   border: solid .1rem #F3F6F9;
-//   color: #FFE186;
-// `
-
 const CassetteOpen = styled.div`
   position: relative;
   z-index: 6;
@@ -119,11 +112,6 @@ const CassetteOpen = styled.div`
   overflow: hidden;
   background: var(--tape);
 `;
-
-// const THEME_CASSETTE_OPEN = styled(CassetteOpen)`
-//   background: white;
-//   border: double .3rem #F3F6F9;
-// `
 
 const CassetteClosed = styled.div`
   padding-top: .25rem;
@@ -145,11 +133,6 @@ const CassetteClosed = styled.div`
   background: var(--tape);
 `;
 
-// const THEME_CASSETTE_CLOSED = styled(CassetteClosed)`
-//   background: white;
-//   border: double .3rem #F3F6F9;
-// `
-
 const CassetteBottom = styled.div`
   font-family: 'Rock Salt', cursive;
   font-size: .5rem;
@@ -161,12 +144,6 @@ const CassetteBottom = styled.div`
   height: 1.3rem;
   background: var(--tape-label);
 `;
-
-// const THEME_CASSETTE_BOTTOM = styled(CassetteBottom)`
-//   background: #F3F6F9;
-//   border: solid .1rem #F3F6F9;
-//   color: #FFE186;
-// `
 
 const Holes = styled.div`
   display: flex;
@@ -185,10 +162,6 @@ const Hole = styled.div`
   border-radius: 50%;
   border: dashed .3rem var(--tape-reel);
 `;
-
-// const THEME_HOLE = styled(Hole)`
-//   border: dashed .3rem transparent;
-// `
 
 export default Cassette;
 

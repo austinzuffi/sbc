@@ -1,0 +1,51 @@
+// Shared by the backstage pages (the door, the folio, the dispatch desk): asking the Worker,
+// and forms that say what went wrong. Loaded before each page's own script.
+window.club = (function () {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+  // GET, or POST when there's a body. Throws with the Worker's own words when it says no.
+  async function api(path, body) {
+    let res;
+    try {
+      res = await fetch('/api/' + path, body === undefined ? {} : {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      });
+    } catch {
+      throw new Error("Can't reach the club. Check your connection and try again.");
+    }
+    const out = await res.json().catch(() => ({ error: 'Something went wrong. Try again in a minute.' }));
+    if (out.devCode) console.log('[local test] code:', out.devCode);
+    if (!res.ok) throw new Error(out.error || 'Something went wrong.');
+    return out;
+  }
+
+  // The form's own error line; no message clears it.
+  function error(form, message) {
+    const p = $('.error', form);
+    p.textContent = message || '';
+    p.hidden = !message;
+  }
+
+  // The form's main button waits while a request is out; what goes wrong is said in the form.
+  async function busy(form, fn) {
+    const button = $('button[type="submit"]', form);
+    const label = button.textContent;
+    button.disabled = true;
+    button.textContent = '…';
+    error(form, '');
+    try { await fn(); } catch (e) { error(form, e.message); } finally {
+      button.disabled = false;
+      if (button.textContent === '…') button.textContent = label;
+    }
+  }
+
+  // Runs fn when the form is sent.
+  const onSend = (form, fn) => form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    busy(form, () => fn(new FormData(form)));
+  });
+
+  const live = location.hostname.endsWith('softboys.club');
+  return { $, $$, api, error, busy, onSend, live, plural: (n, one, many) => `${n} ${n === 1 ? one : many}` };
+})();

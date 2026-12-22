@@ -9,7 +9,7 @@ import { startLevels } from '../../radioLevels';
 // ansi had it; the other themes showed the song as plain text.
 //
 //   top row:   the station, then a signal meter and how long you've been tuned in. It sits
-//              between the plus (top left) and the cast button (top right).
+//              between the plus (top left) and the cast button (top right); the bottom line stops short of recently played (bottom right).
 //   middle:    a graph of the sound in columns of dots, the way a watch draws a tide graph.
 //              The lows sit at both edges and the highs meet in the middle, so music makes
 //              two hills. The unlit dots stay faintly visible, like a real screen.
@@ -106,7 +106,7 @@ const Marquee = ({ text, className, role }) => {
 };
 
 // hold: press-and-hold props from useGrab (admins: hold the screen to grab the album)
-const RadioLcd = ({ text, station, trackId, phase, eq, likeable, castable, hold }) => {
+const RadioLcd = ({ text, station, trackId, phase, eq, likeable, castable, listable, hold }) => {
   const lit = useRef(null);
   const tunedIn = useTunedIn(phase, trackId);
 
@@ -128,7 +128,7 @@ const RadioLcd = ({ text, station, trackId, phase, eq, likeable, castable, hold 
   }, [eq]);
 
   return (
-    <Lcd className="sbc-lcd" $likeable={likeable} $castable={castable} {...hold}>
+    <Lcd className="sbc-lcd" $likeable={likeable} $castable={castable} $listable={listable} {...hold}>
       <div className="lcd-top" aria-hidden="true">
         <Marquee className="lcd-station" text={station || (trackId ? 'ON AIR' : 'NO TAPE')} />
         <Signal phase={phase} />
@@ -197,6 +197,7 @@ const Lcd = styled.div`
     white-space: nowrap;
   }
   .lcd-title {
+    margin-right: ${(p) => (p.$listable ? '1.1rem' : '0')};
     font-size: .7rem;
     line-height: 1.2;
   }

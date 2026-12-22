@@ -6,10 +6,10 @@
 // State lives in the watch table (migrations/0003_watch.sql).
 
 import { sendAlert } from './alerts.js';
+import { now } from './lib.js';
 
 const HTTPS = 'https://icecast.softboys.club/status-json.xsl';
 const PLAIN = 'http://icecast.softboys.club:24836/status-json.xsl';
-const now = () => Math.floor(Date.now() / 1000);
 
 async function readStatus(url) {
   try {

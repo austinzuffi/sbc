@@ -10,15 +10,16 @@
 // email goes out at most once an hour for the same error, and the Monday email counts the rest.
 
 import { EmailMessage } from 'cloudflare:email';
+import { countSince, isLocal, note, now } from './lib.js';
+import { whatbox } from './whatbox.js';
 
 const FROM = 'alerts@softboys.club';
-const now = () => Math.floor(Date.now() / 1000);
 
 // Subject lines: plain ASCII as is, anything else MIME-encoded.
 const header = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?utf-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(s)))}?=`);
 
 export async function sendAlert(env, subject, text) {
-  if (env.LOCAL === '1' || !env.ALERT_MAIL || !env.ALERT_TO) {
+  if (isLocal(env) || !env.ALERT_MAIL || !env.ALERT_TO) {
     console.log(`[alert] ${subject}\n${text}`);
     return;
   }
@@ -45,10 +46,9 @@ export async function reportError(env, error, request) {
     const where = url ? `${request.method} ${url.hostname}${url.pathname.replace(/\/[^/]*\.(mp3|flac|jpg|png)$/i, '/…')}` : 'scheduled';
     const first = String((error && error.message) || error).split('\n')[0].slice(0, 160);
     const key = `error:${where} ${first}`.slice(0, 300);
-    const t = now();
-    const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM failures WHERE key = ? AND at > ?').bind(key, t - 3600).first();
-    await env.DB.prepare('INSERT INTO failures (key, at) VALUES (?, ?)').bind(key, t).run();
-    if (row.n > 0) return;   // already mailed this hour; the digest has the count
+    const before = await countSince(env, key, 3600);
+    await note(env, key);
+    if (before > 0) return;   // already mailed this hour; the digest has the count
     await sendAlert(env, `softboys.club error: ${first}`.slice(0, 120), [
       `Where: ${where}`,
       `When: ${new Date().toISOString()}`,
@@ -68,7 +68,7 @@ export async function reportError(env, error, request) {
 const WEEK = 7 * 86400;
 export async function sendWeekly(env) {
   const since = now() - WEEK;
-  const [joined, totals, logins, errors, codes] = await Promise.all([
+  const [joined, totals, logins, errors, codes, liked] = await Promise.all([
     env.DB.prepare(
       `SELECT username, phone IS NOT NULL AS phone, sms_consent_at IS NOT NULL AS texts
        FROM users WHERE created_at > ? ORDER BY created_at`
@@ -86,6 +86,10 @@ export async function sendWeekly(env) {
        WHERE key LIKE 'error:%' AND at > ? GROUP BY key ORDER BY n DESC LIMIT 10`
     ).bind(since).all(),
     env.DB.prepare('SELECT COUNT(*) AS n FROM codes WHERE created_at > ?').bind(since).first(),
+    env.DB.prepare(
+      `SELECT MIN(title) AS title, MIN(station) AS station, COUNT(*) AS n FROM likes
+       WHERE liked_at > ? GROUP BY song ORDER BY n DESC, MAX(liked_at) DESC LIMIT 10`
+    ).bind(since).all(),
   ]);
 
   const newMembers = joined.results;
@@ -100,6 +104,10 @@ export async function sendWeekly(env) {
       `  ${u.username}${u.phone ? ', gave a number' : ''}${u.texts ? ', wants texts' : ''}`).join('\n')
     : 'No new members.');
   lines.push(`Members: ${totals.members} (${totals.phones || 0} with a number, ${totals.texts || 0} on texts).`);
+  if (liked.results.length) {
+    lines.push('Liked songs, most liked first:\n' + liked.results.map((r) =>
+      `  ${r.n} × ${r.title}${r.station ? ` (${r.station})` : ' (pioneer)'}`).join('\n'));
+  }
   if (badLogins) {
     lines.push(`Wrong passwords: ${badLogins}\n` + logins.results.map((r) => `  ${r.username || '(blank)'}: ${r.n}`).join('\n'));
   }
@@ -116,10 +124,9 @@ export async function sendWeekly(env) {
 
 // Whatbox's half of the Monday email. Never throws: a missing report is said in the email.
 async function radioReport(env) {
-  const origin = env.GRAB_ORIGIN || 'https://nginx.softboys.club';
   if (!env.BACKSTAGE_KEY) return { ok: false, text: '(No radio report: BACKSTAGE_KEY is not set.)' };
   try {
-    const res = await fetch(`${origin}/stats/weekly.txt`, { headers: { 'x-backstage-key': env.BACKSTAGE_KEY }, cache: 'no-store' });
+    const res = await whatbox(env, '/stats/weekly.txt');
     if (!res.ok) return { ok: false, text: `(No radio report: nginx answered ${res.status}. On Whatbox: node ~/softboys/radio/weekly.js --print)` };
     const text = (await res.text()).trim();
     // weekly.js runs at 14:45 UTC; a report older than a day means it didn't run this week

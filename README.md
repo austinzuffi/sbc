@@ -145,10 +145,18 @@ Notes for whoever is working on the site.
 
 ### Deploying
 
-Pushing to `master` deploys to Cloudflare. In this order:
+**Whatever lands on `master` is live** on Cloudflare about a minute later. Two ways to get it there:
 
-1. Push a branch and let the check go green.
-2. A new file in `migrations/`? `npm run migrate` **first**: the new code needs the new tables the moment it's live.
-3. Merge to `master`.
+**Small change** (wording, colors, one obvious fix): run `npm test`, then push to `master`.
 
-Something wrong? Roll back to the previous version in the Cloudflare dashboard (Workers, softboys-club, Deployments). Old code runs fine on the newer database.
+**Big change** (sign-in, the database, the player, casting, anything you'd want to undo in one go): use a pull request. It's a branch with a page on GitHub showing what changed and whether the tests passed. Nothing is live until it's merged, and you can merge your own.
+
+1. `git switch -c my-change`, commit, `git push -u origin my-change`.
+2. Open the link git prints and press **Create pull request**. Check that the base is `austinzuffi/sbc`: this repo is a fork, so GitHub may suggest the original.
+3. Wait for the green check. A red one says what broke; push the fix to the same branch.
+4. A new file in `migrations/`? `npm run migrate` now, **before** merging: the new code needs its tables the moment it's live. (Pushing straight to `master`? Same rule: migrate first.)
+5. Press **Merge pull request**. Then `git switch master && git pull`.
+
+The tests don't hold back Cloudflare: a push or merge to `master` goes live even when they fail.
+
+**Undo:** press **Revert** on the merged pull request and merge the one it makes, or `git revert <commit>` and push. Fastest: the Cloudflare dashboard (Workers, softboys-club, Deployments) goes back to the previous version; revert the code too, or the next push brings it back. A migration isn't undone by any of these.

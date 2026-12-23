@@ -101,6 +101,64 @@ test('one stranger can neither use up a member\'s login codes nor the club\'s', 
   assert.equal(c.sent.length, 5);   // four for the stranger, one for the member
 });
 
+test('leaving doesn\'t start the limits over for the numbers a member texted', async () => {
+  const c = club();
+  const out = [];
+  for (let i = 0; i < 4; i++) {
+    const eve = await c.join(`eve${i}`, {}, `2001:db8:${i}::1`);
+    for (let j = 0; j < 3; j++) out.push(await eve.api('phone', newPhone(PHONE)));
+    assert.equal((await eve.api('leave', { password: 'secret' })).status, 200);
+  }
+  assert.deepEqual(statuses(out), { 200: 3, 429: 9 });
+  assert.equal(c.sent.length, 3);
+});
+
+test('signing up or changing numbers can\'t use up a member\'s login codes', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  await c.join('bird', { phone: PHONE });
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  const asBird = () => c.visitor('192.0.2.4').api('login/code', codeFor('bird'));
+  const eve = await c.join('eve', {}, '198.51.100.9');
+  c.sent.length = 0;
+  for (let hour = 0; hour < 8; hour++) {
+    for (let i = 0; i < 3; i++) await eve.api('phone', newPhone(PHONE));
+    for (let i = 0; i < 3; i++) await c.visitor('198.51.100.9').api('login/code', codeFor('bird'));
+    await c.visitor('198.51.100.9').api('join', { username: 'x_x', password: 'secret', turnstile: 'human', phone: PHONE });
+    if ([0, 7].includes(hour)) assert.equal((await asBird()).status, 200, `hour ${hour}`);
+    t.mock.timers.setTime(Date.now() + 3601e3);
+  }
+  assert.equal(c.sent.length, 2 + 6);                      // bird's own, and six from one address a day
+});
+
+test('codes a day: four to a number, eight from an address, five for a member, forty for the club', async (t) => {
+  t.mock.timers.enable(NOON);
+  const joins = (c, n, place, phone) => (async () => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      out.push(await c.visitor(place(i)).api('join', { username: `new${i}`, password: 'secret', turnstile: 'human', phone: phone(i) }));
+      t.mock.timers.setTime(Date.now() + 1201e3);          // under any limit an hour
+    }
+    return out;
+  })();
+  const ips = (i) => `2001:db8:${i}::1`;
+  const phones = (i) => `41555501${10 + i}`;
+  const one = club();
+  assert.deepEqual(statuses(await joins(one, 9, ips, () => PHONE)), { 200: 4, 429: 5 });
+  assert.deepEqual(statuses(await joins(club(), 12, () => '192.0.2.1', phones)), { 200: 8, 429: 4 });
+  const cap = await joins(club(), 45, ips, phones);
+  assert.deepEqual(statuses(cap), { 200: 40, 429: 5 });
+  assert.match(cap.at(-1).error, /The club has sent all its codes/);
+  const c = club();
+  const m = await c.join('bird');
+  const out = [];
+  for (let i = 0; i < 9; i++) {
+    out.push(await m.api('phone', newPhone(phones(i)), { 'cf-connecting-ip': ips(i) }));
+    t.mock.timers.setTime(Date.now() + 1801e3);
+  }
+  assert.deepEqual(statuses(out), { 200: 5, 429: 4 });
+});
+
 test('a texted code can only be tried by the browser that asked for it', async () => {
   const c = club();
   const { id } = await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone: PHONE });
@@ -110,10 +168,11 @@ test('a texted code can only be tried by the browser that asked for it', async (
 
 test('codes go to US numbers only', async () => {
   const c = club();
-  for (const phone of ['8765550123', '8095550123', '4165550123', '9005550123', '+47 922 34 567', '+65 8345 6789', '0047 922 34 567']) {
+  for (const phone of ['8765550123', '8095550123', '4165550123', '9005550123', '+47 922 34 567', '+65 8345 6789', '0047 922 34 567',
+    '\u202a+47 922 34 567\u202c', '\u202d+47 922 34 567', '\u200e0047 922 34 567', '\uff0b47 922 34 567', 'tel:+4792234567', '(+47) 922 34 567', '011 47 922 34 567']) {
     assert.equal((await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone })).status, 400, phone);
   }
-  for (const phone of ['+1 (415) 555-0123', '1 831 555 0123', '678.555.0123']) {
+  for (const phone of ['+1 (415) 555-0123', '1 831 555 0123', '678.555.0123', '\u202a+1 (831) 555-0124\u202c', 'tel:+18315550125']) {
     assert.equal((await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone })).status, 200, phone);
   }
 });
@@ -263,11 +322,11 @@ test('leaving keeps the counts and nothing else', async (t) => {
     await v.api('leave', { password: 'secret' });
     joined++;
   }
-  assert.equal(joined, 2);                                 // five codes an hour from one address
+  assert.equal(joined, 2);                                 // three codes an hour to one number
   c.routes['icecast.softboys.club'] = () => Response.json({ icestats: {} });
   t.mock.timers.setTime(Date.now() + 25 * 3600e3);
   await c.cron('*/5 * * * *', Date.parse('2026-12-23T21:00:00Z'));
-  assert.deepEqual(c.sql('SELECT DISTINCT ip FROM codes'), [{ ip: null }]);
+  assert.deepEqual(c.sql('SELECT DISTINCT ip, phone_key FROM codes'), [{ ip: null, phone_key: null }]);
 });
 
 // ---- whose number it is ----
@@ -285,6 +344,71 @@ test('whether a number is a member\'s takes the phone, or a few tries an hour, t
   const out = [];
   for (let i = 0; i < 20; i++) out.push(await eve2.api('phone', newPhone(`4155${String(i).padStart(2, '0')}0123`.replace('4155', '4152'))));
   assert.deepEqual(statuses(out), { 200: 5, 429: 15 });
+});
+
+test('the door doesn\'t say whose number it is either', async () => {
+  const c = club();
+  await c.join('victim', { phone: PHONE });
+  const eve = c.visitor('198.51.100.9');
+  const join = (username, phone, more) => eve.api('join', { username, password: 'secret', turnstile: 'human', phone, ...more });
+  const member = await join('eve', PHONE);
+  const nobody = await join('eve', '4155550199');
+  assert.deepEqual([member.status, Object.keys(member)], [nobody.status, Object.keys(nobody)]);
+  assert.equal(member.status, 200);
+  for (let i = 0; i < 8; i++) await join('eve', `41555501${30 + i}`);
+  assert.deepEqual([(await join('eve', PHONE)).status, (await join('eve', '4155550177')).status], [429, 429]);
+  // whoever has the phone is told
+  const back = c.visitor('192.0.2.4');
+  const { id } = await back.api('join', { username: 'victim2', password: 'secret', turnstile: 'human', phone: PHONE });
+  const told = await back.api('join/confirm', { id, code: c.lastCode() });
+  assert.deepEqual([told.status, told.error], [409, 'That number already has an account. Log in, or leave the number off.']);
+
+  // without texts it's said, but only a few times an hour
+  const off = club({ texts: false });
+  await off.join('victim', { phone: PHONE });
+  const out = [];
+  for (let i = 0; i < 8; i++) out.push(await off.visitor('198.51.100.9').api('join', { username: `eve${i}`, password: 'secret', turnstile: 'human', phone: PHONE }));
+  assert.deepEqual(statuses(out), { 409: 5, 429: 3 });
+});
+
+test('sign-ups from one address stop at five, all at once or by texted code', async () => {
+  const c = club({ texts: false });
+  slow(c);
+  const all = await atOnce(12, (i) => c.visitor().api('join', { username: `new${i}`, password: 'secret', turnstile: 'human' }));
+  assert.deepEqual(statuses(all), { 200: 5, 429: 7 });
+  const coded = club();
+  for (let i = 0; i < 5; i++) await coded.join(`new${i}`, { phone: `41555501${10 + i}` });
+  assert.equal(coded.sql('SELECT * FROM users').length, 5);
+  assert.equal((await coded.visitor().api('join', { username: 'sixth', password: 'secret', turnstile: 'human' })).status, 429);
+});
+
+test('a confirmed new number comes off the account that only typed it in, and a JOIN from it counts', async () => {
+  const c = club({ texts: false });
+  const eve = await c.join('eve', { phone: PHONE }, '198.51.100.9');
+  Object.assign(c.env, TWILIO);
+  const m = await c.join('bird');
+  await c.textIn(E164, 'JOIN');
+  const { id } = await m.api('phone', newPhone(PHONE));
+  const { status, user } = await m.api('phone/confirm', { id, code: c.lastCode() });
+  assert.deepEqual([status, user.phoneEnds, user.texts], [200, '0123', true]);
+  assert.equal((await eve.api('status')).user.phoneEnds, null);
+});
+
+test('leaving takes the wrong passwords and an earlier number along', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  const boss = await c.admin('boss');
+  const m = await c.join('bi_d', { phone: PHONE, smsConsent: true }, '192.0.2.4');
+  await boss.api('dispatch', { body: 'party', expect: 1 });
+  for (const username of ['bi_d', 'bird', 'a_bi_d']) await c.visitor('198.51.100.7').api('login', { username, password: 'x' });
+  const { id } = await m.api('phone', newPhone('4155550199'));
+  await m.api('phone/confirm', { id, code: c.lastCode() });
+  assert.equal(c.sql('SELECT * FROM dispatch_texts').length, 0);
+  await m.api('leave', { password: 'secret' });
+  assert.deepEqual(c.sql("SELECT key FROM failures WHERE key LIKE 'try:%' OR key LIKE 'login:%' ORDER BY key").map((r) => r.key),
+    ['login:a_bi_d', 'login:bird', 'try:198.51.100.7 a_bi_d', 'try:198.51.100.7 bird']);
+  await c.cron('0 15 * * mon');
+  assert.doesNotMatch(c.mail.at(-1), / bi_d/);
 });
 
 test('a number only typed in is nobody\'s: its owner can still use it, and stop or keep their own texts', async (t) => {

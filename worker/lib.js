@@ -88,10 +88,12 @@ const NOT_US = new Set((
   '242 246 264 268 284 345 441 473 649 658 664 721 758 767 784 809 829 849 868 869 876 ' +
   '500 521 522 523 524 525 526 527 528 529 533 544 566 577 588 700 710 900').split(' '));
 export function cleanPhone(s) {
-  const typed = String(s || '').trim();
+  // Digits and + only: copied from a contacts app, a number can have invisible marks around it, and
+  // some keyboards have a wide + of their own.
+  const typed = String(s || '').normalize('NFKC').replace(/[^\d+]/g, '');
   const phone = `+1${typed.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;
   // +47 922 34 567 has ten digits too, but it isn't 479-223-4567
-  const abroad = /^\(?(\+\D*[02-9]|00|011)/.test(typed);
+  const abroad = /\+(?!1)|^(00|011)/.test(typed);
   if (abroad || !US_PHONE.test(phone) || NOT_US.has(phone.slice(2, 5))) throw new Oops(400, 'Mobile number: a US number, like (555) 555-0123.');
   return phone;
 }

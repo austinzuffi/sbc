@@ -1,6 +1,6 @@
 // Once an hour (the watch's cron), throw out what the club no longer needs to hold on to:
 //   - a texted code's payload, once it can't be used: a sign-up's carries a password hash
-//   - the address a code was asked from, after a day (as far as the limits look back)
+//   - the address a code was asked from and its number's hash, after a day (as far as the limits look back)
 //   - codes and counted failures after 8 days (the Monday email looks back a week)
 //   - who a dispatch was for, after a day; one that was cut short is closed as it stands
 //   - logins that have run out
@@ -12,7 +12,7 @@ export async function tidy(env) {
   const old = t - 8 * 86400;
   await env.DB.batch([
     env.DB.prepare('UPDATE codes SET payload = NULL WHERE payload IS NOT NULL AND (used_at IS NOT NULL OR expires_at < ?)').bind(t),
-    env.DB.prepare('UPDATE codes SET ip = NULL WHERE ip IS NOT NULL AND created_at < ?').bind(t - 86400),
+    env.DB.prepare('UPDATE codes SET ip = NULL, phone_key = NULL WHERE (ip IS NOT NULL OR phone_key IS NOT NULL) AND created_at < ?').bind(t - 86400),
     env.DB.prepare('DELETE FROM codes WHERE created_at < ?').bind(old),
     env.DB.prepare(
       `UPDATE dispatches SET sending_since = NULL,

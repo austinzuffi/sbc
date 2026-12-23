@@ -57,13 +57,15 @@ export function same(a, b) {
   return diff === 0;
 }
 
+export async function hmac(secret, text) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
+}
+
 // Cast passes (worker/pioneer.js): "<user id>.<expires>.<signature>", signed with a key only the
 // Worker has, so a Chromecast can fetch pioneer without the member's login cookie. The member's
 // password hash is signed along: a new password, or leaving, ends the pass.
-async function passSignature(secret, body) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`cast:${body}`))).slice(0, 22);
-}
+const passSignature = async (secret, body) => (await hmac(secret, `cast:${body}`)).slice(0, 22);
 
 export async function makePass(secret, user, expires) {
   const body = `${user.id}.${expires}`;

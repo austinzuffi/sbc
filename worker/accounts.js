@@ -58,13 +58,10 @@ export async function join({ request, env, body }) {
   if (await countSince(env, from, 3600) >= JOINS_PER_IP_HOUR) throw new Oops(429, tooMany);
   await needHuman(request, env, body.turnstile);
 
-  // With a code to prove it, a number somebody else only typed in is still free.
-  const taken = await env.DB.prepare(
-    `SELECT (SELECT 1 FROM users WHERE username = ?1) AS name,
-            (SELECT 1 FROM users WHERE phone = ?2 AND (phone_confirmed IS NOT NULL OR ?3 = 0)) AS phone`
-  ).bind(username, phone, textsLive(env) ? 1 : 0).first();
-  if (taken.name) throw new Oops(409, 'That username is taken.');
-  if (taken.phone) throw new Oops(409, 'That number already has an account. Log in, or leave the number off.');
+  // Only the name: that a number has an account is said by makeAccount, after the code or the
+  // count. Asked here, it would give members' numbers away.
+  const taken = await env.DB.prepare('SELECT 1 FROM users WHERE username = ?').bind(username).first();
+  if (taken) throw new Oops(409, 'That username is taken.');
 
   const account = { username, pass_hash: await hashPassword(password), consent };
   if (phone && textsLive(env)) return json(await sendCode(request, env, 'join', phone, account));
@@ -108,6 +105,7 @@ async function makeAccount(env, { username, pass_hash, phone, consent }, confirm
     const { id } = done[confirmedAt ? 1 : 0].results[0];
     return startSession(env, id, { ok: true, username, joined: true });
   } catch (e) {
+    if (isTaken(e) && /users\.phone/.test(e.message)) throw new Oops(409, 'That number already has an account. Log in, or leave the number off.');
     if (isTaken(e)) throw new Oops(409, 'Someone just took that username or number. Start again with another.');
     throw e;
   }
@@ -187,7 +185,7 @@ export async function setPhoneConfirm({ request, env, body }) {
 }
 
 // A new number drops the texts opt-in: that was agreed for the old one, which comes off the
-// texts-only list too.
+// texts-only list and the dispatches still going out too.
 async function savePhone(env, user, phone, confirmedAt) {
   const same = phone === user.phone;
   const update = env.DB.prepare(
@@ -200,7 +198,7 @@ async function savePhone(env, user, phone, confirmedAt) {
   try {
     const done = await env.DB.batch([
       ...(confirmedAt ? [freeNumber(env, phone, user.id)] : []),
-      ...(!same && user.phone_confirmed ? [offTheList(env, user.phone)] : []),
+      ...(!same && user.phone_confirmed ? offTheTexts(env, user.phone) : []),
       update,
     ]);
     return json({ ok: true, user: member(done.at(-1).results[0]) });
@@ -210,8 +208,11 @@ async function savePhone(env, user, phone, confirmedAt) {
   }
 }
 
-// Off the texts-only list; the record of a STOP stays.
-const offTheList = (env, phone) => env.DB.prepare('DELETE FROM subscribers WHERE phone = ? AND opted_out_at IS NULL').bind(phone);
+// Off the texts-only list and the dispatches; the record of a STOP stays.
+const offTheTexts = (env, phone) => [
+  env.DB.prepare('DELETE FROM subscribers WHERE phone = ? AND opted_out_at IS NULL').bind(phone),
+  env.DB.prepare('DELETE FROM dispatch_texts WHERE phone = ?').bind(phone),
+];
 
 // New password for whoever is logged in; logs out every other device, and a login code already
 // texted is no good any more.
@@ -229,8 +230,9 @@ export async function setPassword({ request, env, body }) {
   return json({ ok: true });
 }
 
-// Leaving for good: the account, its number, liked songs, logins and texted codes. Blank rows are
-// left of the codes, which the texting limits count (tidy.js drops them). A record that a number
+// Leaving for good: the account, its number, liked songs, logins, wrong passwords and texted codes.
+// Of the codes, blank rows are left with the number's hash, which the texting limits count
+// (tidy.js drops them). A record that a number
 // texted STOP stays (subscribers), so nobody texts it again by mistake.
 export async function leave({ request, env, body }) {
   const user = await needUser(request, env);
@@ -242,10 +244,9 @@ export async function leave({ request, env, body }) {
       `UPDATE codes SET phone = 'gone', code_hash = '', payload = NULL, user_id = NULL, used_at = COALESCE(used_at, ?1)
        WHERE user_id = ?2 OR (phone = ?3 AND ?4 IS NOT NULL)`
     ).bind(now(), user.id, user.phone, user.phone_confirmed),
-    ...(user.phone_confirmed ? [
-      offTheList(env, user.phone),
-      env.DB.prepare('DELETE FROM dispatch_texts WHERE phone = ?').bind(user.phone),
-    ] : []),
+    ...(user.phone_confirmed ? offTheTexts(env, user.phone) : []),
+    // the name, as login() counts it (substr: _ would match anything in LIKE)
+    env.DB.prepare("DELETE FROM failures WHERE key = 'login:' || ?1 OR (key LIKE 'try:%' AND substr(key, -length(?1) - 1) = ' ' || ?1)").bind(user.username),
     env.DB.prepare('DELETE FROM likes WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),

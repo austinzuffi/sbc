@@ -2,7 +2,7 @@
 // text to the club number.
 
 import { isLocal, json, now, Oops, placeOf, US_PHONE } from './lib.js';
-import { hashCode, newCode, newToken, same } from './crypto.js';
+import { hashCode, hmac, newCode, newToken, same } from './crypto.js';
 import { needUser } from './session.js';
 
 // Must match the checkbox wording on public/join/ and public/vip/: it's what the member agreed to.
@@ -57,31 +57,42 @@ const CODE_MINUTES = 10;
 const CODE_TRIES = 5;
 const EXPIRED = 'That code has expired. Ask for a new one.';
 
-// Most codes an hour and a day: to one number, for one address, and for the whole club.
+// Most codes an hour and a day. The answer is the same for any number, a member's or not.
 const HOUR = 3600;
 const DAY = 86400;
 const LIMITS = (env, purpose) => [
-  ['phone = ?1', HOUR, 3], ['phone = ?1', DAY, 6],
+  // To one number. Login codes are counted apart from the rest: signing up or changing numbers
+  // with a member's number can't use up the codes they log in with.
+  ...(purpose === 'login'
+    ? [["phone_key = ?1 AND purpose = 'login'", HOUR, 3], ["phone_key = ?1 AND purpose = 'login'", DAY, 6],
+      // nor can a stranger at one address who asks for those
+      ["phone_key = ?1 AND purpose = 'login' AND ip = ?2", HOUR, 2], ["phone_key = ?1 AND purpose = 'login' AND ip = ?2", DAY, 4]]
+    : [["phone_key = ?1 AND purpose != 'login'", HOUR, 3], ["phone_key = ?1 AND purpose != 'login'", DAY, 4]]),
+  // to one number from one address, and from one address in all
+  ['phone_key = ?1 AND ip = ?2', HOUR, 3], ['phone_key = ?1 AND ip = ?2', DAY, 6],
   ['ip = ?2', HOUR, 5], ['ip = ?2', DAY, 8],
-  // a stranger at one address can't use up the login codes of the member they're asking for
-  ...(purpose === 'login' ? [["purpose = 'login' AND phone = ?1 AND ip = ?2", HOUR, 2], ["purpose = 'login' AND phone = ?1 AND ip = ?2", DAY, 4]] : []),
-  // nor one member text a string of other people's numbers
+  // one member can't text a string of other people's numbers
   ...(purpose === 'phone' ? [["purpose = 'phone' AND user_id = ?3", HOUR, 3], ["purpose = 'phone' AND user_id = ?3", DAY, 5]] : []),
+  // the whole club
   ["phone != 'stopped'", DAY, Number(env.DAILY_CODE_CAP || 40), 'club'],
 ];
+
+// A number the limits can still count once the number itself is forgotten (a member left). With
+// a secret in it, because a plain hash of a phone number can be guessed.
+const phoneKey = (env, phone) => hmac(env.TWILIO_AUTH_TOKEN || 'local', `phone:${phone}`);
 
 // purpose: join | login | phone. payload: what to do once the code comes back.
 export async function sendCode(request, env, purpose, phone, payload) {
   const t = now();
   const limits = LIMITS(env, purpose);
   const room = limits.map(([which, seconds, most]) => `(SELECT COUNT(*) FROM codes WHERE ${which} AND created_at > ${t - seconds}) < ${most}`);
-  const who = [phone, placeOf(request), payload.user_id ?? null];
+  const who = [await phoneKey(env, phone), placeOf(request), payload.user_id ?? null];
   const code = newCode();
   // The limits are checked in the insert itself, so requests sent all at once can't get past them.
   const row = await env.DB.prepare(
-    `INSERT INTO codes (phone, ip, user_id, purpose, code_hash, payload, expires_at, created_at, token)
-     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 WHERE ${room.join(' AND ')} RETURNING id, token`
-  ).bind(...who, purpose, await hashCode(code, phone, t), JSON.stringify(payload), t + CODE_MINUTES * 60, t, newToken()).first();
+    `INSERT INTO codes (phone_key, ip, user_id, purpose, code_hash, payload, expires_at, created_at, token, phone)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE ${room.join(' AND ')} RETURNING id, token`
+  ).bind(...who, purpose, await hashCode(code, phone, t), JSON.stringify(payload), t + CODE_MINUTES * 60, t, newToken(), phone).first();
   if (!row) {
     const left = await env.DB.prepare(`SELECT ?3 AS member, ${room.map((sql, i) => `${sql} AS r${i}`).join(', ')}`).bind(...who).first();
     const [, seconds, , club] = limits.find((_, i) => !left[`r${i}`]) || limits[0];
@@ -108,7 +119,7 @@ export async function sendCode(request, env, purpose, phone, payload) {
   if (stopped) {
     // Nothing went out, so it doesn't count for the number or the club, only for who asked.
     await env.DB.batch([
-      env.DB.prepare("UPDATE codes SET phone = 'stopped', payload = NULL, used_at = ? WHERE id = ?").bind(t, row.id),
+      env.DB.prepare("UPDATE codes SET phone = 'stopped', phone_key = NULL, payload = NULL, used_at = ? WHERE id = ?").bind(t, row.id),
       ...stopStatements(env, phone, t),
     ]);
     throw new Oops(409, STOPPED[purpose]);

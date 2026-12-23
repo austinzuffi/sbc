@@ -45,7 +45,7 @@ export async function pioneer(request, env) {
   // Not logged in and the door closed: on to nginx without the key, which asks for the
   // shared logins as it always has.
 
-  const target = env.PIONEER_ORIGIN ? new URL(url.pathname + url.search, env.PIONEER_ORIGIN) : url;
+  const target = env.PIONEER_ORIGIN ? at(env.PIONEER_ORIGIN, url.pathname, url.search) : url;
   const res = await fetch(target, {
     method: request.method,
     headers,
@@ -96,7 +96,7 @@ async function viaPass(request, env, url, pass, path) {
   headers.delete('authorization');
   headers.set(KEY_HEADER, env.BACKSTAGE_KEY);
   const origin = env.PIONEER_ORIGIN || url.origin;
-  const res = await fetch(new URL(path + url.search, origin), { method: request.method, headers, redirect: 'manual', cache: 'no-store' });
+  const res = await fetch(at(origin, path, url.search), { method: request.method, headers, redirect: 'manual', cache: 'no-store' });
 
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(CORS)) out.headers.set(k, v);
@@ -104,10 +104,19 @@ async function viaPass(request, env, url, pass, path) {
   // nginx's own redirects (a folder without its slash) stay inside the pass
   const to = res.headers.get('location');
   if (to) {
-    const at = new URL(to, origin);
-    if (at.hostname === new URL(origin).hostname) out.headers.set('location', `/c/${pass}${at.pathname}${at.search}`);
+    const next = new URL(to, origin);
+    if (next.hostname === new URL(origin).hostname) out.headers.set('location', `/c/${pass}${next.pathname}${next.search}`);
   }
   return out;
+}
+
+// A path on this origin and no other. new URL(path, origin) would read '//host/x' as another
+// host, and the request carries the key.
+function at(origin, path, search) {
+  const target = new URL(origin);
+  target.pathname = path;
+  target.search = search;
+  return target;
 }
 
 function dropCookie(headers) {

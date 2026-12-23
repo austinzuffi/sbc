@@ -1,0 +1,609 @@
+/* The oil theme: everything past its colors (those are in index.css).
+   The page is a liquid light show: two glasses of colored oil in a projector, lit low while the
+   radio is off and turning while it plays. In front of it stand the boxes of a netlabel's site
+   of the mid-2000s, small, navy and orderly, with a player skin for a radio. The pictures come
+   from scripts/oil-art.cjs. Every rule sits inside the oil selector, so none of it touches the
+   other themes.
+
+   No filters, blend modes or blur: filters flatten the 3D tapes on some graphics cards, and the
+   glasses have to stay cheap to turn. */
+
+/* Righteous and Silkscreen are both under the SIL Open Font License (src/fonts/oil/*-OFL.txt).
+   They have names of their own here, so the station spines that ask for Righteous keep theirs. */
+@font-face {
+  font-family: 'SBC Oil Lettering';
+  src: url('../fonts/oil/righteous.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'SBC Oil Pixel';
+  src: url('../fonts/oil/silkscreen.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root[data-theme="oil"] {
+  --oil-glass: #12081F;
+  --oil-ground: #070A14;
+  --oil-panel: #111A2C;
+  --oil-raised: #1B2740;
+  --oil-cream: #F8EBCF;
+  --oil-paper: #EFE4CB;
+  --oil-text: #DDE4F3;
+  --oil-dim: #97A6C4;
+  --oil-edge: #6A80AD;   /* borders of things you can use */
+  --oil-line: #3A4C72;   /* rules that are only decoration */
+  --oil-pink: #FF6BA8;
+  --oil-amber: #FFB84D;
+  --oil-mint: #74F0B6;
+  --oil-violet: #AE93FF;
+
+  --oil-slide-a: url('../Images/oil/slide-a.svg');
+  --oil-slide-b: url('../Images/oil/slide-b.svg');
+  --oil-hatch: repeating-linear-gradient(135deg, rgb(106 128 173 / .34) 0 1px, transparent 1px 4px);
+  --oil-bar: linear-gradient(90deg, var(--oil-raised) 50%, transparent 72%), var(--oil-hatch), var(--oil-raised);
+  --oil-lift: 0 .5rem 1.6rem rgb(7 4 16 / .7);
+
+  --oil-lettering: 'SBC Oil Lettering', Righteous, sans-serif;
+  --oil-head: 'Trebuchet MS', Verdana, 'DejaVu Sans', sans-serif;
+  --oil-body: Verdana, 'DejaVu Sans', Geneva, sans-serif;
+  --oil-pixel: 'SBC Oil Pixel', var(--screen-font);
+
+  /* the boxes on the right: as wide as the radio, or what the pile leaves */
+  --oil-col: min(21.4rem, 50vw - 13.2rem);
+
+  /* Where the mirror ball stops (its middle) and how big it is. It always hangs over clear oil,
+     never behind the lettering. Below the pile here; the wide and phone layouts move it.
+     --ball-bottom tells the pile on phones how far down the ball comes, in px (Player). */
+  --ball-x: 50vw;
+  --ball-y: calc(100vh - 8.6rem);
+  --ball-size: 1;
+  --ball-bottom: 0;
+
+  /* ---------- the projection ---------- */
+
+  .sbc-app {
+    background: var(--page);
+    font-family: var(--oil-body);
+  }
+  /* Two glasses in one projector: the crowded one turns behind the clear one, which stands
+     still. Turning both cost a small graphics chip about a fifth of its frames. The turn is
+     always the same animation, held still until the music plays, so it never jumps. */
+  .sbc-app::before,
+  .sbc-app::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    /* as wide as the screen's diagonal, so the corners stay covered as it turns */
+    width: 126vmax;
+    height: 126vmax;
+    margin: -63vmax 0 0 -63vmax;
+    width: hypot(100vw, 100vh);
+    height: hypot(100vw, 100vh);
+    margin: calc(hypot(100vw, 100vh) / -2) 0 0 calc(hypot(100vw, 100vh) / -2);
+    pointer-events: none;
+    background: center / 100% no-repeat;
+    opacity: .48;
+    transition: opacity 1.2s ease;
+  }
+  .sbc-app::before {
+    background-image: var(--oil-slide-a);
+    animation: oil-turn 420s linear infinite;
+    animation-play-state: paused;
+  }
+  .sbc-app::after { background-image: var(--oil-slide-b); }
+  .sbc-app:has(.sbc-radio[data-loaded="yes"])::before,
+  .sbc-app:has(.sbc-radio[data-loaded="yes"])::after { opacity: .62; }
+  .sbc-app:has(.sbc-radio[data-phase="playing"])::before,
+  .sbc-app:has(.sbc-radio[data-phase="playing"])::after,
+  .sbc-app:has(.sbc-pile .sbc-sunset)::before,
+  .sbc-app:has(.sbc-pile .sbc-sunset)::after { opacity: .8; }
+  .sbc-app:has(.sbc-radio[data-phase="playing"])::before { animation-play-state: running; }
+
+  /* the lamp falls off toward the corners (over the glasses, under everything else) */
+  .sbc-player { background: radial-gradient(ellipse 75% 80% at 50% 50%, transparent 45%, rgb(11 6 21 / .72)); }
+
+  /* the other themes turn the page down when a tape goes in; here the lamp comes up instead */
+  .sbc-dim { background: none; animation: none; }
+  .sbc-tapes { filter: none; }
+  .sbc-app .sbc-crayons,
+  .sbc-app .sbc-badge { filter: none !important; animation: none !important; }
+
+  /* ---------- SOFT / BOYS / CLUB ---------- */
+
+  /* three words of four letters: a square block, like the lettering on a gig poster */
+  .sbc-banner {
+    position: absolute;
+    left: 1.4rem;
+    top: 1rem;
+    width: fit-content;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-items: center;
+    gap: 0 .35rem;
+    pointer-events: none;
+  }
+  .sbc-letter {
+    position: relative;
+    z-index: 1;
+    font: 400 max(2.7rem, min(8.4rem, (50vw - 13rem) / 3.4, (100vh - 21rem) / 2.7))/.86 var(--oil-lettering);
+    /* the dark outline keeps the letters clear of whatever color is behind them */
+    -webkit-text-stroke: .17em var(--oil-ground);
+    paint-order: stroke fill;
+  }
+  .sbc-banner-dots { display: none; }
+
+  /* ---------- the boxes: the archive, the skins, the stations ---------- */
+
+  .sbc-badge.sbc-portal,
+  .sbc-crayons,
+  .sbc-pile,
+  .sbc-radio,
+  .sbc-tv-cabinet {
+    box-sizing: border-box;
+    border: 1px solid var(--oil-edge);
+    border-radius: 5px;
+    background: var(--oil-panel);
+    box-shadow: var(--oil-lift);
+  }
+  /* a hatched title bar with a pink tick; the words are decoration, and every part has a
+     label of its own for screen readers */
+  .sbc-badge::before,
+  .sbc-crayons::before,
+  .sbc-pile::before {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1.55rem;
+    box-sizing: border-box;
+    padding: 0 .65rem;
+    border-bottom: 1px solid var(--oil-line);
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(var(--oil-pink), var(--oil-pink)) 0 0 / 3px 100% no-repeat, var(--oil-bar);
+    font: bold .82rem/1.5rem var(--oil-head);
+    letter-spacing: .02em;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--oil-amber);
+  }
+
+  .sbc-badge.sbc-portal {
+    position: fixed;
+    z-index: 11;
+    right: 1.5rem;
+    top: 1.1rem;
+    width: var(--oil-col);
+    height: 7.1rem;
+    padding: 1.55rem 0 0;
+    transform: none;
+    pointer-events: auto;
+  }
+  .sbc-badge::before { content: 'pioneer: the archive'; content: 'pioneer: the archive' / ''; }
+  .sbc-portal-picture { border-radius: 0 0 4px 4px; }
+  @media (hover: hover) {
+    .sbc-badge.sbc-portal:hover { transform: scale(1.5); border-color: var(--oil-pink); }
+  }
+
+  .sbc-crayons {
+    top: 9rem;
+    right: 1.5rem;
+    width: var(--oil-col);
+    height: 7.2rem;
+    padding: 2.4rem .2rem 0;
+    justify-content: center;
+    gap: min(.95rem, (var(--oil-col) - 10rem) / 6);
+    overflow: hidden;
+  }
+  .sbc-crayons::before { content: 'skins'; content: 'skins' / ''; }
+
+  .sbc-tapes { padding-top: 1.1rem; }
+  .sbc-pile {
+    position: relative;
+    width: max-content;
+    margin: 0 auto;
+    padding: 2.15rem 1.6rem .8rem;
+  }
+  .sbc-pile::before { content: 'stations: pull one out'; content: 'stations: pull one out' / ''; }
+  .sbc-pile-front { box-shadow: 0 0 0 1px var(--oil-ground), 0 .35rem .5rem -.2rem rgb(0 0 0 / .8); }
+
+  /* smaller tapes when a full-size pile would reach the lettering (eight stations or more, with
+     or without one of them in the radio) or the machines */
+  .sbc-pile:has(> :nth-child(8)),
+  .sbc-app:has(.sbc-radio[data-loaded="yes"]) .sbc-pile:has(> :nth-child(7)) { --tape-w: 15rem; --tape-d: 10rem; }
+  @media (max-width: 1099px) and (max-height: 779px) {
+    .sbc-pile { --tape-w: 15rem; --tape-d: 10rem; }
+  }
+  @media (max-width: 1099px) and (max-height: 659px) {
+    .sbc-pile { --tape-w: 13rem; --tape-d: 8.7rem; }
+  }
+
+  /* nothing on air: the box is a window onto the oil, and the lamp is up */
+  .sbc-pile:has(.sbc-sunset) { padding: 1.55rem 0 0; background: none; }
+  .sbc-pile:has(.sbc-sunset)::before { content: 'stations: none on air'; content: 'stations: none on air' / ''; }
+  .sbc-pile .sbc-sunset { width: calc(var(--tape-w) + 3.2rem); height: 13rem; overflow: hidden; }
+  .sbc-sunset pre { visibility: hidden; }
+
+  /* ---------- a tape pulled out of the pile ---------- */
+
+  .sbc-tape {
+    border: 1px solid var(--oil-edge);
+    border-radius: 1.4rem 5px 1.4rem 5px;
+    background: linear-gradient(var(--oil-line), var(--oil-line)) 0 1.3rem / 100% 1px no-repeat, var(--oil-hatch) 0 0 / 100% 1.3rem no-repeat, var(--oil-panel);
+  }
+  .sbc-pile-top > .sbc-tape { padding: 1.6rem .9rem .7rem; justify-content: space-between; }
+  .sbc-pile-top > .sbc-tape::before {
+    content: 'C90';
+    content: 'C90' / '';
+    position: absolute;
+    left: 1.4rem;
+    top: 0;
+    font: 400 8px/1.3rem var(--oil-pixel);
+    color: var(--oil-dim);
+  }
+  .sbc-tape-label {
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    padding: .55rem .6rem;
+    border: 0;
+    border-radius: 4px;
+    font: 400 1.2rem/1.15 var(--oil-lettering);
+  }
+  /* the reels sit in one dark window: one drop of mint, one of pink */
+  .sbc-tape-holes {
+    box-sizing: border-box;
+    width: 10rem;
+    padding: .4rem 1.1rem;
+    border-radius: 2rem;
+    background: var(--oil-ground);
+    box-shadow: 0 0 0 1px var(--oil-line);
+  }
+  .sbc-tape-hole {
+    width: 2.3rem;
+    height: 2.3rem;
+    border: 0;
+    border-radius: 54% 46% 48% 52% / 50% 56% 44% 50%;
+    background: radial-gradient(circle, var(--oil-ground) 0 24%, transparent 26%), var(--oil-mint);
+  }
+  .sbc-tape-hole + .sbc-tape-hole {
+    border-radius: 45% 55% 53% 47% / 55% 45% 56% 44%;
+    background: radial-gradient(circle, var(--oil-ground) 0 24%, transparent 26%), var(--oil-pink);
+  }
+  .sbc-tape-genre {
+    height: 1.2rem;
+    border: 0;
+    background: none;
+    font: .8rem/1.2rem var(--oil-body);
+    font-variant: small-caps;
+    letter-spacing: .04em;
+    color: var(--oil-violet);
+  }
+
+  /* ---------- the radio: a player skin ---------- */
+
+  .sbc-radio {
+    width: 21.4rem;
+    margin-right: 0;
+    padding-top: 1.15rem;
+    /* the one box that isn't a box: two big corners, like the freeform skins */
+    border-radius: 1.9rem 5px 1.9rem 5px;
+  }
+  /* the machines have pixel labels: 8px, the only size this font is sharp at */
+  .sbc-radio::before,
+  .sbc-tv-cabinet::before {
+    content: 'sbc player';
+    content: 'sbc player' / '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    /* taller than the bar it draws, so its corner can be as round as the radio's */
+    height: 1.85rem;
+    box-sizing: border-box;
+    padding: 0 1.5rem;
+    border-radius: 1.85rem 4px 0 0;
+    background:
+      linear-gradient(var(--oil-line), var(--oil-line)) 0 1.1rem / 100% 1px no-repeat,
+      linear-gradient(90deg, var(--oil-raised) 50%, transparent 72%) 0 0 / 100% 1.1rem no-repeat,
+      var(--oil-hatch) 0 0 / 100% 1.1rem no-repeat,
+      linear-gradient(var(--oil-raised), var(--oil-raised)) 0 0 / 100% 1.1rem no-repeat;
+    font: 400 8px/1.1rem var(--oil-pixel);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--oil-cream);
+  }
+
+  .sbc-radio-buttons { gap: .6rem; margin: .75rem 0 .65rem; }
+  /* the keys: four drops of oil, each with one glint */
+  .sbc-btn {
+    box-sizing: border-box;
+    width: 2.7rem;
+    height: 2.5rem;
+    border: 0;
+    transform: none;
+    font-size: .72rem;
+    background-image: radial-gradient(ellipse 11% 5% at 32% 20%, var(--oil-cream) 0 96%, transparent);
+    box-shadow: 0 0 0 2px var(--oil-ground), 0 0 0 3px var(--oil-edge);
+    cursor: pointer;
+  }
+  .sbc-btn:active { transform: translateY(1px); }
+  .sbc-play { border-radius: 56% 44% 52% 48% / 54% 50% 50% 46%; }
+  .sbc-pause { border-radius: 46% 54% 45% 55% / 50% 58% 42% 50%; }
+  .sbc-eject { width: 3.9rem; border-radius: 44% 56% 58% 42% / 58% 48% 52% 42%; }
+  .sbc-next { border-radius: 53% 47% 56% 44% / 46% 55% 45% 54%; }
+
+  .sbc-deck {
+    box-sizing: border-box;
+    align-self: stretch;
+    width: auto;
+    height: 9.6rem;
+    margin: 0 4.3rem .9rem .8rem;
+    padding: .6rem .6rem 0;
+    border: 1px solid var(--oil-line);
+    border-radius: 5px;
+    background: var(--oil-ground);
+  }
+  .sbc-deck-inset { width: 100%; margin: 0; background: none; }
+  .sbc-screen {
+    box-sizing: border-box;
+    width: 100%;
+    height: 4.4rem;
+    margin-bottom: .6rem;
+    padding: .25rem .5rem .3rem;
+    border: 1px solid var(--oil-edge);
+    border-radius: 3px;
+    font-size: .78rem;
+  }
+  .sbc-slot {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px dashed var(--oil-edge);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: var(--oil-hatch);
+    /* its dashes make way for the label */
+    font-size: 0;
+  }
+  .sbc-slot::after {
+    content: 'tape goes here';
+    content: 'tape goes here' / '';
+    padding: .3rem .5rem;
+    background: var(--oil-ground);
+    font: 400 8px/1 var(--oil-pixel);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  /* the loaded tape is a sleeve note on cream paper */
+  .sbc-tape-loaded {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 5px 5px 0 0;
+    background: var(--oil-paper);
+  }
+  .sbc-etch-screen { inset: 0; border-radius: 0; background: none; box-shadow: none; }
+
+  /* The dial has a scale round it, lit up to where it points. It hangs on the dial, so it turns
+     back as far as the dial turns. */
+  .sbc-volume {
+    top: 9.7rem;
+    right: .95rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    margin-top: -1.2rem;
+    border: 1px solid var(--oil-edge);
+    background: var(--oil-raised);
+  }
+  .sbc-volume-mark { background: var(--oil-amber); }
+  @supports (mask-composite: intersect) {
+    .sbc-volume::before {
+      content: '';
+      position: absolute;
+      inset: -.7rem;
+      border-radius: 50%;
+      transform: rotate(calc(-1 * var(--turn)));
+      transition: transform .08s;
+      background: conic-gradient(from -138deg, var(--oil-amber) calc(var(--turn) + 140deg), var(--oil-line) 0);
+      /* twelve ticks, in a ring, with a gap at the bottom */
+      mask:
+        repeating-conic-gradient(from -137deg, #000 0 4deg, transparent 4deg 24.545deg),
+        radial-gradient(closest-side, transparent 80%, #000 82% 98%, transparent),
+        conic-gradient(from -138deg, #000 276deg, transparent 0);
+      mask-composite: intersect;
+    }
+  }
+  .sbc-radio::after {
+    content: 'vol';
+    content: 'vol' / '';
+    position: absolute;
+    right: .95rem;
+    top: 11.6rem;
+    width: 2.4rem;
+    text-align: center;
+    font: 400 8px/1 var(--oil-pixel);
+    text-transform: uppercase;
+    color: var(--oil-dim);
+  }
+
+  /* recently played, and what's casting */
+  .sbc-sheet {
+    border: 1px solid var(--oil-edge);
+    border-radius: 5px;
+    box-shadow: var(--oil-lift);
+  }
+
+  /* ---------- the TV, in the same skin ---------- */
+
+  .sbc-machines { box-sizing: border-box; width: 100%; padding: 0 1.5rem; margin-bottom: 2.4rem; }
+  .sbc-tv { margin-left: 0; padding-top: 0; }
+  .sbc-tv-antenna,
+  .sbc-tv-feet { display: none; }
+  .sbc-tv-cabinet { position: relative; width: 21.4rem; padding: 1.95rem .8rem .8rem; }
+  .sbc-tv-cabinet::before { content: 'television'; content: 'television' / ''; padding: 0 .5rem; border-radius: 4px 4px 0 0; }
+  .sbc-tv-tube { display: grid; align-content: center; padding: .4rem; border: 1px solid var(--oil-line); border-radius: 5px; }
+  .sbc-tv-glass { border-radius: 3px; background: var(--oil-glass); }
+  /* between programs: a close look at the glass */
+  .sbc-tv-glass .sbc-sunset { background: var(--oil-slide-a) 38% 30% / 340% no-repeat; }
+  .sbc-tv-osd {
+    top: .5rem;
+    left: .5rem;
+    padding: .3rem .4rem;
+    border-radius: 3px;
+    background: var(--screen);
+    font: 400 8px/1 var(--oil-pixel);
+    letter-spacing: .06em;
+    text-shadow: none;
+  }
+  .sbc-tv-label { margin: .3rem 0 .6rem; font: 400 8px/1 var(--oil-pixel); text-transform: uppercase; }
+  .sbc-tv-knob { width: 2.6rem; height: 2.6rem; border: 1px solid var(--oil-edge); }
+  .sbc-tv-knob-mark { height: .8rem; margin-top: .15rem; background: var(--oil-amber); }
+  .sbc-tv-switch { height: 1.1rem; border: 1px solid var(--oil-edge); border-radius: 3px; }
+  .sbc-tv-power { width: 1.7rem; height: 1.7rem; border: 1px solid var(--oil-edge); border-radius: 54% 46% 50% 50% / 52% 50% 50% 48%; }
+
+  /* ---------- the mirror ball ---------- */
+
+  .sbc-disco {
+    left: calc(var(--ball-x) - 150px);
+    top: calc(var(--ball-y) - 50px);
+    height: 100px;
+    scale: var(--ball-size);
+    animation: oil-lower 3.4s ease-out both;
+  }
+  /* its cord, long enough to reach the top from anywhere */
+  .sbc-disco > div:nth-child(2) { height: 100vh; transform: translate(50px, calc(-100vh - 20px)); }
+
+  /* ---------- the rest ---------- */
+
+  .sbc-footer {
+    height: 1.5rem;
+    padding: 0;
+    border-top: 1px solid var(--oil-line);
+    font: 11px/1.5rem var(--oil-body);
+  }
+  :is(.sbc-pile-tape, .sbc-crayon, .sbc-btn, .sbc-volume, .sbc-badge, .sbc-tv button, .sbc-footer *):focus-visible {
+    outline: 2px solid var(--oil-cream);
+    outline-offset: 2px;
+  }
+
+  /* ---------- wide and tall: the lettering stands on the floor, between the TV and the radio ---------- */
+
+  @media (min-width: 1160px) and (min-height: 780px) and (orientation: landscape) {
+    .sbc-banner { left: 0; right: 0; top: auto; bottom: 3.3rem; margin: 0 auto; }
+    .sbc-letter { font-size: min(8.4rem, 9.2vw, 15vh); }
+    /* the ball gets the oil at the left */
+    --ball-x: calc(25vw - 5.6rem);
+    --ball-y: 11rem;
+  }
+  /* no room for the TV: the ball takes its corner */
+  @media (max-width: 999px) {
+    --ball-x: calc(50vw - 11.4rem);
+  }
+
+  /* ---------- phones ---------- */
+
+  @media (max-width: 799px), (orientation: portrait) {
+    /* one glass is enough of a light show, and half the work */
+    .sbc-app::after { display: none; }
+
+    .sbc-banner { left: .9rem; top: .7rem; gap: 0 .16rem; }
+    .sbc-letter { font-size: 2.7rem; line-height: .84; -webkit-text-stroke-width: .2em; }
+    .sbc-badge.sbc-portal { right: .8rem; top: .8rem; width: 45vw; height: 6.6rem; }
+    .sbc-badge::before { content: 'the archive'; content: 'the archive' / ''; }
+    .sbc-crayons { display: none; }
+
+    /* the pile's place comes from Player, which measures the lettering, the ball and the radio */
+    .sbc-tapes { padding-top: 0; }
+    .sbc-pile { padding: 1.95rem 1.3rem .6rem; }
+
+    .sbc-machines { justify-content: center; padding: 0 .8rem; margin-bottom: 2.2rem; }
+    .sbc-radio { width: 100%; max-width: 23rem; }
+    .sbc-radio-buttons { margin: .6rem 0 .5rem; }
+    .sbc-deck { height: 8.4rem; margin-bottom: .7rem; padding-top: .5rem; }
+    .sbc-screen { height: 4rem; margin-bottom: .45rem; }
+    .sbc-volume { top: 8.8rem; }
+    .sbc-radio::after { top: 10.7rem; }
+
+    /* the ball comes down between the lettering and the archive, and stops above the pile */
+    --ball-x: calc(27.5vw + 66px);
+    --ball-y: 11.7rem;
+    --ball-size: .72;
+    --ball-bottom: 236;
+  }
+  /* phones with their browser's bars showing: smaller lettering, and the ball stays beside it */
+  @media (orientation: portrait) and (max-height: 819px) {
+    .sbc-letter { font-size: 1.85rem; }
+    .sbc-badge.sbc-portal { height: 5rem; }
+    .sbc-machines { margin-bottom: 1.9rem; }
+    .sbc-deck { height: 7.8rem; }
+    --ball-x: calc(27.5vw + 47px);
+    --ball-y: 3.2rem;
+    --ball-size: .6;
+    --ball-bottom: 0;
+  }
+  @media (orientation: portrait) and (max-height: 760px) {
+    .sbc-pile { padding: .5rem 1.3rem; }
+    .sbc-pile:not(:has(.sbc-sunset))::before { display: none; }
+  }
+  @media (orientation: portrait) and (max-height: 659px) {
+    .sbc-pile { --tape-w: 14rem; --tape-d: 9.4rem; }
+  }
+  @media (orientation: portrait) and (max-width: 379px) {
+    --ball-size: .5;
+  }
+  /* tablets held upright */
+  @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+    .sbc-letter { font-size: 5.6rem; }
+    .sbc-badge.sbc-portal { width: 24rem; height: 8rem; }
+    --ball-x: 87vw;
+    --ball-y: 14.6rem;
+    --ball-size: 1;
+    --ball-bottom: 0;
+  }
+  /* a phone on its side: the pile, then the name and the archive, then the radio */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .sbc-crayons,
+    .sbc-tv { display: none; }
+    .sbc-tapes { top: 0; bottom: auto; padding-top: .5rem; transition: none; }
+    .sbc-pile { margin-left: .8rem; padding: 1.95rem 1.2rem .5rem; }
+    .sbc-banner { left: 19.6rem; top: .9rem; }
+    .sbc-letter { font-size: 2.6rem; }
+    .sbc-badge.sbc-portal { left: 19.4rem; right: auto; top: 8.6rem; width: calc(100vw - 42.4rem); height: 5rem; }
+    .sbc-machines { justify-content: flex-end; padding: 0 .8rem; margin-bottom: 2.1rem; }
+    .sbc-radio { width: 21.4rem; }
+    --ball-x: calc(50vw - 1.8rem);
+    --ball-y: 17.3rem;
+    --ball-size: .62;
+  }
+  @media (orientation: landscape) and (max-height: 560px) and (max-width: 799px) {
+    .sbc-pile { --tape-w: 13rem; --tape-d: 8.7rem; }
+    .sbc-radio { width: 18.6rem; }
+    .sbc-banner { left: 17.2rem; }
+    .sbc-letter { font-size: 1.7rem; }
+    .sbc-badge.sbc-portal { left: 16.8rem; top: 5.8rem; width: calc(100vw - 37rem); min-width: 4rem; }
+    .sbc-badge::before { content: 'archive'; content: 'archive' / ''; }
+    --ball-x: calc(50vw - 1.6rem);
+    --ball-y: 14rem;
+    --ball-size: .5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sbc-app::before,
+    .sbc-app::after,
+    .sbc-disco,
+    .sbc-disco * { animation: none !important; transition: none; }
+  }
+}
+
+@keyframes oil-turn {
+  to { transform: rotate(1turn); }
+}
+@keyframes oil-lower {
+  from { transform: translateY(-110vh); }
+}

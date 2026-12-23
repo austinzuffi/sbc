@@ -18,7 +18,7 @@ import { version } from '../package.json';
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
 // The first is where a new visitor starts (pirate since 2026-12-19), and the crayons line up
 // in this order.
-const THEMES = ['pirate', 'classic', 'walnut', 'shore', 'jelly', 'ansi'];
+const THEMES = ['pirate', 'classic', 'walnut', 'shore', 'jelly', 'ansi', 'oil'];
 
 // The theme is shared with the rest of the club through the sbc_theme cookie on the whole
 // softboys.club domain: pioneer opens in the same theme (classic is its green), and backstage

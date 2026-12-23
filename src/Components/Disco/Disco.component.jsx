@@ -81,7 +81,7 @@ const Disco = ({spinTheBall}) => {
   }, [])
 
   return (
-    <Container>
+    <Container className="sbc-disco">
       <Light id="discoBallLight"></Light>
       <Dangle />
       <DiscoBall id="ball" $spinTheBall={spinTheBall}>
@@ -94,7 +94,12 @@ const Disco = ({spinTheBall}) => {
 // Where the bottom of the ball ends up once it has lowered, in px from the top of the player,
 // so the tape pile can move out of its way on phones. Follows Container below: it starts at
 // top -13%, is 300px tall, lowers by 60% of that, and the ball is the first 100px of it.
-export const discoBallBottom = (playerHeight) => playerHeight * -0.13 + 300 * 0.6 + 100;
+// A theme that hangs the ball somewhere else says where it ends with --ball-bottom (a plain
+// number of px; 0 when it's out of the pile's way), as oil.css does.
+export const discoBallBottom = (playerHeight) => {
+  const own = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ball-bottom'));
+  return Number.isNaN(own) ? playerHeight * -0.13 + 300 * 0.6 + 100 : own;
+};
 
 const Container = styled.div`
   position: absolute;

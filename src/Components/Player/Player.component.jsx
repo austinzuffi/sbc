@@ -73,7 +73,13 @@ const Player = ({ tracks, channels }) => {
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    // another theme can have a taller banner or radio
+    const themes = new MutationObserver(measure);
+    themes.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    return () => {
+      window.removeEventListener('resize', measure);
+      themes.disconnect();
+    };
   }, [phone, isLoaded]);
 
   // the tapes not in the radio, lying in a pile with their spines out

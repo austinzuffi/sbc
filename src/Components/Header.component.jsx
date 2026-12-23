@@ -14,9 +14,10 @@ import portalShore from '../Images/portal-shore.png';
 import portalJelly from '../Images/portal-jelly.png';
 import portalAnsi from '../Images/portal-ansi.png';
 import portalPirate from '../Images/portal-pirate.png';
+import portalOil from '../Images/portal-oil.png';
 
 // the archive has no classic theme of its own; classic shows it in its usual green
-const PORTALS = { walnut: portalWalnut, shore: portalShore, jelly: portalJelly, ansi: portalAnsi, pirate: portalPirate };
+const PORTALS = { walnut: portalWalnut, shore: portalShore, jelly: portalJelly, ansi: portalAnsi, pirate: portalPirate, oil: portalOil };
 
 const WORDS = ['SOFT', 'BOYS', 'CLUB'];
 const COUNT = WORDS.join('').length;

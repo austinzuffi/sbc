@@ -7,6 +7,7 @@ import './themes/shore.css';
 import './themes/jelly.css';
 import './themes/ansi.css';
 import './themes/pirate.css';
+import './themes/oil.css';
 import './themes/vcr.css';
 
 createRoot(document.getElementById('root')).render(<App />);

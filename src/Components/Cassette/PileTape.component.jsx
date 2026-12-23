@@ -69,6 +69,24 @@ const PileTape = ({ track, index, activeTrack, setActiveTrack, constraintsRef })
     return () => window.removeEventListener('resize', settle);
   });
 
+  // Framer Motion also moves a tape when the tape or the window changes size, to keep its share
+  // of the way between the drag limits. A tape in the pile belongs where the page puts it, so
+  // put it back (the oil theme's tapes can be smaller, and change as you pick its crayon).
+  const lying = useRef(true);
+  lying.current = !out;
+  useEffect(() => {
+    const home = () => requestAnimationFrame(() => {
+      if (!lying.current || dragging.current || !face.current) return;
+      x.jump(0);
+      y.jump(0);
+      z.set(restZ());
+    });
+    const sizes = new ResizeObserver(home);
+    sizes.observe(face.current);
+    if (constraintsRef.current) sizes.observe(constraintsRef.current);
+    return () => sizes.disconnect();
+  }, []);
+
   const load = () => { if (!activeTrack) setActiveTrack(track); };
 
   return (

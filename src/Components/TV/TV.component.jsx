@@ -136,8 +136,8 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             {visualizer && radioOn && (
               <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>
             )}
-            {power && showing && <Osd>{`CH ${number} ${channel.station || ''}`}</Osd>}
-            {message && <Osd role="status">{message}</Osd>}
+            {power && showing && <Osd className="sbc-tv-osd">{`CH ${number} ${channel.station || ''}`}</Osd>}
+            {message && <Osd className="sbc-tv-osd" role="status">{message}</Osd>}
             <Glare />
           </Glass>
         </Tube>

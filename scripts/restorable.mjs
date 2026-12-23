@@ -3,7 +3,8 @@
 // file back. This puts it first. For a backup from before this was fixed (Dec 2026):
 //   node scripts/restorable.mjs backups/<file>.sql
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 
@@ -31,6 +32,17 @@ export function fixFile(file) {
   const sql = restorable(readFileSync(file, 'utf8'));
   writeFileSync(file, sql);
   return checkRestores(sql);
+}
+
+// A fresh export (backup.mjs): put in an order D1 takes back, tried out here, and only then are
+// all but the last 10 thrown out.
+export function keep(file) {
+  if (!statSync(file).size) throw new Error('The backup came out empty.');
+  const members = fixFile(file);
+  const dir = dirname(file);
+  const ours = readdirSync(dir).filter((f) => /^sbc-backstage-[\d-]+\.sql$/.test(f)).sort();
+  for (const old of ours.slice(0, -10)) unlinkSync(join(dir, old));
+  return `Saved ${file} (${statSync(file).size} bytes, ${members} members)`;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

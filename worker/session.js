@@ -64,7 +64,11 @@ const CODE_LOGIN_MINUTES = 30;
 export const passwordNeeded = (user) => !(user.code_at && user.code_at > now() - CODE_LOGIN_MINUTES * 60);
 
 export async function needPassword(env, user, password) {
-  if (!password) throw new Oops(400, 'Type your current password too.');
+  if (!password) {
+    throw new Oops(400, user.code_at && passwordNeeded(user)
+      ? 'Type your current password. Forgotten it? Check out, then log in with "Text me a code instead" again.'
+      : 'Type your current password too.', { passwordNeeded: true });
+  }
   const tried = await count(env, { [`pass:${user.id}`]: 10 }, 900);
   if (!tried) throw new Oops(429, 'Too many wrong tries. Wait 15 minutes.');
   if (!(await checkPassword(String(password), user.pass_hash))) throw new Oops(401, 'Wrong password.');

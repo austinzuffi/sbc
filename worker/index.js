@@ -65,7 +65,7 @@ export default {
     try {
       return await (isApi ? api(request, env, ctx, url) : page(request, env, url));
     } catch (e) {
-      if (e instanceof Oops) return json({ error: e.message }, e.status);
+      if (e instanceof Oops) return json({ error: e.message, ...e.more }, e.status);
       // Anything that breaks unexpectedly is mailed to the admin.
       console.error(e.stack || e);
       ctx.waitUntil(reportError(env, e, request));

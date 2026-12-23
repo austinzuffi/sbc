@@ -17,7 +17,8 @@ window.club = (function () {
     }
     const out = await res.json().catch(() => ({ error: 'Something went wrong. Try again in a minute.' }));
     if (out.devCode) console.log('[local test] code:', out.devCode);
-    if (!res.ok) throw new Error(out.error || 'Something went wrong.');
+    // passwordNeeded: it wants the current password, which the page may not have asked for
+    if (!res.ok) throw Object.assign(new Error(out.error || 'Something went wrong.'), { passwordNeeded: !!out.passwordNeeded });
     return out;
   }
 

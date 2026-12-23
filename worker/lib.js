@@ -3,9 +3,10 @@
 export const now = () => Math.floor(Date.now() / 1000);
 
 // Something the visitor can act on, said on the page. Anything else thrown is a crash: it is
-// mailed to the admin (alerts.js) and the page only says "Something went wrong".
+// mailed to the admin (alerts.js) and the page only says "Something went wrong". more: anything
+// else the page needs to know, sent along.
 export class Oops extends Error {
-  constructor(status, message) { super(message); this.status = status; }
+  constructor(status, message, more) { super(message); this.status = status; this.more = more; }
 }
 
 export const json = (body, status = 200, headers = {}) =>

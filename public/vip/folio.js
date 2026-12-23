@@ -53,6 +53,10 @@
     });
   }
 
+  // With a texted code it isn't asked, but that runs out while the page is open: then it's asked
+  // after all.
+  const orAskCurrent = (e) => { if (e.passwordNeeded) askCurrent(true); throw e; };
+
   // The parts that change with the switches: the number and the texts.
   function show(u) {
     me = u;
@@ -175,7 +179,7 @@
         phone: phoneForm.phone.value,
         current: phoneForm.current.value,
         ...(siteKey && { turnstile: botCheck.token('phone-turnstile') }),
-      });
+      }).catch(orAskCurrent);
     phoneStep(out.id || null);
     if (out.id) return;
     phoneForm.reset();
@@ -186,7 +190,7 @@
   // ---- password ----
   $('#pw-want').addEventListener('click', () => { $('#pw-form').hidden = false; $('#pw-form input:enabled').focus(); });
   onSend($('#pw-form'), async (f) => {
-    await api('password', { password: f.get('password'), current: f.get('current') });
+    await api('password', { password: f.get('password'), current: f.get('current') }).catch(orAskCurrent);
     askCurrent(true);
     $('#pw-form').hidden = true;
     $('#pw-form').reset();

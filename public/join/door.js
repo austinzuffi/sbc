@@ -152,7 +152,15 @@
 
   const pw = $('#password-form');
   onSend(pw, async (f) => {
-    await api('password', { password: f.get('password') });
+    try {
+      await api('password', { password: f.get('password') });
+    } catch (e) {
+      if (!e.passwordNeeded) throw e;
+      // the code let them do without the old one for a while only: back for another
+      show('login');
+      error($('#login-form'), "It's been too long since your code to set a new password. Ask for another one.");
+      return;
+    }
     goNext();
   });
 

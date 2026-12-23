@@ -1,7 +1,9 @@
 // What the December 2026 security audit found, one test each: every one failed before its fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { club } from './club.mjs';
 import { page } from './page.mjs';
@@ -44,6 +46,12 @@ const NOON = { apis: ['Date'], now: new Date('2026-12-22T20:00:00Z') };   // Pac
 const newPhone = (phone, more) => ({ phone, current: 'secret', turnstile: 'human', ...more });
 const codeFor = (username) => ({ username, turnstile: 'human' });
 const statuses = (list) => list.reduce((n, { status }) => ({ ...n, [status]: (n[status] || 0) + 1 }), {});
+const until = async (done) => {
+  for (const end = performance.now() + 10e3; !done();) {
+    assert.ok(performance.now() < end, 'it never came');
+    await new Promise((r) => { setTimeout(r, 1); });
+  }
+};
 const atOnce = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
 
 // D1 answers over a network, so other requests get in between: the in-memory one gives way too.
@@ -271,6 +279,74 @@ test('an old password still being checked while a new one is saved lets nobody i
   go();
   assert.equal((await login).status, 401);
   assert.equal((await late.api('status')).user, null);
+});
+
+test('the same goes for a texted code', async () => {
+  const c = club();
+  const m = await c.join('bird', { phone: PHONE });
+  const late = c.visitor('198.51.100.9');
+  const { id } = await late.api('login/code', codeFor('bird'));
+  const { prepare } = c.env.DB;
+  c.env.DB.prepare = (sql) => {
+    const s = prepare(sql);
+    if (!/^SELECT username, pass_hash/.test(sql)) return s;
+    // the new password is saved just after the code login has read the old one
+    return { bind: (...a) => ({ first: async () => {
+      const row = await s.bind(...a).first();
+      assert.equal((await m.api('password', { password: 'better', current: 'secret' })).status, 200);
+      return row;
+    } }) };
+  };
+  assert.equal((await late.api('login/code/confirm', { id, code: c.lastCode() })).status, 401);
+  assert.equal((await late.api('status')).user, null);
+});
+
+test('a texted code does instead of the password for half an hour, and the pages say so after', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  await c.join('bird', { phone: PHONE });
+  const later = (minutes) => t.mock.timers.setTime(Date.now() + minutes * 60e3);
+  const v = c.visitor('198.51.100.9');
+  const door = await page(v, 'https://softboys.club/join/', ['club.js', 'join/door.js']);
+  const login = door.$('#login-form');
+  login.username.value = 'bird';
+  // the name is read from the box itself there
+  login.querySelector('input[name="username"]').value = 'bird';
+  const codeLogin = async () => {
+    door.$('#want-code').fire('click');
+    door.loaded();
+    await door.settle();
+    if (door.$('#code').hidden) { door.$('#want-code').fire('click'); await door.settle(); }
+    door.$('#code-form').code.value = c.lastCode();
+    door.$('#code-form').fire('submit');
+    await door.settle();
+    assert.equal(door.$('#new-password').hidden, false);
+  };
+  await codeLogin();
+  const folio = await page(v, 'https://vip.softboys.club/', ['club.js', 'vip/folio.js']);
+  assert.equal(folio.$('[data-current]').hidden, true);
+  later(31);
+
+  const form = folio.$('#pw-form');
+  form.password.value = 'better';
+  form.fire('submit');
+  await folio.settle();
+  assert.match(form.querySelector('.error').textContent, /Forgotten it\? Check out/);
+  assert.equal(folio.$('[data-current]').hidden, false);
+
+  const pw = door.$('#password-form');
+  pw.password.value = 'better';
+  pw.fire('submit');
+  await door.settle();
+  assert.deepEqual([door.$('#new-password').hidden, door.$('#login').hidden], [true, false]);
+  assert.match(login.querySelector('.error').textContent, /too long since your code/);
+  assert.equal(door.went.length, 0);
+  await codeLogin();
+  pw.password.value = 'better';
+  pw.fire('submit');
+  await door.settle();
+  assert.deepEqual(door.went, ['https://pioneer.softboys.club/']);
+  assert.equal((await c.visitor().api('login', { username: 'bird', password: 'better' })).status, 200);
 });
 
 test('a login code is no good once the number, the password or the member has changed', async () => {
@@ -529,7 +605,7 @@ test('a dispatch cut short says so, and the rest can be sent without texting any
     return Response.json({}, { status: 201 });
   };
   boss.api('dispatch', { body: 'party', expect: 12 });      // never answers
-  while (c.sent.length < 7) await new Promise((r) => { setImmediate(r); });
+  await until(() => c.sent.length >= 7);
   c.waits.length = 0;                                       // and nobody waits for it
   const [now] = (await boss.api('dispatch')).recent;
   assert.equal(now.state, 'sending');
@@ -595,7 +671,7 @@ test('a slow send that wakes up again leaves alone who was texted meanwhile', as
     return Response.json({}, { status: 201 });
   };
   const first = boss.api('dispatch', { body: 'party', expect: 12 });
-  while (c.sent.length < 4) await new Promise((r) => { setImmediate(r); });
+  await until(() => c.sent.length >= 4);
   c.waits.length = 0;
   t.mock.timers.setTime(Date.now() + 130e3);
   const [{ id, state, rest }] = (await boss.api('dispatch')).recent;
@@ -680,7 +756,7 @@ test('while the rest is going out, the same text can\'t be sent afresh', async (
   const held = new Promise((r) => { go = r; });
   c.routes['api.twilio.com'] = async (r) => { c.sent.push({ to: (await r.formData()).get('To') }); await held; return Response.json({}, { status: 201 }); };
   const rest = boss.api('dispatch/rest', { id });
-  while (c.sent.length < 2) await new Promise((r) => { setImmediate(r); });
+  await until(() => c.sent.length >= 2);
   c.waits.length = 0;
   assert.equal((await boss.api('dispatch', { body: 'party', expect: 2 })).status, 409);
   go();
@@ -694,7 +770,7 @@ test('a dispatch goes on when the page that sent it goes away', async (t) => {
   const held = new Promise((r) => { go = r; });
   c.routes['api.twilio.com'] = async (r) => { await held; c.sent.push({ to: (await r.formData()).get('To') }); return Response.json({}, { status: 201 }); };
   boss.api('dispatch', { body: 'party', expect: 8 });       // nobody waits for the answer
-  for (let i = 0; i < 200 && !c.waits.length; i++) await new Promise((r) => { setTimeout(r, 5); });
+  await until(() => c.waits.length);
   assert.equal(c.waits.length, 1);                          // but Cloudflare was asked to
   const work = c.waits[0];
   go();
@@ -708,7 +784,7 @@ test('a send that died is closed after a day, as it stands', async (t) => {
   const { c, boss } = await crowd(7);
   c.routes['api.twilio.com'] = () => new Promise(() => {});
   boss.api('dispatch', { body: 'party', expect: 7 });
-  for (let i = 0; i < 200 && !c.waits.length; i++) await new Promise((r) => { setTimeout(r, 5); });
+  await until(() => c.waits.length);
   c.waits.length = 0;
   c.routes['icecast.softboys.club'] = () => Response.json({ icestats: {} });
   t.mock.timers.setTime(Date.now() + 25 * 3600e3);
@@ -1062,7 +1138,7 @@ test('a made-up title doesn\'t keep the Worker busy', async () => {
 });
 
 test('a backup can be put back', async () => {
-  const { restorable, checkRestores } = await import('../scripts/restorable.mjs');
+  const { restorable, checkRestores, keep } = await import('../scripts/restorable.mjs');
   const c = club();
   await c.join('bird');
   // the way D1 writes one: every table in the order it was made, rows and all
@@ -1073,4 +1149,19 @@ test('a backup can be put back', async () => {
   assert.throws(() => checkRestores(dump), /no such table/);
   assert.equal(checkRestores(restorable(dump)), 1);
   assert.equal(restorable(restorable(dump)), restorable(dump));
+
+  // what npm run backup does with the file it was given
+  const dir = mkdtempSync(join(tmpdir(), 'sbc-test-'));
+  try {
+    const name = (day) => join(dir, `sbc-backstage-2026-12-${10 + day}-00-00-00.sql`);
+    for (let day = 0; day < 12; day++) writeFileSync(name(day), dump);
+    assert.match(keep(name(11)), /, 1 members\)$/);
+    assert.equal(checkRestores(readFileSync(name(11), 'utf8')), 1);
+    assert.deepEqual([readdirSync(dir).length, readdirSync(dir)[0]], [10, 'sbc-backstage-2026-12-12-00-00-00.sql']);
+    writeFileSync(name(12), 'half a fi');
+    assert.throws(() => keep(name(12)));
+    assert.equal(readdirSync(dir).length, 11);
+    writeFileSync(name(13), '');
+    assert.throws(() => keep(name(13)), /empty/);
+  } finally { rmSync(dir, { recursive: true }); }
 });

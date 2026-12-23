@@ -37,6 +37,9 @@ function quietHours() {
   return hour < 8 || hour >= 21;
 }
 
+// The same text was sent again since, to everyone on the list then: this one's rest is done with.
+const SENT_AGAIN = 'EXISTS (SELECT 1 FROM dispatches n WHERE n.body = d.body AND n.id > d.id)';
+
 const REFUSAL = 'The dispatch desk is house only.';
 
 export async function desk({ request, env }) {
@@ -44,12 +47,13 @@ export async function desk({ request, env }) {
   const [reach, recent] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(kind = 'text'), 0) AS text FROM (${PEOPLE})`),
     env.DB.prepare(
-      // failed: not reached (so far). rest: how many of those can still be sent to.
-      `SELECT d.id, d.body, d.recipients, d.sent_at, u.username AS sent_by,
+      // failed: not reached (so far). unsure: Twilio never answered. rest: how many of the failed
+      // can still be sent to.
+      `SELECT d.id, d.body, d.recipients, d.unsure, d.sent_at, u.username AS sent_by,
          CASE WHEN d.sending_since IS NULL THEN d.failed
            ELSE (SELECT COUNT(*) FROM dispatch_texts x WHERE x.dispatch_id = d.id AND NOT x.tried) END AS failed,
          CASE WHEN d.sending_since > ?1 THEN 'sending' WHEN d.sending_since IS NOT NULL THEN 'cut short' END AS state,
-         (SELECT COUNT(*) FROM dispatch_texts x WHERE x.dispatch_id = d.id AND NOT x.tried AND d.sent_at > ?2
+         (SELECT COUNT(*) FROM dispatch_texts x WHERE x.dispatch_id = d.id AND NOT x.tried AND d.sent_at > ?2 AND NOT ${SENT_AGAIN}
            AND x.phone IN (SELECT phone FROM (${PEOPLE}))) AS rest
        FROM dispatches d LEFT JOIN users u ON u.id = d.sent_by ORDER BY d.sent_at DESC LIMIT 20`
     ).bind(now() - CUT_SHORT, now() - DAY),
@@ -87,8 +91,8 @@ export async function send({ request, env, ctx, body }) {
   }
 
   // Logged first, with everyone it's for, so a send cut short still shows up. The same text twice
-  // in 10 minutes is a double press, not a second dispatch (unless it reached nobody), and the
-  // same id is the same message however late: checked in the insert itself, so two presses
+  // in 10 minutes (or while it's going out) is a double press, not a second dispatch (unless it
+  // reached nobody), and the same id is the same message however late: checked in the insert itself, so two presses
   // arriving together can't both get through.
   const text = fullText(message);
   const t = now();
@@ -97,8 +101,8 @@ export async function send({ request, env, ctx, body }) {
     env.DB.prepare(
       `INSERT INTO dispatches (body, recipients, failed, sent_by, sent_at, sending_since, send_id) SELECT ?1, ?2, 0, ?3, ?4, ?4, ?6
        WHERE NOT EXISTS (SELECT 1 FROM dispatches WHERE send_id = ?6
-         OR (body = ?1 AND sent_at > ?5 AND (sending_since IS NOT NULL OR failed < recipients))) RETURNING id`
-    ).bind(text, people.length, user.id, t, t - 600, sendId),
+         OR (body = ?1 AND (sending_since > ?7 OR (sent_at > ?5 AND (sending_since IS NOT NULL OR failed < recipients))))) RETURNING id`
+    ).bind(text, people.length, user.id, t, t - 600, sendId, t - CUT_SHORT),
     env.DB.prepare(
       `INSERT INTO dispatch_texts (dispatch_id, phone) SELECT d.id, p.value FROM dispatches d, json_each(?2) p
        WHERE d.send_id = ?1 AND d.sent_at = ?3 AND NOT EXISTS (SELECT 1 FROM dispatch_texts x WHERE x.dispatch_id = d.id)`
@@ -118,7 +122,8 @@ export async function sendRest({ request, env, ctx, body }) {
   const t = now();
   // Taken in one step, so two presses can't both send it.
   const row = await env.DB.prepare(
-    `UPDATE dispatches SET sending_since = ?2 WHERE id = ?1 AND sent_at > ?3 AND (sending_since IS NULL OR sending_since <= ?4)
+    `UPDATE dispatches AS d SET sending_since = ?2 WHERE id = ?1 AND sent_at > ?3 AND (sending_since IS NULL OR sending_since <= ?4)
+       AND NOT ${SENT_AGAIN}
        AND EXISTS (SELECT 1 FROM dispatch_texts WHERE dispatch_id = ?1 AND NOT tried) RETURNING id, body`
   ).bind(Number(body.id) || 0, t, t - DAY, t - CUT_SHORT).first();
   if (!row) throw new Oops(409, 'Nobody is left to send that one to, or it is still going out.');
@@ -132,36 +137,47 @@ export async function sendRest({ request, env, ctx, body }) {
 async function deliver(env, ctx, id, text, phones) {
   const work = textAll(env, id, text, phones);
   ctx.waitUntil(work.catch(() => {}));
-  const { failed, stopped } = await work;
-  return json({ ok: true, sent: phones.length - failed, failed, stopped, text });
+  return json({ ok: true, ...(await work), text });
 }
 
 async function textAll(env, id, text, phones) {
   const mark = (list, tried) => env.DB.prepare(
     'UPDATE dispatch_texts SET tried = ? WHERE dispatch_id = ? AND phone IN (SELECT value FROM json_each(?))'
   ).bind(tried, id, JSON.stringify(list)).run();
-  let failed = 0;
+  const sent = [];
+  const refused = [];
+  const unsure = [];
   const stopped = [];
   for (let i = 0; i < phones.length; i += AT_ONCE) {
-    const group = phones.slice(i, i + AT_ONCE);
-    // Marked before they're texted: cut off here, a few may miss it, but nobody gets it twice.
-    await mark(group, 1);
-    const missed = [];
-    await Promise.all(group.map((phone) => sendText(env, phone, text).catch((e) => {
-      missed.push(phone);
+    // Marked before they're texted, and only the ones nobody has marked yet: cut off here, a few
+    // may miss it, but nobody gets it twice, even if a send thought dead wakes up again.
+    const [, claimed] = await env.DB.batch([
+      env.DB.prepare('UPDATE dispatches SET sending_since = ? WHERE id = ? AND sending_since IS NOT NULL').bind(now(), id),
+      env.DB.prepare(
+        `UPDATE dispatch_texts SET tried = 1 WHERE dispatch_id = ? AND NOT tried
+           AND phone IN (SELECT value FROM json_each(?)) RETURNING phone`
+      ).bind(id, JSON.stringify(phones.slice(i, i + AT_ONCE))),
+    ]);
+    const no = [];
+    const maybe = [];
+    await Promise.all(claimed.results.map(({ phone }) => sendText(env, phone, text).then(() => sent.push(phone), (e) => {
+      (e.refused ? no : maybe).push(phone);
       console.error('dispatch text failed', `…${phone.slice(-4)}`, e.message);
       // They texted STOP and we missed it: Twilio won't send, so the database learns it here.
       if (e.twilioCode === TWILIO_UNSUBSCRIBED) stopped.push(phone);
     })));
-    if (missed.length) await mark(missed, 0);
-    failed += missed.length;
+    if (no.length) await mark(no, 0);
+    if (maybe.length) await mark(maybe, 2);
+    refused.push(...no);
+    unsure.push(...maybe);
   }
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE dispatches SET sending_since = NULL,
-         failed = (SELECT COUNT(*) FROM dispatch_texts WHERE dispatch_id = ?1 AND NOT tried) WHERE id = ?1`
+         failed = (SELECT COUNT(*) FROM dispatch_texts WHERE dispatch_id = ?1 AND NOT tried),
+         unsure = (SELECT COUNT(*) FROM dispatch_texts WHERE dispatch_id = ?1 AND tried = 2) WHERE id = ?1`
     ).bind(id),
     ...stopped.flatMap((phone) => stopStatements(env, phone, now())),
   ]);
-  return { failed, stopped: stopped.length };
+  return { sent: sent.length, failed: refused.length, unsure: unsure.length, stopped: stopped.length };
 }

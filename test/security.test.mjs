@@ -458,6 +458,142 @@ test('a dispatch that reached nobody may be sent again at once', async (t) => {
   assert.equal((await boss.api('dispatch', { body: 'party', expect: 1 })).status, 409);
 });
 
+test('a slow send that wakes up again leaves alone who was texted meanwhile', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(12);
+  let wake;
+  const slowly = new Promise((r) => { wake = r; });
+  let asked = 0;
+  c.routes['api.twilio.com'] = async (r) => {
+    const to = (await r.formData()).get('To');
+    if (++asked === 3) await slowly;
+    c.sent.push({ to });
+    return Response.json({}, { status: 201 });
+  };
+  const first = boss.api('dispatch', { body: 'party', expect: 12 });
+  while (c.sent.length < 4) await new Promise((r) => { setImmediate(r); });
+  c.waits.length = 0;
+  t.mock.timers.setTime(Date.now() + 130e3);
+  const [{ id, state, rest }] = (await boss.api('dispatch')).recent;
+  assert.deepEqual([state, rest], ['cut short', 7]);
+  assert.equal((await boss.api('dispatch/rest', { id })).sent, 7);
+  wake();
+  assert.equal((await first).sent, 5);
+  assert.deepEqual([c.sent.length, twice(c.sent)], [12, 0]);
+  assert.deepEqual((({ state: s, failed }) => [s, failed])((await boss.api('dispatch')).recent[0]), [null, 0]);
+});
+
+test('a send that takes long but keeps going isn\'t called cut short', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(12);
+  const { 'api.twilio.com': none } = c.routes;
+  const states = [];
+  c.routes['api.twilio.com'] = async () => {
+    t.mock.timers.setTime(Date.now() + 14e3);
+    states.push(c.sql('SELECT ? - sending_since AS age FROM dispatches', Math.floor(Date.now() / 1000))[0].age);
+    return Response.json({}, { status: 201 });
+  };
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 12 })).sent, 12);
+  c.routes['api.twilio.com'] = none;
+  assert.ok(Math.max(...states) < 120, String(states));
+});
+
+test('when Twilio never answers, the text may have gone out: it isn\'t sent again', async (t) => {
+  t.mock.timers.enable(NOON);
+  const waited = [];
+  t.mock.method(AbortSignal, 'timeout', (ms) => { waited.push(ms); return AbortSignal.abort(new Error('timed out')); });
+  const { c, boss } = await crowd(3);
+  c.routes['api.twilio.com'] = async (r) => {
+    const to = (await r.formData()).get('To');
+    if (to.endsWith('112')) return Response.json({ code: 30001 }, { status: 503 });
+    c.sent.push({ to });
+    if (to.endsWith('111')) throw new TypeError('Network connection lost.');
+    return Response.json({}, { status: 201 });
+  };
+  // the page says so too
+  const p = await page(boss, 'https://vip.softboys.club/dispatch/', ['club.js', 'vip/dispatch/dispatch.js']);
+  const form = p.$('#send-form');
+  form.body.value = 'party';
+  form.body.fire('input');
+  form.fire('submit');
+  t.mock.timers.setTime(Date.now() + 1500);
+  form.fire('submit');
+  await p.settle();
+  assert.match(p.$('#sent').textContent, /^Sent to 1 person\. 1 didn't go through\. 1 may not have arrived/);
+  assert.equal(p.$('#log').children[0].children[2].textContent, '1/3 sent, 1 unsure');
+  const [{ id, failed, unsure, rest }] = (await boss.api('dispatch')).recent;
+  assert.deepEqual([failed, unsure, rest], [1, 1, 1]);
+  await boss.api('dispatch/rest', { id });
+  assert.equal(twice(c.sent), 0);
+  assert.ok(waited.length && waited.every((ms) => ms <= 20000));   // it doesn't wait for ever
+});
+
+test('once the same text went to everyone, the one that failed before has no rest', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(3);
+  const { 'api.twilio.com': none } = c.routes;
+  c.routes['api.twilio.com'] = () => Response.json({ code: 20003 }, { status: 401 });
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 3 })).failed, 3);
+  const [{ id, rest }] = (await boss.api('dispatch')).recent;
+  assert.equal(rest, 3);
+  c.routes['api.twilio.com'] = none;
+  t.mock.timers.setTime(Date.now() + 60e3);
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 3 })).sent, 3);
+  const { recent } = await boss.api('dispatch');
+  assert.deepEqual(recent.map((d) => [d.failed, d.rest]), [[0, 0], [3, 0]]);
+  assert.equal((await boss.api('dispatch/rest', { id })).status, 409);
+  assert.equal(twice(c.sent), 0);
+});
+
+test('while the rest is going out, the same text can\'t be sent afresh', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(2);
+  c.routes['api.twilio.com'] = () => Response.json({}, { status: 401 });
+  await boss.api('dispatch', { body: 'party', expect: 2 });
+  const [{ id }] = (await boss.api('dispatch')).recent;
+  t.mock.timers.setTime(Date.now() + 11 * 60e3);
+  let go;
+  const held = new Promise((r) => { go = r; });
+  c.routes['api.twilio.com'] = async (r) => { c.sent.push({ to: (await r.formData()).get('To') }); await held; return Response.json({}, { status: 201 }); };
+  const rest = boss.api('dispatch/rest', { id });
+  while (c.sent.length < 2) await new Promise((r) => { setImmediate(r); });
+  c.waits.length = 0;
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 2 })).status, 409);
+  go();
+  assert.equal((await rest).sent, 2);
+});
+
+test('a dispatch goes on when the page that sent it goes away', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(8);
+  let go;
+  const held = new Promise((r) => { go = r; });
+  c.routes['api.twilio.com'] = async (r) => { await held; c.sent.push({ to: (await r.formData()).get('To') }); return Response.json({}, { status: 201 }); };
+  boss.api('dispatch', { body: 'party', expect: 8 });       // nobody waits for the answer
+  for (let i = 0; i < 200 && !c.waits.length; i++) await new Promise((r) => { setTimeout(r, 5); });
+  assert.equal(c.waits.length, 1);                          // but Cloudflare was asked to
+  const work = c.waits[0];
+  go();
+  await work;
+  assert.equal(c.sent.length, 8);
+  assert.equal(c.sql('SELECT sending_since FROM dispatches')[0].sending_since, null);
+});
+
+test('a send that died is closed after a day, as it stands', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(7);
+  c.routes['api.twilio.com'] = () => new Promise(() => {});
+  boss.api('dispatch', { body: 'party', expect: 7 });
+  for (let i = 0; i < 200 && !c.waits.length; i++) await new Promise((r) => { setTimeout(r, 5); });
+  c.waits.length = 0;
+  c.routes['icecast.softboys.club'] = () => Response.json({ icestats: {} });
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  await c.cron('*/5 * * * *', Date.parse('2026-12-23T21:00:00Z'));
+  const [{ state, failed, rest }] = (await boss.api('dispatch')).recent;
+  assert.deepEqual([state, failed, rest], [null, 2, 0]);
+  assert.equal(c.sql('SELECT * FROM dispatch_texts').length, 0);
+});
+
 // the desk's own page, with someone at the keys
 async function atTheDesk(t, wire) {
   t.mock.timers.enable(NOON);
@@ -479,6 +615,25 @@ test('the desk: a double click arms the button, no more', async (t) => {
   assert.equal(c.sent.length, 0);
   later(1500);
   await press();
+  assert.equal(c.sent.length, 2);
+});
+
+test('the desk: a double click on "Send to the other" arms it, no more', async (t) => {
+  const { c, p, type, send, later } = await atTheDesk(t);
+  const { 'api.twilio.com': none } = c.routes;
+  c.routes['api.twilio.com'] = () => Response.json({ code: 20003 }, { status: 401 });
+  type('party');
+  await send();
+  c.routes['api.twilio.com'] = none;
+  const rest = p.$('#log').children[0].children.at(-1);
+  assert.equal(rest.textContent, 'Send to the other 2');
+  rest.fire('click'); rest.fire('click');
+  await p.settle();
+  assert.equal(rest.textContent, 'Really text 2 people?');
+  assert.equal(c.sent.length, 0);
+  later(1500);
+  rest.fire('click');
+  await p.settle();
   assert.equal(c.sent.length, 2);
 });
 

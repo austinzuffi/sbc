@@ -16,7 +16,8 @@ export async function tidy(env) {
     env.DB.prepare('DELETE FROM codes WHERE created_at < ?').bind(old),
     env.DB.prepare(
       `UPDATE dispatches SET sending_since = NULL,
-         failed = (SELECT COUNT(*) FROM dispatch_texts WHERE dispatch_id = dispatches.id AND NOT tried)
+         failed = (SELECT COUNT(*) FROM dispatch_texts WHERE dispatch_id = dispatches.id AND NOT tried),
+         unsure = (SELECT COUNT(*) FROM dispatch_texts WHERE dispatch_id = dispatches.id AND tried = 2)
        WHERE sending_since < ?`
     ).bind(t - 86400),
     env.DB.prepare('DELETE FROM dispatch_texts WHERE dispatch_id IN (SELECT id FROM dispatches WHERE sent_at < ? AND sending_since IS NULL)').bind(t - 86400),

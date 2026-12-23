@@ -18,6 +18,9 @@ const twilioReady = (env) => !!(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN 
 // site without texts.
 export const textsLive = (env) => (isLocal(env) && env.TEXTS_OFF !== '1') || twilioReady(env);
 
+// Throws when it didn't go. refused: Twilio said no; without it (no answer in time, a dropped
+// connection) the text may have gone out all the same.
+const ANSWER_MS = 15000;
 export async function sendText(env, to, body) {
   if (isLocal(env)) { console.log(`[dev] text to ${to}: ${body}`); return; }
   if (!twilioReady(env)) throw new Error('Twilio is not set up');
@@ -25,11 +28,12 @@ export async function sendText(env, to, body) {
     method: 'POST',
     headers: { authorization: `Basic ${btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`)}` },
     body: new URLSearchParams({ To: to, MessagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID, Body: body }),
+    signal: AbortSignal.timeout(ANSWER_MS),
   });
   if (res.ok) return;
   // Only its status and code: Twilio's own words can quote the whole number, and this is logged.
   const { code } = await res.json().catch(() => ({}));
-  throw Object.assign(new Error(`Twilio ${res.status}${code ? `, code ${Number(code)}` : ''}`), { twilioCode: code });
+  throw Object.assign(new Error(`Twilio ${res.status}${code ? `, code ${Number(code)}` : ''}`), { refused: true, twilioCode: code });
 }
 
 // The texts switch on the folio. On records consent the same way the sign-up box does (time +

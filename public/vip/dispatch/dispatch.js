@@ -89,7 +89,8 @@
       const amt = document.createElement('span');
       amt.className = 'amt';
       amt.textContent = (d.state ? `${d.state}: ` : '')
-        + (d.failed || d.state ? `${d.recipients - d.failed}/${d.recipients} sent` : `${d.recipients} sent`);
+        + (d.failed || d.unsure || d.state ? `${d.recipients - d.failed - d.unsure}/${d.recipients} sent` : `${d.recipients} sent`)
+        + (d.unsure ? `, ${d.unsure} unsure` : '');
       const note = document.createElement('p');
       note.className = 'note pre';
       note.textContent = d.body;
@@ -158,7 +159,8 @@
       done();
       const sent = $('#sent');
       sent.textContent = `Sent to ${people(out.sent)}.`
-        + (out.failed ? ` ${out.failed} didn't go through${out.stopped ? ` (${out.stopped} had texted STOP, now taken off the list)` : ''}.` : '');
+        + (out.failed ? ` ${out.failed} didn't go through${out.stopped ? ` (${out.stopped} had texted STOP, now taken off the list)` : ''}.` : '')
+        + (out.unsure ? ` ${out.unsure} may not have arrived: Twilio never answered, so they won't be texted again.` : '');
       sent.hidden = false;
     } catch (err) {
       error(err.noReply ? 'The connection dropped. This may have gone out: check "Sent before" before sending again.' : err.message);

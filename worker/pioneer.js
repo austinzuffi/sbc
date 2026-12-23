@@ -14,17 +14,25 @@ import { COOKIE, currentUser, isAdmin, needUser } from './session.js';
 import { KEY_HEADER } from './whatbox.js';
 
 const PASS_PATH = /^\/c\/([^/]+)(\/.*)$/;
+// Share-link previews and their covers, the only thing here for everyone (nginx: location ^~ /s/).
+// Exact, because nginx reads %2f as a slash: /s/..%2fAlbum/ would be an album.
+const PUBLIC_PATH = /^\/s\/([\w-]{7}|[\w-]{8}\.(jpe?g|png|webp))$/;
+
+// Where the archive is: never taken from the visitor's address, whose port or scheme could
+// send the key somewhere else.
+const originOf = (env) => env.PIONEER_ORIGIN || 'https://pioneer.softboys.club';
 
 export async function pioneer(request, env) {
   const url = new URL(request.url);
   const pass = PASS_PATH.exec(url.pathname);
   if (pass) return viaPass(request, env, url, pass[1], pass[2]);
   const user = await currentUser(request, env);
-  const publicPath = url.pathname.startsWith('/s/');   // share-link previews stay public
+  const publicPath = ['GET', 'HEAD'].includes(request.method) && PUBLIC_PATH.test(url.pathname);
 
   const headers = new Headers(request.headers);
   headers.delete(KEY_HEADER);                           // never trust one from outside
   dropCookie(headers);                                  // the club login stays with the Worker
+  if (doorOpen(env)) headers.delete('authorization');   // the old shared logins are for a closed door
 
   if (user) {
     // [ rm -rf ] deletes whole albums: admins only.
@@ -45,8 +53,7 @@ export async function pioneer(request, env) {
   // Not logged in and the door closed: on to nginx without the key, which asks for the
   // shared logins as it always has.
 
-  const target = env.PIONEER_ORIGIN ? at(env.PIONEER_ORIGIN, url.pathname, url.search) : url;
-  const res = await fetch(target, {
+  const res = await fetch(at(originOf(env), url.pathname, url.search), {
     method: request.method,
     headers,
     body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
@@ -95,7 +102,7 @@ async function viaPass(request, env, url, pass, path) {
   dropCookie(headers);
   headers.delete('authorization');
   headers.set(KEY_HEADER, env.BACKSTAGE_KEY);
-  const origin = env.PIONEER_ORIGIN || url.origin;
+  const origin = originOf(env);
   const res = await fetch(at(origin, path, url.search), { method: request.method, headers, redirect: 'manual', cache: 'no-store' });
 
   const out = new Response(res.body, res);

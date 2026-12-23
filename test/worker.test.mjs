@@ -186,6 +186,19 @@ test('a cast pass reads, only reads, and only while genuine', async () => {
   assert.equal((await tv.go(`${base.replace('/c/1.', '/c/2.')}Album/`)).status, 401);
 });
 
+test('a cast pass never sends the key to another host', async () => {
+  const c = club();
+  const { base } = await (await c.join('bird')).api('cast-pass');
+  for (const path of ['/evil.example/x', './/evil.example/x', '%2e//evil.example/x', '\\evil.example/x']) {
+    const sent = c.upstream.length;
+    // a harness without this host may refuse the fetch; where it went is what counts
+    c.routes['evil.example'] = async () => new Response('evil');
+    await c.visitor().go(base + path);
+    assert.equal(c.upstream.length, sent + 1, path);
+    assert.equal(new URL(c.upstream.at(-1).url).hostname, 'pioneer.softboys.club', path);
+  }
+});
+
 test('the folio is for members, the desk for admins', async () => {
   const c = club();
   const V = 'https://vip.softboys.club';

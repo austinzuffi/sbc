@@ -365,6 +365,27 @@ test('the welcome comes once a day, and "yes" is an answer, not a sign-up', asyn
   assert.equal(await welcomed('+14155550177', 'JOIN'), true);
 });
 
+// ---- cast ----
+
+test('a cast pass ends with the account and with the password', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  const tv = c.visitor('198.51.100.9');
+  const cast = async () => {
+    const { base } = await m.api('cast-pass');
+    assert.equal((await tv.go(`${base}Album/`)).status, 200);
+    return base;
+  };
+  let base = await cast();
+  await m.api('password', { password: 'better', current: 'secret' });
+  assert.equal((await tv.go(`${base}Album/`)).status, 401);
+  base = await cast();
+  await m.api('leave', { password: 'better' });
+  assert.equal((await tv.go(`${base}Album/`)).status, 401);
+  await c.join('next');                                    // the same member number, not the same pass
+  assert.equal((await tv.go(`${base}Album/`)).status, 401);
+});
+
 // ---- mail to the admin ----
 
 test('fields that aren\'t text are refused, not a crash', async () => {

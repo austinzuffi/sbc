@@ -58,20 +58,22 @@ export function same(a, b) {
 }
 
 // Cast passes (worker/pioneer.js): "<user id>.<expires>.<signature>", signed with a key only the
-// Worker has, so a Chromecast can fetch pioneer without the member's login cookie.
+// Worker has, so a Chromecast can fetch pioneer without the member's login cookie. The member's
+// password hash is signed along: a new password, or leaving, ends the pass.
 async function passSignature(secret, body) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(`cast:${body}`))).slice(0, 22);
 }
 
-export async function makePass(secret, userId, expires) {
-  const body = `${userId}.${expires}`;
-  return `${body}.${await passSignature(secret, body)}`;
+export async function makePass(secret, user, expires) {
+  const body = `${user.id}.${expires}`;
+  return `${body}.${await passSignature(secret, `${body}.${user.pass_hash}`)}`;
 }
 
-// The user id when the pass is genuine and not expired, else null.
-export async function checkPass(secret, pass) {
+// Whether the pass is genuine and not expired. hashOf(user id): their password hash, or null.
+export async function checkPass(secret, pass, hashOf) {
   const m = /^(\d+)\.(\d+)\.([\w-]{22})$/.exec(pass || '');
-  if (!m || !secret || Number(m[2]) < Date.now() / 1000) return null;
-  return same(await passSignature(secret, `${m[1]}.${m[2]}`), m[3]) ? Number(m[1]) : null;
+  if (!m || !secret || Number(m[2]) < Date.now() / 1000) return false;
+  const hash = await hashOf(Number(m[1]));
+  return !!hash && same(await passSignature(secret, `${m[1]}.${m[2]}.${hash}`), m[3]);
 }

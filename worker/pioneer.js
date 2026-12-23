@@ -75,7 +75,8 @@ export async function pioneer(request, env) {
 
 // The Cast receiver (softboys.club/cast/) on a TV has no login cookie. A member's sender asks
 // /api/cast-pass for a pass and the TV fetches /c/<pass>/<path>: read only (listings, songs,
-// covers, _theme data), open to any origin so the receiver page can read it, until it expires.
+// covers, _theme data), open to any origin so the receiver page can read it, until it expires
+// or the member leaves or changes their password.
 const CAST_PASS_HOURS = 24;   // how long a TV can play pioneer after the member last cast
 
 // GET /api/cast-pass
@@ -84,7 +85,7 @@ export async function castPass({ request, env }) {
   if (!env.BACKSTAGE_KEY) throw new Oops(503, 'Casting pioneer is not set up here.');
   const expires = now() + CAST_PASS_HOURS * 3600;
   const origin = isLocal(env) ? new URL(request.url).origin : 'https://pioneer.softboys.club';
-  return json({ base: `${origin}/c/${await makePass(env.BACKSTAGE_KEY, user.id, expires)}/`, expires });
+  return json({ base: `${origin}/c/${await makePass(env.BACKSTAGE_KEY, user, expires)}/`, expires });
 }
 
 const CORS = {
@@ -96,7 +97,8 @@ const CORS = {
 async function viaPass(request, env, url, pass, path) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (!['GET', 'HEAD'].includes(request.method)) return text(405, 'Read only.');
-  if (!(await checkPass(env.BACKSTAGE_KEY, pass))) return text(401, 'This cast pass has expired. Cast again from pioneer.');
+  const hashOf = async (id) => (await env.DB.prepare('SELECT pass_hash FROM users WHERE id = ?').bind(id).first())?.pass_hash;
+  if (!(await checkPass(env.BACKSTAGE_KEY, pass, hashOf))) return text(401, 'This cast pass has expired. Cast again from pioneer.');
 
   const headers = new Headers(request.headers);
   dropCookie(headers);

@@ -81,7 +81,7 @@ test('a new password logs out the other devices, not this one', async () => {
   const here = await c.join('bird');
   const there = c.visitor();
   await there.api('login', { username: 'bird', password: 'secret' });
-  assert.equal((await here.api('password', { password: 'better' })).status, 200);
+  assert.equal((await here.api('password', { password: 'better', current: 'secret' })).status, 200);
   assert.ok((await here.api('status')).user);
   assert.equal((await there.api('status')).user, null);
 });
@@ -90,7 +90,7 @@ test('changing the number needs a code and drops the texts opt-in', async () => 
   const c = club();
   const v = await c.join('bird', { phone: PHONE, smsConsent: true });
   const other = await c.join('warlock');
-  const { id } = await v.api('phone', { phone: '4155550199' });
+  const { id } = await v.api('phone', { phone: '4155550199', current: 'secret', turnstile: 'human' });
   assert.equal((await other.api('phone/confirm', { id, code: c.lastCode() })).status, 410);
   const { user } = await v.api('phone/confirm', { id, code: c.lastCode() });
   assert.deepEqual([user.phoneEnds, user.texts], ['0199', false]);
@@ -305,7 +305,8 @@ test('leaving takes everything with it, but remembers a STOP', async () => {
   await c.textIn(E164, 'STOP');
   assert.equal((await v.api('leave', { password: 'wrong' })).status, 401);
   assert.equal((await v.api('leave', { password: 'secret' })).status, 200);
-  for (const table of ['users', 'sessions', 'codes', 'likes']) assert.equal(c.sql(`SELECT * FROM ${table}`).length, 0, table);
+  for (const table of ['users', 'sessions', 'likes']) assert.equal(c.sql(`SELECT * FROM ${table}`).length, 0, table);
+  assert.deepEqual(c.sql('SELECT DISTINCT phone, payload, user_id FROM codes'), [{ phone: 'gone', payload: null, user_id: null }]);
   assert.equal(c.sql('SELECT * FROM subscribers').length, 1);
   assert.equal(v.cookie, '');
   assert.equal((await (await c.admin('boss')).api('leave', { password: 'secret' })).status, 409);

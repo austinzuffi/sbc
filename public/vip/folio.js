@@ -1,18 +1,21 @@
 // The member's folio (vip.softboys.club): who you are (GET /api/status), the songs you've
 // liked, and the switches: texts, mobile number, password, checking out, closing the account.
 (function () {
-  const { $, $$, api, error, onSend, live, plural } = window.club;
+  const { $, $$, api, error, onSend, live, botCheck } = window.club;
   const set = (name, value) => $$(`[data-f="${name}"]`).forEach((el) => { el.textContent = value; });
   const date = (secs) => new Date(secs * 1000)
     .toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }).toUpperCase();
 
   let me = {};
   let textsLive = false;
+  let siteKey = null;    // the bot check's, when a code will be texted
 
   api('status').then((s) => {
     $('#loading').hidden = true;
     if (!s.user) { $('#out').hidden = false; return; }
     textsLive = s.textsLive;
+    siteKey = s.textsLive && s.turnstileSiteKey;
+    askCurrent(s.user.passwordNeeded);
     const u = s.user;
     set('username', u.username);
     set('number', String(u.number).padStart(4, '0'));
@@ -42,6 +45,14 @@
     }));
   }
 
+  // The current password, asked with a new password or number (not right after a texted code).
+  function askCurrent(needed) {
+    $$('[data-current]').forEach((label) => {
+      label.hidden = !needed;
+      $('input', label).disabled = !needed;
+    });
+  }
+
   // The parts that change with the switches: the number and the texts.
   function show(u) {
     me = u;
@@ -52,9 +63,11 @@
         : textsLive ? 'Not confirmed yet.' : "We'll text a code to confirm it once the club's texting is up.");
     $('#phone-want').textContent = !u.phoneEnds ? 'Add one'
       : (!u.phoneConfirmed && textsLive) ? 'Confirm or change it' : 'Change it';
-    set('texts', u.texts ? 'on' : 'off');
-    $('[data-texts-on]').hidden = !u.texts;
-    $('[data-texts-off]').hidden = u.texts;
+    const wanted = u.texts || u.textsWaiting;
+    set('texts', u.texts ? 'on' : wanted ? 'waiting' : 'off');
+    set('texts-note', wanted && !u.texts ? 'They start once your number is confirmed.' : '');
+    $('[data-texts-on]').hidden = !wanted;
+    $('[data-texts-off]').hidden = wanted;
     $('#texts-form').hidden = true;
   }
 
@@ -114,9 +127,13 @@
   }
 
   // ---- texts ----
+  async function switchTexts(on) {
+    const { texts, textsWaiting } = await api('texts', { on });
+    show({ ...me, texts, textsWaiting });
+  }
   $('#texts-off').addEventListener('click', async () => {
     set('texts-error', '');
-    try { show({ ...me, texts: (await api('texts', { on: false })).texts }); } catch (e) { set('texts-error', ` ${e.message}`); }
+    try { await switchTexts(false); } catch (e) { set('texts-error', ` ${e.message}`); }
   });
   $('#texts-want').addEventListener('click', () => {
     if (me.phoneEnds) { $('#texts-form').hidden = false; return; }
@@ -125,7 +142,7 @@
   });
   onSend($('#texts-form'), async (f) => {
     if (!f.get('sms_consent')) throw new Error('Tick the box to agree to the texts first.');
-    show({ ...me, texts: (await api('texts', { on: true })).texts });
+    await switchTexts(true);
     $('#texts-form').reset();
   });
 
@@ -138,6 +155,7 @@
     codeId = id;
     $('[data-phone-code]').hidden = !id;
     $('#phone-again').hidden = !id;
+    $('[data-phone-first]').hidden = !!id;
     phoneForm.phone.disabled = !!id;
     phoneForm.code.value = '';
     phoneButton.textContent = id ? 'Confirm' : 'Save number';
@@ -146,13 +164,18 @@
   function openPhone() {
     phoneForm.hidden = false;
     phoneForm.phone.focus();
+    if (siteKey) botCheck.show('phone-turnstile', siteKey);
   }
   $('#phone-want').addEventListener('click', openPhone);
   $('#phone-again').addEventListener('click', () => { error(phoneForm, ''); phoneStep(null); });
   onSend(phoneForm, async () => {
     const out = codeId
       ? await api('phone/confirm', { id: codeId, code: phoneForm.code.value })
-      : await api('phone', { phone: phoneForm.phone.value });
+      : await api('phone', {
+        phone: phoneForm.phone.value,
+        current: phoneForm.current.value,
+        ...(siteKey && { turnstile: botCheck.token('phone-turnstile') }),
+      });
     phoneStep(out.id || null);
     if (out.id) return;
     phoneForm.reset();
@@ -161,9 +184,10 @@
   });
 
   // ---- password ----
-  $('#pw-want').addEventListener('click', () => { $('#pw-form').hidden = false; $('#pw-form').password.focus(); });
+  $('#pw-want').addEventListener('click', () => { $('#pw-form').hidden = false; $('#pw-form input:enabled').focus(); });
   onSend($('#pw-form'), async (f) => {
-    await api('password', { password: f.get('password') });
+    await api('password', { password: f.get('password'), current: f.get('current') });
+    askCurrent(true);
     $('#pw-form').hidden = true;
     $('#pw-form').reset();
     $('#pw-want').textContent = 'Changed. Change it again';

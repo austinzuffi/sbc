@@ -1,12 +1,11 @@
 // The door: sign-up, login and texted codes against the Worker's /api/* (worker/accounts.js).
 // Closed door (status.open false): the page stays as the HTML has it, nothing is sent.
 (function () {
-  const { $, $$, api, error, busy, onSend, live } = window.club;
+  const { $, $$, api, error, busy, onSend, live, botCheck } = window.club;
   const SECTIONS = ['in', 'login', 'join', 'code', 'welcome', 'new-password'];
 
   let status = null;
   let pending = null;            // { kind: 'join' | 'login', id, phone, consent, username }
-  const widgets = {};            // Turnstile widget ids by element id
 
   function show(...ids) {
     for (const s of SECTIONS) $('#' + s).hidden = !ids.includes(s);
@@ -15,34 +14,6 @@
 
   function fill(name, value) {
     $$(`[data-${name}]`).forEach((el) => { el.textContent = value; });
-  }
-
-  // ---- Turnstile (the bot check) ----
-
-  function loadTurnstile() {
-    return new Promise((resolve) => {
-      window.onTurnstileLoad = resolve;
-      const s = document.createElement('script');
-      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
-      s.async = true;
-      document.head.appendChild(s);
-    });
-  }
-
-  function renderWidget(id) {
-    const el = $('#' + id);
-    el.hidden = false;
-    if (widgets[id] === undefined) {
-      widgets[id] = window.turnstile.render(el, { sitekey: status.turnstileSiteKey, theme: 'dark' });
-    }
-  }
-
-  // Tokens are single-use: take it, then reset for the next try.
-  function token(id) {
-    const t = widgets[id] !== undefined ? window.turnstile.getResponse(widgets[id]) : '';
-    if (!t) throw new Error('Wait for the bot check to finish, then try again.');
-    window.turnstile.reset(widgets[id]);
-    return t;
   }
 
   // ---- what to say about texts ----
@@ -87,7 +58,7 @@
       };
       const phone = String(body.phone || '').trim();
       if (body.smsConsent && !phone) throw new Error('Add your mobile number for the texts, or untick the box.');
-      if (status.turnstileSiteKey) body.turnstile = token('join-turnstile');
+      if (status.turnstileSiteKey) body.turnstile = botCheck.token('join-turnstile');
       const out = await api('join', body);
       if (out.joined) {
         // No code needed: the account is made and logged in.
@@ -119,14 +90,14 @@
       }
       error(login, '');
       if ($('#login-turnstile').hidden) {
-        renderWidget('login-turnstile');
+        botCheck.show('login-turnstile', status.turnstileSiteKey);
         $('#want-code').textContent = 'Text me the code';
         return;
       }
       busy(login, async () => {
         const username = new FormData(login).get('username');
         if (!username) throw new Error('Type your username first.');
-        const out = await api('login/code', { username, turnstile: token('login-turnstile') });
+        const out = await api('login/code', { username, turnstile: botCheck.token('login-turnstile') });
         pending = { kind: 'login', id: out.id, phone: out.phone, username };
         codeScreen();
       });
@@ -227,8 +198,7 @@
     show('login', 'join');
     wire(true);
     if (s.turnstileSiteKey) {
-      await loadTurnstile();
-      renderWidget('join-turnstile');
+      await botCheck.show('join-turnstile', s.turnstileSiteKey);
     }
   }).catch(() => {
     ready();

@@ -29,7 +29,7 @@ function d1() {
       all: async () => all(),
       first: async () => { const r = run('get'); return r ? { ...r } : null; },
       run: async () => ({ meta: { changes: Number(run('run').changes) } }),
-      now: () => (/^\s*(SELECT|WITH)/i.test(sql) ? all() : { meta: { changes: Number(run('run').changes) } }),
+      now: () => (/^\s*(SELECT|WITH)|\bRETURNING\b/i.test(sql) ? all() : { meta: { changes: Number(run('run').changes) } }),
     };
   };
   return {

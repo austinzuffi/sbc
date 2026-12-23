@@ -31,3 +31,335 @@ test('only real share links are public, read only, and no old shared login goes 
   assert.equal((await v.go(`${P}/s/abcdefgh.jpg`)).status, 200);
   assert.equal(c.upstream[0].headers.get('authorization'), null);
 });
+
+// ---- texted codes ----
+
+const PHONE = '(415) 555-0123';
+const E164 = '+14155550123';
+const TWILIO = { TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'token', TWILIO_MESSAGING_SERVICE_SID: 'MG1' };
+const NOON = { apis: ['Date'], now: new Date('2026-12-22T20:00:00Z') };   // Pacific
+const newPhone = (phone, more) => ({ phone, current: 'secret', turnstile: 'human', ...more });
+const codeFor = (username) => ({ username, turnstile: 'human' });
+const statuses = (list) => list.reduce((n, { status }) => ({ ...n, [status]: (n[status] || 0) + 1 }), {});
+const atOnce = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
+
+// D1 answers over a network, so other requests get in between: the in-memory one gives way too.
+function slow(c) {
+  const wait = () => new Promise((r) => { setTimeout(r, Math.random() * 4); });
+  const wrap = (s) => ({ ...s, bind: (...a) => wrap(s.bind(...a)), ...Object.fromEntries(['all', 'first', 'run'].map((k) => [k, async () => { await wait(); return s[k](); }])) });
+  const { prepare } = c.env.DB;
+  c.env.DB.prepare = (sql) => wrap(prepare(sql));
+}
+
+test('codes asked for all at once stay within three to a number', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  slow(c);
+  const out = await atOnce(30, () => m.api('phone', newPhone(PHONE)));
+  assert.deepEqual(statuses(out), { 200: 3, 429: 27 });
+  assert.equal(c.sent.length, 3);
+});
+
+test('a new number needs the bot check, and one member gets few codes from any address', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  assert.equal((await m.api('phone', newPhone(PHONE, { turnstile: 'bot' }))).status, 403);
+  const out = [];
+  for (let i = 0; i < 12; i++) out.push(await m.api('phone', newPhone(`41555501${10 + i}`), { 'cf-connecting-ip': `2001:db8:${i}::1` }));
+  assert.equal(c.sent.length, 3);
+  assert.equal(out.at(-1).status, 429);
+});
+
+test('an IPv6 /64 counts as one address', async () => {
+  const c = club();
+  const out = [];
+  for (let i = 1; i <= 40; i++) out.push(await c.visitor(`2001:db8:1:2::${i.toString(16)}`).api('login', { username: `nobody${i}`, password: 'x' }));
+  assert.deepEqual(statuses(out), { 401: 30, 429: 10 });
+  assert.equal((await c.visitor('2001:db8:1:3::1').api('login', { username: 'nobody', password: 'x' })).status, 401);
+  const { placeOf } = await import('../worker/lib.js');
+  const place = (ip) => placeOf(new Request('https://x/', { headers: { 'cf-connecting-ip': ip } }));
+  assert.equal(place('2001:0DB8:0001:0002:a:b:c:d'), place('2001:db8:1:2::9'));
+  assert.deepEqual(['203.0.113.9', '::ffff:203.0.113.9', '2001:db8::1', '::1'].map(place), ['203.0.113.9', '203.0.113.9', '2001:db8:0:0::/64', '0:0:0:0::/64']);
+});
+
+test('one stranger can neither use up a member\'s login codes nor the club\'s', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  await c.join('bird', { phone: PHONE });
+  t.mock.timers.setTime(Date.now() + 2 * 3600e3);
+  c.sent.length = 0;
+  const stranger = c.visitor('198.51.100.9');
+  for (let i = 0; i < 3; i++) await stranger.api('login/code', codeFor('bird'));
+  assert.equal((await c.visitor('192.0.2.4').api('login/code', codeFor('bird'))).status, 200);
+  for (let hour = 0; hour < 12; hour++) {
+    t.mock.timers.setTime(Date.now() + 3601e3);
+    for (let i = 0; i < 3; i++) await stranger.api('login/code', codeFor('bird'));
+  }
+  assert.equal(c.sent.length, 5);   // four for the stranger, one for the member
+});
+
+test('a texted code can only be tried by the browser that asked for it', async () => {
+  const c = club();
+  const { id } = await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone: PHONE });
+  assert.match(id, /^[\w-]{43}$/);
+  for (const guess of [1, '1', 2]) assert.equal((await c.visitor().api('join/confirm', { id: guess, code: 'x' })).status, 410);
+});
+
+test('codes go to US numbers only', async () => {
+  const c = club();
+  for (const phone of ['8765550123', '8095550123', '4165550123', '9005550123', '+47 922 34 567', '+65 8345 6789', '0047 922 34 567']) {
+    assert.equal((await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone })).status, 400, phone);
+  }
+  for (const phone of ['+1 (415) 555-0123', '1 831 555 0123', '678.555.0123']) {
+    assert.equal((await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone })).status, 200, phone);
+  }
+});
+
+test('a number that texted STOP is told to text START, and isn\'t held to the limits for it', async () => {
+  const c = club();
+  let stopped = true;
+  c.routes['api.twilio.com'] = async (r) => {
+    if (stopped) return Response.json({ code: 21610 }, { status: 400 });
+    c.sent.push({ body: (await r.formData()).get('Body') });
+    return Response.json({}, { status: 201 });
+  };
+  const v = c.visitor();
+  const join = () => v.api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone: PHONE });
+  for (let i = 0; i < 3; i++) {
+    const out = await join();
+    assert.deepEqual([out.status, /START/.test(out.error)], [409, true]);
+  }
+  stopped = false;
+  await c.textIn(E164, 'START', { OptOutType: 'START' });
+  assert.equal((await join()).status, 200);
+});
+
+test('a failed text leaves no phone number in the logs', async (t) => {
+  const c = club();
+  c.routes['api.twilio.com'] = () => Response.json({ code: 21211, message: `The 'To' number ${E164} is not a valid phone number` }, { status: 400 });
+  const said = [];
+  t.mock.method(console, 'error', (...a) => said.push(a.join(' ')));
+  assert.equal((await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone: PHONE })).status, 502);
+  assert.match(said.join('\n'), /21211/);
+  assert.doesNotMatch(said.join('\n'), /5550123/);
+});
+
+// ---- passwords and logins ----
+
+test('wrong passwords sent all at once share the ten tries', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  slow(c);
+  const out = await atOnce(40, (i) => c.visitor('198.51.100.9').api('login', { username: 'bird', password: i === 39 ? 'secret' : 'x' }));
+  assert.deepEqual(statuses(out), { 401: 10, 429: 30 });
+  assert.deepEqual(statuses(await atOnce(30, () => m.api('leave', { password: 'x' }))), { 401: 10, 429: 20 });
+});
+
+test('a stranger\'s wrong guesses don\'t keep a member out, and there is still an end to them', async () => {
+  const c = club({ texts: false });
+  await c.join('bird');
+  const guess = (ip) => c.visitor(ip).api('login', { username: 'bird', password: 'x' });
+  for (let i = 0; i < 10; i++) await guess('198.51.100.9');
+  const refused = await guess('198.51.100.9');
+  assert.deepEqual([refused.status, /text me a code/.test(refused.error)], [429, false]);
+  assert.equal((await c.visitor('192.0.2.4').api('login', { username: 'bird', password: 'secret' })).status, 200);
+  for (let i = 0; i < 60; i++) await guess(`198.51.100.${10 + (i % 6)}`);
+  assert.equal(c.sql("SELECT * FROM failures WHERE key = 'login:bird'").length, 50);
+});
+
+test('a right password isn\'t counted as a wrong one', async () => {
+  const c = club();
+  await c.join('bird');
+  for (let i = 0; i < 12; i++) assert.equal((await c.visitor().api('login', { username: 'bird', password: 'secret' })).status, 200);
+  assert.equal(c.sql("SELECT * FROM failures WHERE key NOT LIKE 'join:%'").length, 0);
+});
+
+test('a new password or number needs the current password, except after a texted code', async () => {
+  const c = club();
+  const m = await c.join('bird', { phone: PHONE });
+  for (const current of [undefined, 'attacker']) {
+    assert.ok([400, 401].includes((await m.api('password', { password: 'attacker', current })).status));
+    assert.ok([400, 401].includes((await m.api('phone', newPhone('4155550199', { current }))).status));
+  }
+  assert.equal((await m.api('status')).user.passwordNeeded, true);
+  const forgot = c.visitor();
+  const { id } = await forgot.api('login/code', codeFor('bird'));
+  await forgot.api('login/code/confirm', { id, code: c.lastCode() });
+  assert.equal((await forgot.api('status')).user.passwordNeeded, false);
+  assert.equal((await forgot.api('password', { password: 'better' })).status, 200);
+  assert.equal((await forgot.api('password', { password: 'again' })).status, 400);   // once
+});
+
+test('an old password still being checked while a new one is saved lets nobody in', async (t) => {
+  const c = club();
+  const m = await c.join('bird');
+  const late = c.visitor('198.51.100.9');
+  // hold the login after it has read the old hash
+  let go;
+  const held = new Promise((r) => { go = r; });
+  const { deriveBits } = crypto.subtle;
+  let first = true;
+  t.mock.method(crypto.subtle, 'deriveBits', async function (...a) {
+    if (first) { first = false; await held; }
+    return deriveBits.apply(crypto.subtle, a);
+  });
+  const login = late.api('login', { username: 'bird', password: 'secret' });
+  while (first) await new Promise((r) => { setTimeout(r, 1); });
+  assert.equal((await m.api('password', { password: 'better', current: 'secret' })).status, 200);
+  go();
+  assert.equal((await login).status, 401);
+  assert.equal((await late.api('status')).user, null);
+});
+
+test('a login code is no good once the number, the password or the member has changed', async () => {
+  const c = club();
+  const changeTo = async (v, phone) => {
+    const { id } = await v.api('phone', newPhone(phone));
+    assert.equal((await v.api('phone/confirm', { id, code: c.lastCode() })).status, 200);
+  };
+  const ask = async (name) => {
+    const v = c.visitor('198.51.100.9');
+    const { id } = await v.api('login/code', codeFor(name));
+    const code = c.lastCode();
+    return () => v.api('login/code/confirm', { id, code });
+  };
+  const bird = await c.join('bird', { phone: PHONE });
+  let use = await ask('bird');
+  await changeTo(bird, '4155550199');
+  assert.equal((await use()).status, 410);
+  use = await ask('bird');
+  await bird.api('password', { password: 'secret', current: 'secret' });
+  assert.equal((await use()).status, 410);
+
+  // the newest member's id goes to the next one to join
+  const eve = await c.join('eve', { phone: '4155550144' }, '192.0.2.7');
+  const { id } = await c.visitor('192.0.2.8').api('login/code', codeFor('eve'));
+  const code = c.lastCode();
+  await changeTo(eve, '4155550145');
+  await eve.api('leave', { password: 'secret' });
+  await c.join('victim', {}, '192.0.2.9');
+  assert.equal((await c.visitor().api('login/code/confirm', { id, code })).status, 410);
+});
+
+test('leaving keeps the counts and nothing else', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  const v = await c.join('bird', { phone: PHONE });
+  const { id } = await v.api('phone', newPhone('4155550199'));
+  await v.api('phone/confirm', { id, code: c.lastCode() });
+  await v.api('phone', newPhone('4155550177'));            // never confirmed
+  await v.api('leave', { password: 'secret' });
+  const codes = c.sql('SELECT * FROM codes');
+  assert.equal(codes.length, 3);
+  assert.doesNotMatch(JSON.stringify(codes), /415555|bird|pbkdf2/);
+  let joined = 0;
+  for (let i = 0; i < 6; i++) {
+    const out = await v.api('join', { username: `bird${i}`, password: 'secret', turnstile: 'human', phone: PHONE });
+    if (out.status !== 200) break;
+    await v.api('join/confirm', { id: out.id, code: c.lastCode() });
+    await v.api('leave', { password: 'secret' });
+    joined++;
+  }
+  assert.equal(joined, 2);                                 // five codes an hour from one address
+  c.routes['icecast.softboys.club'] = () => Response.json({ icestats: {} });
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  await c.cron('*/5 * * * *', Date.parse('2026-12-23T21:00:00Z'));
+  assert.deepEqual(c.sql('SELECT DISTINCT ip FROM codes'), [{ ip: null }]);
+});
+
+// ---- whose number it is ----
+
+test('whether a number is a member\'s takes the phone, or a few tries an hour, to find out', async () => {
+  const c = club();
+  await c.join('victim', { phone: PHONE });
+  const eve = await c.join('eve', {}, '198.51.100.9');
+  assert.equal((await eve.api('phone', newPhone(PHONE))).status, 200);        // the code goes to its owner
+  assert.equal((await eve.api('phone', newPhone('4155550199'))).status, 200); // looks the same
+
+  const off = club({ texts: false });
+  await off.join('victim', { phone: PHONE });
+  const eve2 = await off.join('eve', {}, '198.51.100.9');
+  const out = [];
+  for (let i = 0; i < 20; i++) out.push(await eve2.api('phone', newPhone(`4155${String(i).padStart(2, '0')}0123`.replace('4155', '4152'))));
+  assert.deepEqual(statuses(out), { 200: 5, 429: 15 });
+});
+
+test('a number only typed in is nobody\'s: its owner can still use it, and stop or keep their own texts', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club({ texts: false });
+  const boss = await c.admin('boss');
+  const eve = await c.join('eve', { phone: PHONE, smsConsent: true }, '198.51.100.9');
+  const mia = await c.join('mia', { phone: '4155550199' }, '198.51.100.8');
+  Object.assign(c.env, TWILIO);
+  const reach = async () => (await boss.api('dispatch')).reach;
+  assert.equal(await reach(), 0);
+  assert.deepEqual((({ texts, textsWaiting }) => [texts, textsWaiting])((await eve.api('status')).user), [false, true]);
+
+  await c.textIn(E164, 'JOIN');
+  assert.equal((await eve.api('status')).user.phoneConfirmed, false);
+  await eve.api('texts', { on: false });
+  assert.equal(await reach(), 1);
+  // a stranger with the mistyped number doesn't get into the account
+  assert.equal((await c.visitor().api('login/code', codeFor('eve'))).status, 409);
+
+  const bob = await c.join('bob', { phone: PHONE }, '192.0.2.4');
+  const { user } = await bob.api('status');
+  assert.deepEqual([user.phoneEnds, user.phoneConfirmed, user.texts], ['0123', true, true]);   // JOIN counts
+  assert.equal((await eve.api('status')).user.phoneEnds, null);
+  assert.equal(await reach(), 1);
+
+  await c.textIn('+14155550199', 'JOIN');
+  await mia.api('leave', { password: 'secret' });
+  assert.equal(await reach(), 2);
+});
+
+// ---- the texts list ----
+
+test('login codes still come with the club texts turned off', async () => {
+  const c = club();
+  const m = await c.join('bird', { phone: PHONE, smsConsent: true });
+  await m.api('texts', { on: false });
+  assert.equal((await c.visitor().api('login/code', codeFor('bird'))).status, 200);
+});
+
+test('after a texted STOP only a texted START turns the texts back on, and it outlasts the account', async () => {
+  const c = club();
+  const m = await c.join('bird', { phone: PHONE, smsConsent: true });
+  await c.textIn(E164, 'STOP');
+  assert.equal((await m.api('texts', { on: true })).status, 409);
+  assert.equal((await m.api('status')).user.texts, false);
+  assert.doesNotMatch((await c.textIn(E164, 'START', { OptOutType: 'START' })).text, /<Message>/);   // Twilio says it
+  assert.equal((await m.api('status')).user.texts, true);
+  await c.textIn(E164, 'STOP');
+  await m.api('leave', { password: 'secret' });
+  assert.equal(c.sql('SELECT * FROM subscribers WHERE opted_out_at IS NOT NULL').length, 1);
+});
+
+test('a number given up is off the list', async () => {
+  const c = club();
+  const boss = await c.admin('boss');
+  const m = await c.join('bird', { phone: PHONE });
+  await c.textIn(E164, 'JOIN');
+  await m.api('texts', { on: false });
+  const { id } = await m.api('phone', newPhone('4155550199'));
+  await m.api('phone/confirm', { id, code: c.lastCode() });
+  assert.equal((await boss.api('dispatch')).reach, 0);
+});
+
+test('the welcome comes once a day, and "yes" is an answer, not a sign-up', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  const boss = await c.admin('boss');
+  const m = await c.join('bird', { phone: PHONE, smsConsent: true });
+  await m.api('texts', { on: false });
+  const welcomed = async (...a) => /<Message>/.test((await c.textIn(...a)).text);
+  for (const more of [{}, { OptOutType: 'START' }]) {
+    assert.equal(await welcomed(E164, 'Yes!', more), false);
+    assert.equal(await welcomed('+14155550177', 'yes', more), false);
+  }
+  assert.equal((await boss.api('dispatch')).reach, 0);
+  assert.equal(await welcomed('+14155550177', 'JOIN'), true);
+  assert.equal(await welcomed('+14155550177', 'JOIN'), false);
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  assert.equal(await welcomed('+14155550177', 'JOIN'), true);
+});

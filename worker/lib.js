@@ -18,6 +18,18 @@ export const text = (status, body) =>
   new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
 
 export const ipOf = (request) => request.headers.get('cf-connecting-ip') || '';
+
+// Who the per-address limits count: an IPv6 connection usually has a whole /64 to itself, so
+// that's one address here.
+export function placeOf(request) {
+  const ip = ipOf(request).toLowerCase();
+  if (!ip.includes(':')) return ip;
+  if (ip.includes('.')) return ip.slice(ip.lastIndexOf(':') + 1);   // ::ffff:1.2.3.4
+  const [head, tail] = ip.split('::').map((part) => (part ? part.split(':') : []));
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 export const isTaken = (e) => /UNIQUE/i.test(String(e && e.message));
 
 // ---- switches ----
@@ -44,12 +56,17 @@ export async function readBody(request) {
   if (!(request.headers.get('content-type') || '').includes('application/json')) throw new Oops(415, 'Send JSON.');
   const body = await request.text();
   if (body.length > 4000) throw new Oops(413, 'Too much.');
-  try { return JSON.parse(body) || {}; } catch { throw new Oops(400, 'Bad JSON.'); }
+  let out;
+  try { out = JSON.parse(body) || {}; } catch { throw new Oops(400, 'Bad JSON.'); }
+  // Every field our pages send is plain text, a number or a yes/no.
+  if (Object.values(out).some((v) => v && typeof v === 'object')) throw new Oops(400, 'Bad JSON.');
+  return out;
 }
 
+export const isUsername = (s) => /^[a-z0-9_]{3,20}$/.test(s);
 export function cleanUsername(s) {
   const u = String(s || '').trim().toLowerCase();
-  if (!/^[a-z0-9_]{3,20}$/.test(u)) throw new Oops(400, 'Username: 3–20 letters, numbers or _.');
+  if (!isUsername(u)) throw new Oops(400, 'Username: 3–20 letters, numbers or _.');
   return u;
 }
 
@@ -62,9 +79,20 @@ export function cleanPassword(s) {
 
 // US numbers only, stored as +1XXXXXXXXXX.
 export const US_PHONE = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
+// +1 is shared: these area codes are Canada, the Caribbean and Bermuda, then personal and pay
+// numbers. A text there costs more, which is what SMS pumping is after.
+const NOT_US = new Set((
+  '204 226 236 249 250 257 263 289 306 343 354 365 367 368 382 387 403 416 418 428 431 437 438 450 468 474 ' +
+  '506 514 519 548 568 579 581 584 587 600 604 613 622 633 639 644 647 655 672 677 683 688 705 709 742 753 778 780 782 807 819 825 ' +
+  '867 873 879 902 905 942 ' +
+  '242 246 264 268 284 345 441 473 649 658 664 721 758 767 784 809 829 849 868 869 876 ' +
+  '500 521 522 523 524 525 526 527 528 529 533 544 566 577 588 700 710 900').split(' '));
 export function cleanPhone(s) {
-  const phone = `+1${String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;
-  if (!US_PHONE.test(phone)) throw new Oops(400, 'Mobile number: a US number, like (555) 555-0123.');
+  const typed = String(s || '').trim();
+  const phone = `+1${typed.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')}`;
+  // +47 922 34 567 has ten digits too, but it isn't 479-223-4567
+  const abroad = /^\(?(\+\D*[02-9]|00|011)/.test(typed);
+  if (abroad || !US_PHONE.test(phone) || NOT_US.has(phone.slice(2, 5))) throw new Oops(400, 'Mobile number: a US number, like (555) 555-0123.');
   return phone;
 }
 
@@ -90,3 +118,20 @@ export async function countSince(env, key, seconds) {
 
 export const note = (env, key) =>
   env.DB.prepare('INSERT INTO failures (key, at) VALUES (?, ?)').bind(key, now()).run();
+
+// Counts a try before it's made, and only while every limit has room: checked in the insert
+// itself, so tries sent all at once can't get past. limits: { key: most in that time }.
+// Returns the rows counted, for uncount() when the try was fine after all; null = no more.
+export async function count(env, limits, seconds) {
+  const t = now();
+  const { results } = await env.DB.prepare(
+    `INSERT INTO failures (key, at) SELECT k.key, ?2 FROM json_each(?1) k
+     WHERE NOT EXISTS (SELECT 1 FROM json_each(?1) l
+       WHERE (SELECT COUNT(*) FROM failures f WHERE f.key = l.key AND f.at > ?3) >= l.value)
+     RETURNING rowid AS id`
+  ).bind(JSON.stringify(limits), t, t - seconds).all();
+  return results.length ? results.map((r) => r.id) : null;
+}
+
+export const uncount = (env, ids) =>
+  env.DB.prepare('DELETE FROM failures WHERE rowid IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).run();

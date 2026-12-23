@@ -2,23 +2,23 @@
 
 import { isLocal, json, now, Oops } from './lib.js';
 import { needAdmin } from './session.js';
-import { sendText, stopStatements, textsLive } from './texts.js';
+import { sendText, stopStatements, textsLive, TWILIO_UNSUBSCRIBED } from './texts.js';
 
 const MAX_CHARS = 400;             // what the dispatcher writes (before name + STOP line)
 const MAX_REACH = 40;              // one send's texts must fit the Worker's subrequest limit
-const TWILIO_UNSUBSCRIBED = 21610; // that number texted STOP
 
 // Who gets a dispatch, each number once:
 //   members: a confirmed number, the box ticked (or texted JOIN), not stopped;
 //   texts-only: texted JOIN (subscribers), not stopped, and not already counted as a
-//   member or stopped on their account.
+//   member or stopped on their account. An unconfirmed number on an account says nothing about
+//   whose it is, so it doesn't count.
 const PEOPLE = `
   SELECT phone, 'member' AS kind FROM users WHERE phone IS NOT NULL AND phone_confirmed IS NOT NULL
     AND sms_consent_at IS NOT NULL AND sms_opted_out_at IS NULL
   UNION ALL
   SELECT s.phone, 'text' AS kind FROM subscribers s WHERE s.opted_out_at IS NULL
-    AND NOT EXISTS (SELECT 1 FROM users u WHERE u.phone = s.phone
-      AND (u.sms_opted_out_at IS NOT NULL OR (u.phone_confirmed IS NOT NULL AND u.sms_consent_at IS NOT NULL)))`;
+    AND NOT EXISTS (SELECT 1 FROM users u WHERE u.phone = s.phone AND u.phone_confirmed IS NOT NULL
+      AND (u.sms_opted_out_at IS NOT NULL OR u.sms_consent_at IS NOT NULL))`;
 
 // Every dispatch starts with the club's name and ends with the way out.
 function fullText(message) {

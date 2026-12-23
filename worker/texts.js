@@ -1,8 +1,8 @@
 // Twilio: sending a text, the texted codes (sign-up, login, a new number), and what people
 // text to the club number.
 
-import { ipOf, isLocal, json, now, Oops, US_PHONE } from './lib.js';
-import { hashCode, newCode, same } from './crypto.js';
+import { isLocal, json, now, Oops, placeOf, US_PHONE } from './lib.js';
+import { hashCode, newCode, newToken, same } from './crypto.js';
 import { needUser } from './session.js';
 
 // Must match the checkbox wording on public/join/ and public/vip/: it's what the member agreed to.
@@ -27,71 +27,101 @@ export async function sendText(env, to, body) {
     body: new URLSearchParams({ To: to, MessagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID, Body: body }),
   });
   if (res.ok) return;
-  const reply = await res.text();
-  const err = new Error(`Twilio ${res.status}: ${reply.slice(0, 300)}`);
-  try { err.twilioCode = JSON.parse(reply).code; } catch { /* not JSON */ }
-  throw err;
+  // Only its status and code: Twilio's own words can quote the whole number, and this is logged.
+  const { code } = await res.json().catch(() => ({}));
+  throw Object.assign(new Error(`Twilio ${res.status}${code ? `, code ${Number(code)}` : ''}`), { twilioCode: code });
 }
 
 // The texts switch on the folio. On records consent the same way the sign-up box does (time +
-// the wording shown); off stops dispatch texts. Codes still go to the number.
+// the wording shown); off stops dispatch texts. Codes still go to the number. After a texted
+// STOP only a texted START helps: Twilio blocks the number until then.
 export async function setTexts({ request, env, body }) {
   const user = await needUser(request, env);
   const on = body.on === true;
   if (on && !user.phone) throw new Oops(409, 'Add your mobile number first.');
+  if (on && await hasStopped(env, user.phone)) throw new Oops(409, STOPPED.phone);
   await (on
     ? env.DB.prepare('UPDATE users SET sms_consent_at = ?, sms_consent_text = ?, sms_opted_out_at = NULL WHERE id = ?').bind(now(), CONSENT_TEXT, user.id)
     : env.DB.prepare('UPDATE users SET sms_opted_out_at = ? WHERE id = ?').bind(now(), user.id)
   ).run();
-  return json({ ok: true, texts: on });
+  return json({ ok: true, texts: on && !!user.phone_confirmed, textsWaiting: on && !user.phone_confirmed });
 }
 
 // ---- texted codes ----
 
 const CODE_MINUTES = 10;
 const CODE_TRIES = 5;
-const CODES_PER_PHONE_HOUR = 3;
-const CODES_PER_IP_HOUR = 5;
 const EXPIRED = 'That code has expired. Ask for a new one.';
+
+// Most codes an hour and a day: to one number, for one address, and for the whole club.
+const HOUR = 3600;
+const DAY = 86400;
+const LIMITS = (env, purpose) => [
+  ['phone = ?1', HOUR, 3], ['phone = ?1', DAY, 6],
+  ['ip = ?2', HOUR, 5], ['ip = ?2', DAY, 8],
+  // a stranger at one address can't use up the login codes of the member they're asking for
+  ...(purpose === 'login' ? [["purpose = 'login' AND phone = ?1 AND ip = ?2", HOUR, 2], ["purpose = 'login' AND phone = ?1 AND ip = ?2", DAY, 4]] : []),
+  // nor one member text a string of other people's numbers
+  ...(purpose === 'phone' ? [["purpose = 'phone' AND user_id = ?3", HOUR, 3], ["purpose = 'phone' AND user_id = ?3", DAY, 5]] : []),
+  ["phone != 'stopped'", DAY, Number(env.DAILY_CODE_CAP || 40), 'club'],
+];
 
 // purpose: join | login | phone. payload: what to do once the code comes back.
 export async function sendCode(request, env, purpose, phone, payload) {
-  const ip = ipOf(request);
   const t = now();
-  const counts = await env.DB.prepare(
-    `SELECT
-       (SELECT COUNT(*) FROM codes WHERE phone = ?1 AND created_at > ?3) AS phone,
-       (SELECT COUNT(*) FROM codes WHERE ip = ?2 AND created_at > ?3) AS ip,
-       (SELECT COUNT(*) FROM codes WHERE created_at > ?4) AS day`
-  ).bind(phone, ip, t - 3600, t - 86400).first();
-  if (counts.phone >= CODES_PER_PHONE_HOUR || counts.ip >= CODES_PER_IP_HOUR) {
-    throw new Oops(429, 'Too many codes. Wait an hour and try again.');
-  }
-  if (counts.day >= Number(env.DAILY_CODE_CAP || 40)) {
-    console.warn('daily code cap reached');
-    throw new Oops(429, 'The club has sent all its codes for today. Try again tomorrow.');
-  }
-
+  const limits = LIMITS(env, purpose);
+  const room = limits.map(([which, seconds, most]) => `(SELECT COUNT(*) FROM codes WHERE ${which} AND created_at > ${t - seconds}) < ${most}`);
+  const who = [phone, placeOf(request), payload.user_id ?? null];
   const code = newCode();
+  // The limits are checked in the insert itself, so requests sent all at once can't get past them.
   const row = await env.DB.prepare(
-    `INSERT INTO codes (purpose, phone, ip, code_hash, payload, expires_at, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) RETURNING id`
-  ).bind(purpose, phone, ip, await hashCode(code, phone, t), JSON.stringify(payload), t + CODE_MINUTES * 60, t).first();
-
-  try {
-    await sendText(env, phone, `Soft Boys Club: your code is ${code}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`);
-  } catch (e) {
-    console.error('text failed', e.message);
-    await env.DB.prepare('UPDATE codes SET used_at = ? WHERE id = ?').bind(t, row.id).run();
-    throw new Oops(502, "Couldn't text that number. Check it and try again.");
+    `INSERT INTO codes (phone, ip, user_id, purpose, code_hash, payload, expires_at, created_at, token)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 WHERE ${room.join(' AND ')} RETURNING id, token`
+  ).bind(...who, purpose, await hashCode(code, phone, t), JSON.stringify(payload), t + CODE_MINUTES * 60, t, newToken()).first();
+  if (!row) {
+    const left = await env.DB.prepare(`SELECT ?3 AS member, ${room.map((sql, i) => `${sql} AS r${i}`).join(', ')}`).bind(...who).first();
+    const [, seconds, , club] = limits.find((_, i) => !left[`r${i}`]) || limits[0];
+    if (club) {
+      console.warn('daily code cap reached');
+      throw new Oops(429, 'The club has sent all its codes for today. Try again tomorrow.');
+    }
+    throw new Oops(429, seconds === HOUR ? 'Too many codes. Wait an hour and try again.' : 'Too many codes for today. Try again tomorrow.');
   }
-  return { ok: true, id: row.id, ...(isLocal(env) && { devCode: code }) };
+
+  let stopped = await hasStopped(env, phone);
+  if (!stopped) {
+    try {
+      await sendText(env, phone, `Soft Boys Club: your code is ${code}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`);
+    } catch (e) {
+      console.error('text failed', e.message);
+      stopped = e.twilioCode === TWILIO_UNSUBSCRIBED;
+      if (!stopped) {
+        await env.DB.prepare('UPDATE codes SET used_at = ? WHERE id = ?').bind(t, row.id).run();
+        throw new Oops(502, "Couldn't text that number. Check it and try again.");
+      }
+    }
+  }
+  if (stopped) {
+    // Nothing went out, so it doesn't count for the number or the club, only for who asked.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE codes SET phone = 'stopped', payload = NULL, used_at = ? WHERE id = ?").bind(t, row.id),
+      ...stopStatements(env, phone, t),
+    ]);
+    throw new Oops(409, STOPPED[purpose]);
+  }
+  return { ok: true, id: row.token, ...(isLocal(env) && { devCode: code }) };
 }
 
-// Check a code; on success mark it used and return { phone, ...payload }. userId: only that
-// member's own code will do.
+const STOPPED = {
+  join: 'Texts are stopped for that number. Text START to the club number first, or leave the number off.',
+  login: 'Texts are stopped for your number. Text START to the club number first, or log in with your password.',
+  phone: 'Texts are stopped for that number. Text START to the club number first.',
+};
+
+// Check a code; on success mark it used and return { phone, ...payload }. id: the token only the
+// browser that asked was given. userId: only that member's own code will do.
 export async function useCode(env, purpose, { id, code }, userId) {
-  const row = await env.DB.prepare('SELECT * FROM codes WHERE id = ? AND purpose = ?').bind(Number(id) || 0, purpose).first();
+  const row = await env.DB.prepare('SELECT * FROM codes WHERE token = ? AND purpose = ?').bind(String(id || ''), purpose).first();
   const t = now();
   if (!row || row.used_at || row.expires_at < t || !row.payload) throw new Oops(410, EXPIRED);
   const payload = JSON.parse(row.payload);
@@ -117,16 +147,25 @@ export async function useCode(env, purpose, { id, code }, userId) {
 // Twilio's Messaging Service posts every incoming text here (its "incoming messages"
 // webhook: https://softboys.club/api/sms). Twilio itself answers the keywords (Advanced
 // Opt-Out: the JOIN welcome, STOP, HELP); this keeps the list in step:
-//   JOIN / START  -> on the texts-only list (and texts back on for a member with that number)
+//   JOIN / START  -> on the texts-only list (and texts back on for the member with that number)
 //   STOP          -> off everywhere
 // Anything else is ignored. Every request must carry Twilio's signature.
 
 const STOP_WORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'REVOKE', 'OPTOUT'];
-const START_WORDS = ['JOIN', 'START', 'UNSTOP', 'YES'];
+const START_WORDS = ['JOIN', 'START', 'UNSTOP'];   // not YES: people answer a dispatch with it
 
-// A number that texted STOP: off the list everywhere.
-export const stopStatements = (env, phone, t) => ['subscribers SET opted_out_at', 'users SET sms_opted_out_at'].map((set) =>
-  env.DB.prepare(`UPDATE ${set} = ?1 WHERE phone = ?2 AND ${set.split(' ').pop()} IS NULL`).bind(t, phone));
+// A number that texted STOP: off the list everywhere. The record is the subscribers row, made
+// if there's none, so it outlasts the account; the folio's own switch never sets opted_out_at.
+export const TWILIO_UNSUBSCRIBED = 21610;   // Twilio's word for it, when we missed the STOP
+export const stopStatements = (env, phone, t) => [
+  env.DB.prepare(
+    `INSERT INTO subscribers (phone, joined_at, consent_at, consent_text, opted_out_at) VALUES (?1, ?2, 0, 'Texted STOP, never JOIN', ?2)
+     ON CONFLICT(phone) DO UPDATE SET opted_out_at = COALESCE(opted_out_at, ?2)`
+  ).bind(phone, t),
+  env.DB.prepare('UPDATE users SET sms_opted_out_at = ? WHERE phone = ? AND phone_confirmed IS NOT NULL AND sms_opted_out_at IS NULL').bind(t, phone),
+];
+const hasStopped = async (env, phone) =>
+  !!(await env.DB.prepare('SELECT 1 FROM subscribers WHERE phone = ? AND opted_out_at IS NOT NULL').bind(phone).first());
 
 // Our answer to Twilio: nothing, or one text back (a <Message>).
 const xmlText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -156,25 +195,29 @@ export async function smsIn(request, env) {
     await env.DB.batch(stopStatements(env, from, t));
     console.log(`sms in: STOP from …${from.slice(-4)}`);
   } else if (says('START', START_WORDS)) {
+    const before = await env.DB.prepare('SELECT consent_at, opted_out_at FROM subscribers WHERE phone = ?').bind(from).first();
+    const back = !!(before && before.opted_out_at);
+    // Twilio may count YES as its START: only for someone coming back after STOP is it one.
+    if (word === 'YES' && !back) return twiml();
     const said = START_WORDS.includes(word) ? word : 'START';
     const consent = `Texted ${said} to the club number`;
-    // Twilio sends its opt-in welcome only to a number coming back after STOP. Everyone
-    // else (first JOIN, or JOIN again while on the list) gets the welcome from us.
-    const before = await env.DB.prepare('SELECT opted_out_at FROM subscribers WHERE phone = ?').bind(from).first();
-    const twilioWelcomes = !!(before && before.opted_out_at);
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO subscribers (phone, joined_at, consent_at, consent_text) VALUES (?1, ?2, ?2, ?3)
          ON CONFLICT(phone) DO UPDATE SET consent_at = ?2, consent_text = ?3, opted_out_at = NULL`
       ).bind(from, t, consent),
-      // A member with this number: texting from it confirms it, and turns their texts on.
+      // The member whose number this is: their texts are on. An unconfirmed number stays so: this
+      // shows whose phone it is, not whose account.
       env.DB.prepare(
-        `UPDATE users SET phone_confirmed = COALESCE(phone_confirmed, ?1), sms_consent_at = ?1,
-           sms_consent_text = ?2, sms_opted_out_at = NULL WHERE phone = ?3`
+        `UPDATE users SET sms_consent_at = ?1, sms_consent_text = ?2, sms_opted_out_at = NULL
+         WHERE phone = ?3 AND phone_confirmed IS NOT NULL`
       ).bind(t, consent, from),
     ]);
-    console.log(`sms in: ${said} from …${from.slice(-4)}${twilioWelcomes ? '' : ', welcomed'}`);
-    if (!twilioWelcomes) return twiml(env.JOIN_WELCOME);
+    // The welcome is for someone new. Twilio sends its own to a number coming back after STOP,
+    // and JOIN again soon after needs none.
+    const welcome = !back && !(before && before.consent_at > t - DAY);
+    console.log(`sms in: ${said} from …${from.slice(-4)}${welcome ? ', welcomed' : ''}`);
+    if (welcome) return twiml(env.JOIN_WELCOME);
   }
   return twiml();
 }

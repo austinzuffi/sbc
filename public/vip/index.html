@@ -103,6 +103,14 @@
             <span>Mobile number (US)</span>
             <input type="tel" name="phone" autocomplete="tel-national" inputmode="tel" placeholder="(555) 555-0123">
           </label>
+          <!-- not asked right after a login by texted code, nor again with the code (folio.js) -->
+          <div data-phone-first>
+            <label data-current>
+              <span>Your password</span>
+              <input type="password" name="current" autocomplete="current-password" required>
+            </label>
+            <div class="turnstile" id="phone-turnstile" hidden></div>
+          </div>
           <label data-phone-code hidden>
             <span>Code we texted you</span>
             <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
@@ -116,7 +124,7 @@
 
       <li>
         <span class="what">Club texts</span><span class="dots"></span><span class="amt" data-f="texts"></span>
-        <p class="note" data-texts-on hidden>News, events and when the radio goes live. A few a
+        <p class="note" data-texts-on hidden><span data-f="texts-note"></span> News, events and when the radio goes live. A few a
           month. <button type="button" class="link" id="texts-off">Stop them</button><span role="alert" data-f="texts-error"></span></p>
         <p class="note" data-texts-off hidden>Off. Login codes aren't affected.
           <button type="button" class="link" id="texts-want">Turn on</button></p>
@@ -152,6 +160,10 @@
         <span class="what">Password</span><span class="dots"></span><span class="amt">&bull;&bull;&bull;&bull;&bull;&bull;</span>
         <p class="note"><button type="button" class="link" id="pw-want">Change it</button></p>
         <form id="pw-form" hidden>
+          <label data-current>
+            <span>Current password</span>
+            <input type="password" name="current" autocomplete="current-password" required>
+          </label>
           <label>
             <span>New password</span>
             <input type="password" name="password" autocomplete="new-password" minlength="5"

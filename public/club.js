@@ -46,6 +46,34 @@ window.club = (function () {
     busy(form, () => fn(new FormData(form)));
   });
 
+  // The bot check (Cloudflare Turnstile): show(id) puts it in that element, token(id) takes its
+  // answer. Answers are single-use: take one, then reset for the next try.
+  const botCheck = (() => {
+    const widgets = {};      // Turnstile widget ids by element id
+    let loaded;
+    const load = () => (loaded ||= new Promise((resolve) => {
+      window.onTurnstileLoad = resolve;
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
+      s.async = true;
+      document.head.appendChild(s);
+    }));
+    return {
+      async show(id, sitekey) {
+        const el = $('#' + id);
+        el.hidden = false;
+        await load();
+        if (widgets[id] === undefined) widgets[id] = window.turnstile.render(el, { sitekey, theme: 'dark' });
+      },
+      token(id) {
+        const t = widgets[id] !== undefined ? window.turnstile.getResponse(widgets[id]) : '';
+        if (!t) throw new Error('Wait for the bot check to finish, then try again.');
+        window.turnstile.reset(widgets[id]);
+        return t;
+      },
+    };
+  })();
+
   const live = location.hostname.endsWith('softboys.club');
-  return { $, $$, api, error, busy, onSend, live, plural: (n, one, many) => `${n} ${n === 1 ? one : many}` };
+  return { $, $$, api, error, busy, onSend, live, botCheck, plural: (n, one, many) => `${n} ${n === 1 ? one : many}` };
 })();

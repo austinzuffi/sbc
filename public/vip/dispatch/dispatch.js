@@ -40,7 +40,14 @@
   }).toUpperCase();
 
   let desk = null;      // the last GET /api/dispatch
-  let armed = false;    // first press arms, second sends
+  let armed = 0;        // first press arms (this is when), second sends
+  let sending = false;  // the texts are going out: nothing to write or press until they have
+  const ids = new Map();   // an id per message, kept until we know it went out: the desk refuses
+                           // the same one twice, so trying again after a lost reply is safe
+
+  // The second press of a double click isn't a second thought.
+  const DOUBLE_CLICK = 1000;
+  const tooSoon = (since) => Date.now() - since < DOUBLE_CLICK;
 
   const people = (n) => plural(n, 'person', 'people');
 
@@ -63,9 +70,10 @@
         : desk.quiet ? 'Quiet hours: texts go out 8 am to 9 pm Pacific.' : '';
     $('#why-not').textContent = why;
     $('#why-not').hidden = !why;
-    $('#send').disabled = !!why || !body.trim();
-    $('#send').textContent = armed ? `Really text ${people(desk.reach)}?` : `Send to ${people(desk.reach)}`;
-    $('#cancel').hidden = !armed;
+    $('#send').disabled = sending || !!why || !body.trim();
+    $('#send-form').body.readOnly = sending;
+    $('#send').textContent = sending ? 'Sending…' : armed ? `Really text ${people(desk.reach)}?` : `Send to ${people(desk.reach)}`;
+    $('#cancel').hidden = sending || !armed;
   }
 
   function renderLog() {
@@ -80,17 +88,34 @@
       dots.className = 'dots';
       const amt = document.createElement('span');
       amt.className = 'amt';
-      amt.textContent = d.failed ? `${d.recipients - d.failed}/${d.recipients} sent` : `${d.recipients} sent`;
+      amt.textContent = (d.state ? `${d.state}: ` : '')
+        + (d.failed || d.state ? `${d.recipients - d.failed}/${d.recipients} sent` : `${d.recipients} sent`);
       const note = document.createElement('p');
       note.className = 'note pre';
       note.textContent = d.body;
       li.append(what, dots, amt, note);
+      if (d.rest && d.state !== 'sending') li.append(restButton(d));
       log.appendChild(li);
     }
     $('#log-empty').hidden = desk.recent.length > 0;
   }
 
-  function disarm() { armed = false; render(); }
+  // A dispatch that missed some people: to the rest of them, with the same two presses.
+  function restButton(d) {
+    const button = document.createElement('button');
+    let pressed = 0;
+    button.type = 'button';
+    button.className = 'link';
+    button.textContent = `Send to the other ${d.rest}`;
+    button.addEventListener('click', async () => {
+      if (sending || (pressed && tooSoon(pressed))) return;
+      if (!pressed) { pressed = Date.now(); button.textContent = `Really text ${people(d.rest)}?`; return; }
+      await sendOut(() => api('dispatch/rest', { id: d.id }));
+    });
+    return button;
+  }
+
+  function disarm() { armed = 0; render(); }
 
   async function load() {
     desk = await api('dispatch');
@@ -106,31 +131,41 @@
     $('#loading').textContent = e.message;
   });
 
-  $('#send-form').body.addEventListener('input', () => { armed = false; error(''); $('#sent').hidden = true; render(); });
+  $('#send-form').body.addEventListener('input', () => { if (sending) return; armed = 0; error(''); $('#sent').hidden = true; render(); });
   $('#cancel').addEventListener('click', disarm);
 
   $('#send-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
-    if (!armed) { armed = true; render(); return; }
-    const button = $('#send');
-    button.disabled = true;
-    button.textContent = 'Sending…';
-    $('#cancel').hidden = true;
-    error('');
-    try {
-      const out = await api('dispatch', { body: form.body.value, expect: desk.reach });
+    if (sending || (armed && tooSoon(armed))) return;
+    if (!armed) { armed = Date.now(); render(); return; }
+    const body = form.body.value;
+    if (!ids.has(body)) ids.set(body, crypto.randomUUID());
+    await sendOut(() => api('dispatch', { body, expect: desk.reach, id: ids.get(body) }), () => {
+      ids.delete(body);
       form.reset();
+    });
+  });
+
+  // Sends, and says how it went. done: once the Worker has answered that it's out.
+  async function sendOut(send, done = () => {}) {
+    sending = true;
+    error('');
+    $('#sent').hidden = true;
+    render();
+    try {
+      const out = await send();
+      done();
       const sent = $('#sent');
       sent.textContent = `Sent to ${people(out.sent)}.`
         + (out.failed ? ` ${out.failed} didn't go through${out.stopped ? ` (${out.stopped} had texted STOP, now taken off the list)` : ''}.` : '');
       sent.hidden = false;
-      armed = false;
-      await load();
     } catch (err) {
-      armed = false;
-      error(err.message);
+      error(err.noReply ? 'The connection dropped. This may have gone out: check "Sent before" before sending again.' : err.message);
+    } finally {
+      sending = false;
+      armed = 0;
       await load().catch(() => render());
     }
-  });
+  }
 })();

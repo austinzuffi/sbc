@@ -49,6 +49,7 @@ const ROUTES = {
   'POST /api/texts': setTexts,
   'GET /api/dispatch': dispatch.desk,
   'POST /api/dispatch': dispatch.send,
+  'POST /api/dispatch/rest': dispatch.sendRest,
   'GET /api/likes': likes,
   'POST /api/likes': like,
   'POST /api/likes/remove': unlike,
@@ -62,7 +63,7 @@ export default {
     const url = new URL(request.url);
     const isApi = url.pathname.startsWith('/api/');
     try {
-      return await (isApi ? api(request, env, url) : page(request, env, url));
+      return await (isApi ? api(request, env, ctx, url) : page(request, env, url));
     } catch (e) {
       if (e instanceof Oops) return json({ error: e.message }, e.status);
       // Anything that breaks unexpectedly is mailed to the admin.
@@ -97,7 +98,7 @@ function page(request, env, url) {
 }
 
 // /api/* answers on every address (softboys.club, pioneer, vip): one login cookie.
-async function api(request, env, url) {
+async function api(request, env, ctx, url) {
   const route = `${request.method} ${url.pathname.replace(/\/+$/, '')}`;
   // Texts to the club number, from Twilio: signed by Twilio, not posted from our pages.
   if (route === 'POST /api/sms') return smsIn(request, env);
@@ -105,5 +106,5 @@ async function api(request, env, url) {
   if (post) checkOrigin(request, env);
   const handler = ROUTES[route];
   if (!handler) throw new Oops(404, 'Not found.');
-  return handler({ request, env, body: post ? await readBody(request) : {} });
+  return handler({ request, env, ctx, body: post ? await readBody(request) : {} });
 }

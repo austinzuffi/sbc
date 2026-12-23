@@ -242,7 +242,10 @@ export async function leave({ request, env, body }) {
       `UPDATE codes SET phone = 'gone', code_hash = '', payload = NULL, user_id = NULL, used_at = COALESCE(used_at, ?1)
        WHERE user_id = ?2 OR (phone = ?3 AND ?4 IS NOT NULL)`
     ).bind(now(), user.id, user.phone, user.phone_confirmed),
-    ...(user.phone_confirmed ? [offTheList(env, user.phone)] : []),
+    ...(user.phone_confirmed ? [
+      offTheList(env, user.phone),
+      env.DB.prepare('DELETE FROM dispatch_texts WHERE phone = ?').bind(user.phone),
+    ] : []),
     env.DB.prepare('DELETE FROM likes WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(user.id),
     env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user.id),

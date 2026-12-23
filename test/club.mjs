@@ -117,5 +117,5 @@ export function club({ texts = true, ...extra } = {}) {
     }), env, ctx);
     return { status: res.status, text: await res.text() };
   };
-  return { env, sql: DB.sql, sent, mail, upstream, routes, visitor, join, admin, lastCode, cron, textIn };
+  return { env, sql: DB.sql, sent, mail, upstream, routes, waits, visitor, join, admin, lastCode, cron, textIn };
 }

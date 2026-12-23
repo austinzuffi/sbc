@@ -1,8 +1,10 @@
 // What the December 2026 security audit found, one test each: every one failed before its fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { club } from './club.mjs';
+import { page } from './page.mjs';
 
 const P = 'https://pioneer.softboys.club';
 
@@ -363,6 +365,190 @@ test('the welcome comes once a day, and "yes" is an answer, not a sign-up', asyn
   assert.equal(await welcomed('+14155550177', 'JOIN'), false);
   t.mock.timers.setTime(Date.now() + 25 * 3600e3);
   assert.equal(await welcomed('+14155550177', 'JOIN'), true);
+});
+
+test('people who texted JOIN before this fix get it on their account too (migration 0007)', () => {
+  const db = new DatabaseSync(':memory:');
+  const dir = new URL('../migrations/', import.meta.url);
+  const files = readdirSync(dir).sort();
+  const run = (list) => list.forEach((f) => db.exec(readFileSync(new URL(f, dir), 'utf8')));
+  run(files.filter((f) => f < '0007'));
+  db.exec(`INSERT INTO users (username, pass_hash, phone, phone_confirmed, sms_opted_out_at, created_at)
+             VALUES ('a', '', '+1a', 1, NULL, 1), ('b', '', '+1b', 1, 5, 1), ('c', '', '+1c', NULL, NULL, 1), ('d', '', NULL, NULL, NULL, 1);
+           INSERT INTO subscribers VALUES ('+1a', 1, 2, 'Texted JOIN', NULL), ('+1b', 1, 2, 'Texted JOIN', NULL), ('+1c', 1, 2, 'Texted JOIN', NULL)`);
+  run(files.filter((f) => f >= '0007'));
+  assert.deepEqual(db.prepare('SELECT username, sms_consent_at AS at, sms_consent_text AS said FROM users').all().map((r) => ({ ...r })),
+    [{ username: 'a', at: 2, said: 'Texted JOIN' }, ...['b', 'c', 'd'].map((username) => ({ username, at: null, said: null }))]);
+});
+
+// ---- the dispatch desk ----
+
+// a club with a boss and n more people on the texts
+async function crowd(n) {
+  const c = club();
+  const boss = await c.admin('boss');
+  for (let i = 0; i < n; i++) await c.textIn(`+141555501${10 + i}`, 'JOIN');
+  c.sent.length = 0;
+  return { c, boss };
+}
+const twice = (sent) => sent.length - new Set(sent.map((s) => s.to)).size;
+
+test('a dispatch cut short says so, and the rest can be sent without texting anyone twice', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(12);
+  let stall = true;
+  let asked = 0;
+  c.routes['api.twilio.com'] = async (r) => {
+    if (stall && ++asked > 7) return new Promise(() => {});
+    c.sent.push({ to: (await r.formData()).get('To') });
+    return Response.json({}, { status: 201 });
+  };
+  boss.api('dispatch', { body: 'party', expect: 12 });      // never answers
+  while (c.sent.length < 7) await new Promise((r) => { setImmediate(r); });
+  c.waits.length = 0;                                       // and nobody waits for it
+  const [now] = (await boss.api('dispatch')).recent;
+  assert.equal(now.state, 'sending');
+  assert.equal((await boss.api('dispatch/rest', { id: now.id })).status, 409);
+  t.mock.timers.setTime(Date.now() + 3 * 60e3);
+  const [cut] = (await boss.api('dispatch')).recent;
+  assert.deepEqual([cut.state, cut.failed, cut.rest], ['cut short', 2, 2]);
+  stall = false;
+  const out = await Promise.all([1, 2].map(() => boss.api('dispatch/rest', { id: cut.id })));
+  assert.deepEqual(statuses(out), { 200: 1, 409: 1 });
+  assert.equal(twice(c.sent), 0);
+  const [done] = (await boss.api('dispatch')).recent;
+  assert.deepEqual([done.state, done.failed, done.rest], [null, 0, 0]);
+});
+
+test('the ones Twilio refused can be tried again; people who left the list meanwhile can\'t', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(6);
+  let down = ['+14155550111', '+14155550114'];
+  c.routes['api.twilio.com'] = async (r) => {
+    const to = (await r.formData()).get('To');
+    if (down.includes(to)) return Response.json({ code: 30001 }, { status: 503 });
+    c.sent.push({ to });
+    return Response.json({}, { status: 201 });
+  };
+  assert.deepEqual((({ sent, failed }) => [sent, failed])(await boss.api('dispatch', { body: 'party', expect: 6 })), [4, 2]);
+  await c.textIn('+14155550114', 'STOP');
+  down = [];
+  const [{ id, rest }] = (await boss.api('dispatch')).recent;
+  assert.equal(rest, 1);
+  assert.equal((await (await c.join('bird')).api('dispatch/rest', { id })).status, 403);
+  assert.equal((await boss.api('dispatch/rest', { id })).sent, 1);
+  assert.deepEqual([c.sent.length, twice(c.sent)], [5, 0]);
+  // a day later nobody's number is kept
+  c.routes['icecast.softboys.club'] = () => Response.json({ icestats: {} });
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  await c.cron('*/5 * * * *', Date.parse('2026-12-23T21:00:00Z'));
+  assert.equal(c.sql('SELECT * FROM dispatch_texts').length, 0);
+  assert.equal((await boss.api('dispatch')).recent[0].failed, 1);
+});
+
+test('a dispatch that reached nobody may be sent again at once', async (t) => {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(1);
+  const { 'api.twilio.com': none } = c.routes;
+  c.routes['api.twilio.com'] = () => new Response('', { status: 401 });
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 1 })).failed, 1);
+  c.routes['api.twilio.com'] = none;
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 1 })).sent, 1);
+  assert.equal((await boss.api('dispatch', { body: 'party', expect: 1 })).status, 409);
+});
+
+// the desk's own page, with someone at the keys
+async function atTheDesk(t, wire) {
+  t.mock.timers.enable(NOON);
+  const { c, boss } = await crowd(2);
+  const p = await page(boss, 'https://vip.softboys.club/dispatch/', ['club.js', 'vip/dispatch/dispatch.js'], wire);
+  const form = p.$('#send-form');
+  const later = (ms) => t.mock.timers.setTime(Date.now() + ms);
+  const type = (words) => { if (!form.body.readOnly) { form.body.value = words; form.body.fire('input'); } };
+  const press = async () => { if (!p.$('#send').disabled) form.fire('submit'); await p.settle(); };
+  const send = async () => { await press(); later(1500); await press(); };
+  return { c, p, form, later, type, press, send, button: p.$('#send') };
+}
+
+test('the desk: a double click arms the button, no more', async (t) => {
+  const { c, type, press, later, button } = await atTheDesk(t);
+  type('half written dra');
+  await press(); await press();
+  assert.equal(button.textContent, 'Really text 2 people?');
+  assert.equal(c.sent.length, 0);
+  later(1500);
+  await press();
+  assert.equal(c.sent.length, 2);
+});
+
+test('the desk: while a text is going out nothing can be typed or sent', async (t) => {
+  let go;
+  const { c, type, press, send, later, form, button, p } = await atTheDesk(t, async (reply, post) => {
+    const res = await reply();
+    if (post) await new Promise((r) => { go = r; });
+    return res;
+  });
+  type('party at 9');
+  await send();
+  type('party at 10');
+  form.body.fire('input');
+  assert.deepEqual([button.textContent, button.disabled, form.body.readOnly], ['Sending…', true, true]);
+  form.fire('submit'); later(1500); form.fire('submit');
+  await press();
+  go();
+  await p.settle();
+  assert.deepEqual([c.sent.length, form.body.value, form.body.readOnly], [2, '', false]);
+});
+
+test('the desk: after a lost reply the same message can\'t go out again, however late', async (t) => {
+  let lose = true;
+  const { c, type, send, later, p, form } = await atTheDesk(t, async (reply, post) => {
+    const res = await reply();
+    if (post && lose) throw new TypeError('network');
+    return res;
+  });
+  type('party at 9');
+  await send();
+  assert.equal(c.sent.length, 2);
+  assert.match(p.$('#send-form').querySelector('.error').textContent, /may have gone out/);
+  lose = false;
+  later(30 * 60e3);
+  await send();
+  assert.equal(c.sent.length, 2);
+  assert.match(form.querySelector('.error').textContent, /already went out/);
+});
+
+// ---- the folio and the door ----
+
+test('the folio asks for the password and the bot check with a new number', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  const p = await page(m, 'https://vip.softboys.club/', ['club.js', 'vip/folio.js']);
+  p.$('#phone-want').fire('click');
+  p.loaded();
+  await p.settle();
+  const form = p.$('#phone-form');
+  assert.equal(p.$('[data-current]').hidden, false);
+  form.phone.value = PHONE;
+  form.current.value = 'secret';
+  form.fire('submit');
+  await p.settle();
+  assert.deepEqual(p.asked.at(-1), ['/api/phone', { phone: PHONE, current: 'secret', turnstile: 'human' }]);
+  form.code.value = c.lastCode();
+  form.fire('submit');
+  await p.settle();
+  assert.equal(p.$('[data-f="phone-amt"]').textContent, '•••-0123');
+  assert.equal(p.$('[data-f="texts"]').textContent, 'off');
+});
+
+test('the folio says texts wait for the number to be confirmed', async () => {
+  const c = club({ texts: false });
+  const m = await c.join('bird', { phone: PHONE, smsConsent: true });
+  const p = await page(m, 'https://vip.softboys.club/', ['club.js', 'vip/folio.js']);
+  assert.equal(p.$('[data-f="texts"]').textContent, 'waiting');
+  assert.equal(p.$('[data-texts-on]').hidden, false);
+  await c.cron('0 15 * * mon');
+  assert.match(c.mail[0], /1 with a number, 0 on texts/);
 });
 
 // ---- cast ----

@@ -12,7 +12,8 @@ window.club = (function () {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
       });
     } catch {
-      throw new Error("Can't reach the club. Check your connection and try again.");
+      // noReply: it may have arrived all the same
+      throw Object.assign(new Error("Can't reach the club. Check your connection and try again."), { noReply: true });
     }
     const out = await res.json().catch(() => ({ error: 'Something went wrong. Try again in a minute.' }));
     if (out.devCode) console.log('[local test] code:', out.devCode);

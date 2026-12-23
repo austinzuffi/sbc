@@ -759,6 +759,29 @@ test('two versions of a song are two likes', async () => {
   assert.deepEqual((await m.api('likes')).likes.map((l) => l.path), ['a/1.mp3']);
 });
 
+test('a bracket only says the format when every word in it does', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  const same = ['[FLAC]', '[320]', '[WEB FLAC 24bit-44.1kHz]', '[24 bit/96 kHz]', '[24-Bit]', '[CD.FLAC]', '[MP3, 320 kbps]', '[vinyl] [v0]'];
+  for (const more of same) await m.api('likes', { title: `A - B ${more}` });
+  assert.equal((await m.api('likes')).likes.length, 1);
+  const others = ['[013 DJ]', '[1999]', '[1999 CD]', '[Foul Play Remix]', '[]', '[flac mix]'];
+  for (const more of others) await m.api('likes', { title: `A - B ${more}` });
+  assert.equal((await m.api('likes')).likes.length, 1 + others.length);
+});
+
+test('a made-up title doesn\'t keep the Worker busy', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  const began = performance.now();
+  // (short enough that the old pattern does finish, after some seconds)
+  for (const title of [`[${'1khz.'.repeat(26)}`, `[flac${'...5khz'.repeat(13)}...x`, '['.repeat(300), `[${'1'.repeat(299)}`, `[${'1.'.repeat(149)}]`, `[${'- '.repeat(149)}`]) {
+    assert.equal((await m.api('likes', { title })).status, 200);
+    await m.api('likes/remove', { title });
+  }
+  assert.ok(performance.now() - began < 1000);
+});
+
 test('a backup can be put back', async () => {
   const { restorable, checkRestores } = await import('../scripts/restorable.mjs');
   const c = club();

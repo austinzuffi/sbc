@@ -14,10 +14,16 @@ const MAX_LIKES = 1000;
 const line = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 // What makes two titles the same song: not the case, nor "[FLAC]" or a file extension. Other
-// brackets do: "[Foul Play Remix]" is another version.
-const FORMAT = /\[((flac|mp3|m4a|aac|320|256|v0|v2|kbps|\d\d.?bit|[\d.]+ ?khz|web|cd|vinyl|lossless)[\s\-_/.,]*)+\]/g;
+// brackets do: "[Foul Play Remix]" is another version. Word by word, not one pattern for the whole
+// bracket: a made-up title could keep that busy for good.
+const FORMAT = /^(flac|mp3|m4a|aac|320|256|v0|v2|web|cd|vinyl|lossless|[\d.]*(bit|khz|kbps))$/;
+const isFormat = (inside) => {
+  const words = inside.replace(/(\d)[\s-](?=(bit|khz|kbps))/g, '$1')   // "44.1 khz", "24-bit"
+    .split(/[\s\-_/,]+|(?<!\d)\.|\.(?!\d)/).filter(Boolean);
+  return words.length > 0 && words.every((w) => FORMAT.test(w));
+};
 const keyOf = (title) => title.toLowerCase()
-  .replace(FORMAT, ' ').replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/, '').replace(/\s+/g, ' ').trim() || title.toLowerCase();
+  .replace(/\[([^[\]]*)\]/g, (all, inside) => (isFormat(inside) ? ' ' : all)).replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/, '').replace(/\s+/g, ' ').trim() || title.toLowerCase();
 
 export async function likes({ request, env }) {
   const user = await needUser(request, env);

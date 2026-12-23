@@ -42,6 +42,7 @@ export async function page(visitor, address, scripts, wire = (send) => send()) {
     get(name) { return FIELDS.includes(name) && !this.form[name].disabled ? this.form[name].value : null; }
   }
   const asked = [];
+  let out = 0;             // requests the Worker is still answering
   const context = vm.createContext({
     document, location, FormData, URLSearchParams, crypto, console, addEventListener() {}, setTimeout: () => 0,
     Date,   // the test's own clock
@@ -49,12 +50,22 @@ export async function page(visitor, address, scripts, wire = (send) => send()) {
     fetch: (path, init) => {
       const post = !!init.body;
       if (post) asked.push([path, JSON.parse(init.body)]);
-      return wire(() => visitor.go(path, { ...init, headers: { ...init.headers, origin: 'https://softboys.club' } }), post);
+      return wire(async () => {
+        out++;
+        try { return await visitor.go(path, { ...init, headers: { ...init.headers, origin: 'https://softboys.club' } }); } finally { out--; }
+      }, post);
     },
   });
   context.window = context;
   for (const file of scripts) vm.runInContext(readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8'), context);
-  const settle = () => new Promise((r) => { setTimeout(r, 40); });   // a password check takes a few ms
+  // Until the Worker has answered everything and the page has had a moment with it.
+  const settle = async () => {
+    const end = performance.now() + 10e3;
+    for (let quiet = 0; quiet < 5; quiet = out ? 0 : quiet + 1) {
+      if (performance.now() > end) throw new Error('a request is still out after 10 s');
+      await new Promise((r) => { setTimeout(r, 1); });
+    }
+  };
   await settle();
   return { $: document.querySelector, went, asked, settle, loaded: () => context.onTurnstileLoad && context.onTurnstileLoad() };
 }

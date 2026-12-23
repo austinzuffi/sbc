@@ -167,6 +167,26 @@ test('codes a day: four to a number, eight from an address, five for a member, f
   assert.deepEqual(statuses(out), { 200: 5, 429: 4 });
 });
 
+test('login codes to one number, and codes from one address, an hour and a day', async (t) => {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  await c.join('bird', { phone: PHONE });
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  const ask = (ip) => c.visitor(ip).api('login/code', codeFor('bird'));
+  const join = (phone) => c.visitor().api('join', { username: 'new', password: 'secret', turnstile: 'human', phone });
+  const out = [];
+  for (let i = 0; i < 5; i++) out.push(await ask(`192.0.2.${i}`));
+  assert.deepEqual(statuses(out), { 200: 3, 429: 2 });
+  for (let i = 0; i < 6; i++) { t.mock.timers.setTime(Date.now() + 3601e3); out.push(await ask(`192.0.2.${10 + i}`)); }
+  assert.deepEqual(statuses(out), { 200: 6, 429: 5 });
+
+  t.mock.timers.setTime(Date.now() + 25 * 3600e3);
+  // three to one number, whatever they're for; five in all
+  const mixed = [await join(PHONE), await join(PHONE), await ask(), await ask()];
+  for (let i = 0; i < 3; i++) mixed.push(await join(`41555501${30 + i}`));
+  assert.deepEqual(mixed.map((r) => r.status), [200, 200, 200, 429, 200, 200, 429]);
+});
+
 test('a texted code can only be tried by the browser that asked for it', async () => {
   const c = club();
   const { id } = await c.visitor().api('join', { username: 'bird', password: 'secret', turnstile: 'human', phone: PHONE });

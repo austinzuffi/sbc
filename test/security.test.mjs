@@ -551,6 +551,25 @@ test('the folio says texts wait for the number to be confirmed', async () => {
   assert.match(c.mail[0], /1 with a number, 0 on texts/);
 });
 
+test('a song shared by link survives the door', async () => {
+  const c = club();
+  await c.join('friend');
+  const { headers } = await c.visitor().go('https://pioneer.softboys.club/');
+  const door = headers.get('location');
+  const songs = async (address, v = c.visitor()) => {
+    const p = await page(v, address, ['club.js', 'join/door.js']);
+    const form = p.$('#login-form');
+    form.username.value = 'friend';
+    form.password.value = 'secret';
+    form.fire('submit');
+    await p.settle();
+    return p.went[0];
+  };
+  assert.equal(await songs(`${door}#TSFKrMX`), 'https://pioneer.softboys.club/#TSFKrMX');
+  assert.equal(await songs(`${door}#not-a-song`), 'https://pioneer.softboys.club/');
+  assert.equal(await songs('https://softboys.club/join/?next=https://evil.example/#TSFKrMX'), 'https://pioneer.softboys.club/');
+});
+
 // ---- cast ----
 
 test('a cast pass ends with the account and with the password', async () => {
@@ -570,6 +589,51 @@ test('a cast pass ends with the account and with the password', async () => {
   assert.equal((await tv.go(`${base}Album/`)).status, 401);
   await c.join('next');                                    // the same member number, not the same pass
   assert.equal((await tv.go(`${base}Album/`)).status, 401);
+});
+
+test('the TV shows the song of what it plays now', async () => {
+  const { default: vm } = await import('node:vm');
+  const source = readFileSync(new URL('../cast/receiver.js', import.meta.url), 'utf8')
+    .replace('import.meta.env.REACT_APP_NEXT_URL', 'undefined').replace(/import\('/g, "Promise.reject('");
+  const els = {};
+  const el = (id) => (els[id] ||= { dataset: {}, classList: { add() {}, remove() {} }, addEventListener() {}, removeAttribute(a) { delete this[a]; } });
+  const on = {};
+  const load = {};
+  let info;
+  let song = 'Song 1';
+  const asked = [];
+  const player = {
+    setMediaElement() {}, setMessageInterceptor: (type, fn) => { load[type] = fn; }, addEventListener: (type, fn) => { on[type] = fn; },
+    getMediaInformation: () => info, getQueueManager: () => ({ getCurrentItem: () => null, getItems: () => [] }),
+  };
+  const framework = {
+    CastReceiverContext: { getInstance: () => ({ getPlayerManager: () => player, addEventListener() {}, start() {} }) },
+    CastReceiverOptions: class {}, system: { EventType: {}, DeviceCapabilities: {} },
+    messages: { MessageType: { LOAD: 'LOAD', QUEUE_LOAD: 'QUEUE' }, Command: {} }, events: { EventType: { PLAYER_LOAD_COMPLETE: 'loaded' } },
+  };
+  const window = { cast: { framework } };
+  vm.runInNewContext(source, {
+    window, console, URL, Intl, crypto, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
+    navigator: { userAgent: '' }, document: { getElementById: el, body: el('body'), createElement: () => ({ getContext: () => null }) },
+    fetch: () => new Promise((r) => { asked.push(r); }),
+  });
+  const answer = async () => {
+    for (const r of asked.splice(0)) r({ json: async () => ({ icestats: { source: [{ listenurl: 'http://h/ozric', title: song }] } }) });
+    await new Promise((r) => { setTimeout(r, 5); });
+  };
+  const radio = () => { load.LOAD({ customData: { kind: 'radio' } }); info = { contentUrl: 'https://ice/ozric', metadata: { title: 'Ozric' } }; on.loaded(); };
+  radio();
+  await answer();
+  radio();
+  await answer();
+  assert.equal(el('sub').textContent, 'Song 1');           // the same station again, mid-song
+  radio();
+  load.LOAD({ customData: { kind: 'pioneer', base: 'https://p/c/x/' } });
+  info = { contentUrl: 'https://p/c/x/A/1.mp3', metadata: { title: 'Pio', artist: 'Artist', albumName: 'Album' } };
+  on.loaded();
+  song = 'Song 2';
+  await answer();                                          // the radio's answer, late
+  assert.equal(el('sub').textContent, 'Artist · Album');
 });
 
 // ---- mail to the admin ----

@@ -139,10 +139,12 @@
   // ---- start ----
 
   // After logging in, back to the page that sent you here (?next=, a song's link say), else the archive.
+  // The song itself (pioneer's /#abc1234) never reaches the Worker: it's still behind this address.
   const NEXT = (() => {
     const next = new URLSearchParams(location.search).get('next') || '';
     const ours = ['https://pioneer.softboys.club/', 'https://vip.softboys.club/'].some((home) => next.startsWith(home));
-    return ours ? next : live ? 'https://pioneer.softboys.club/' : '/vip/';
+    const song = !next.includes('#') && /^#[\w-]{7}$/.test(location.hash) ? location.hash : '';
+    return ours ? next + song : live ? 'https://pioneer.softboys.club/' : '/vip/';
   })();
   const goNext = () => { location.href = NEXT; };
   // the ways on from the welcome and the new password go there too

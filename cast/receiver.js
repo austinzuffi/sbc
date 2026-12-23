@@ -88,13 +88,17 @@ player.addEventListener(events.EventType.PLAYER_LOAD_COMPLETE, () => {
 
 // The radio: what's on air, from Icecast's status page next to the stream.
 let stationTimer = 0;
+let watching = 0;         // goes up with every load: an answer to an older question is ignored
 function watchStation(url) {
   clearInterval(stationTimer);
+  const mine = ++watching;
+  delete $('sub').dataset.now;
   if (!url) return;
   const stream = new URL(url);
   const look = () => fetch(`${stream.origin}/status-json.xsl`, { cache: 'no-store' })
     .then((r) => r.json())
     .then((j) => {
+      if (mine !== watching) return;
       const list = [].concat((j.icestats && j.icestats.source) || []);
       const s = list.find((x) => { try { return new URL(x.listenurl).pathname === stream.pathname; } catch { return false; } });
       const now = s && (s.title || s['display-title']);

@@ -757,3 +757,17 @@ test('two versions of a song are two likes', async () => {
   await m.api('likes/remove', { title: 'Omni Trio - Renegade Snares [Foul Play Remix]' });
   assert.deepEqual((await m.api('likes')).likes.map((l) => l.path), ['a/1.mp3']);
 });
+
+test('a backup can be put back', async () => {
+  const { restorable, checkRestores } = await import('../scripts/restorable.mjs');
+  const c = club();
+  await c.join('bird');
+  // the way D1 writes one: every table in the order it was made, rows and all
+  const q = (v) => (v === null ? 'NULL' : typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`);
+  const tables = c.sql("SELECT name, sql FROM sqlite_master WHERE type = 'table' ORDER BY rowid");
+  const dump = ['PRAGMA defer_foreign_keys=TRUE;', ...tables.flatMap(({ name, sql }) => [`${sql};`,
+    ...c.sql(`SELECT * FROM "${name}"`).map((r) => `INSERT INTO "${name}" VALUES(${Object.values(r).map(q).join(',')});`)])].join('\n');
+  assert.throws(() => checkRestores(dump), /no such table/);
+  assert.equal(checkRestores(restorable(dump)), 1);
+  assert.equal(restorable(restorable(dump)), restorable(dump));
+});

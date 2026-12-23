@@ -246,7 +246,7 @@ test('the Monday email', async () => {
   const c = club();
   await c.join('bird', { phone: PHONE, smsConsent: true });
   c.routes['nginx.softboys.club'] = () => new Response('radio report', { headers: { 'last-modified': new Date().toUTCString() } });
-  await c.cron('0 15 * * 1');
+  await c.cron('0 15 * * mon');
   assert.match(c.mail[0], /SBC weekly: 1 new member, 0 errors/);
   assert.match(c.mail[0], /bird, gave a number, wants texts/);
   assert.match(c.mail[0], /radio report/);
@@ -332,7 +332,7 @@ test('the hourly tidy forgets old codes, failures and logins', async (t) => {
 test('the Monday email says what people liked', async () => {
   const c = club();
   for (const name of ['bird', 'warlock']) await (await c.join(name)).api('likes', { title: 'A - B', station: 'Jungle' });
-  await c.cron('0 15 * * 1');
+  await c.cron('0 15 * * mon');
   assert.match(c.mail[0], /2 × A - B \(Jungle\)/);
 });
 

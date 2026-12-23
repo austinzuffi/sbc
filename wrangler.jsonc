@@ -34,8 +34,8 @@
   "observability": { "enabled": true },
   "send_email": [{ "name": "ALERT_MAIL" }],
   // the Monday email (Mondays 15:00 UTC = 7 am Pacific, 8 am in summer; WEEKLY_CRON in worker/index.js)
-  // and the station watch every 5 minutes (worker/watch.js)
-  "triggers": { "crons": ["0 15 * * 1", "*/5 * * * *"] },
+  // by name: Cloudflare counts days from Sunday = 1. And the station watch every 5 minutes (worker/watch.js)
+  "triggers": { "crons": ["0 15 * * mon", "*/5 * * * *"] },
   "vars": {
     // "1" opens sign-up and texted login codes; closed until Twilio is approved
     "DOOR_OPEN": "1",

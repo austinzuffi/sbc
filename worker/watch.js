@@ -44,11 +44,13 @@ export async function watchStations(env) {
     for (const m of stations) if (!status.mounts.has(m)) problems.set(`station:${m}`, `/${m} is off air.`);
   }
 
-  const keys = ['icecast', ...stations.map((m) => `station:${m}`)];
+  // No answer says nothing about the stations: leave them as they were.
+  const keys = ['icecast', ...(status.mounts ? stations.map((m) => `station:${m}`) : [])];
   const rows = await env.DB.prepare(`SELECT * FROM watch WHERE key IN (${keys.map(() => '?').join(',')})`)
     .bind(...keys).all();
   const seen = new Map(rows.results.map((r) => [r.key, r]));
 
+  const up = (key) => env.DB.prepare('UPDATE watch SET down_since = NULL, mailed = 0, note = NULL WHERE key = ?').bind(key);
   const goneDown = [];
   const cameBack = [];
   const writes = [];
@@ -60,15 +62,16 @@ export async function watchStations(env) {
       const mail = !(row && row.mailed) && t - since >= grace;
       if (mail) goneDown.push({ key, note, since });
       writes.push(env.DB.prepare(
-        'INSERT INTO watch (key, down_since, mailed, note) VALUES (?1, ?2, ?3, ?4) ' +
-        'ON CONFLICT(key) DO UPDATE SET down_since = ?2, mailed = ?3, note = ?4'
-      ).bind(key, since, mail || (row && row.mailed) ? 1 : 0, note));
+        'INSERT INTO watch (key, down_since, mailed, note) VALUES (?1, ?2, 0, ?3) ' +
+        'ON CONFLICT(key) DO UPDATE SET down_since = ?2, note = ?3'
+      ).bind(key, since, note));
     } else if (row && row.down_since) {
       if (row.mailed) cameBack.push({ key, note: row.note, since: row.down_since });
-      writes.push(env.DB.prepare('UPDATE watch SET down_since = NULL, mailed = 0, note = NULL WHERE key = ?').bind(key));
+      else writes.push(up(key));
     }
   }
   if (writes.length) await env.DB.batch(writes);
+  // What was mailed is written down after the mail: if that fails, the next check tries again.
 
   const name = (k) => (k === 'icecast' ? 'Icecast' : `/${k.slice('station:'.length)}`);
   const ago = (s) => `${Math.round((t - s) / 60)} min`;
@@ -82,10 +85,12 @@ export async function watchStations(env) {
       'Its log: ~/softboys/radio/log/<station>.log  ·  Icecast: ~/var/log/icecast/error.log',
       "You'll get another mail when it's back.",
     ].join('\n\n'));
+    await env.DB.batch(goneDown.map((d) => env.DB.prepare('UPDATE watch SET mailed = 1 WHERE key = ?').bind(d.key)));
   }
   if (cameBack.length) {
     await sendAlert(env, `Back on air: ${cameBack.map((d) => name(d.key)).join(', ')}`,
       cameBack.map((d) => `${name(d.key)} is back after ${ago(d.since)} (${d.note})`).join('\n'));
+    await env.DB.batch(cameBack.map((d) => up(d.key)));
   }
   console.log(`watch: ${problems.size ? [...problems.keys()].join(', ') : 'all on air'}`);
 }

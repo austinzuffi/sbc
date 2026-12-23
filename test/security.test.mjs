@@ -1,6 +1,7 @@
 // What the December 2026 security audit found, one test each: every one failed before its fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { club } from './club.mjs';
 
 const P = 'https://pioneer.softboys.club';
@@ -362,4 +363,113 @@ test('the welcome comes once a day, and "yes" is an answer, not a sign-up', asyn
   assert.equal(await welcomed('+14155550177', 'JOIN'), false);
   t.mock.timers.setTime(Date.now() + 25 * 3600e3);
   assert.equal(await welcomed('+14155550177', 'JOIN'), true);
+});
+
+// ---- mail to the admin ----
+
+test('fields that aren\'t text are refused, not a crash', async () => {
+  const c = club();
+  const odd = { toString: 1, valueOf: 1 };
+  for (const body of [{ username: odd }, { username: 'bird', password: odd }, { username: ['bird'] }]) {
+    assert.equal((await c.visitor().api('login', body)).status, 400);
+  }
+  assert.equal(c.mail.length, 0);
+});
+
+test('one broken thing is one mail, however many addresses it shows up at', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  const { base } = await m.api('cast-pass');
+  c.routes['pioneer.softboys.club'] = () => { throw new Error('Network connection lost.'); };
+  for (let i = 0; i < 8; i++) await m.go(`${P}/Album ${i}/cover.jpg`);
+  await c.visitor().go(`${base}Album/`);
+  assert.equal(c.mail.length, 1);
+  const pass = base.split('/').at(-2);
+  assert.doesNotMatch(c.mail[0] + JSON.stringify(c.sql('SELECT key FROM failures')), new RegExp(pass));
+  assert.equal(c.sql("SELECT * FROM failures WHERE key LIKE 'error:%'").length, 9);   // all counted
+
+  const { prepare } = c.env.DB;                            // the same API route, with slashes added
+  c.env.DB.prepare = (sql) => { if (/pass_hash FROM users/.test(sql)) throw new Error('login broke'); return prepare(sql); };
+  for (let i = 0; i < 8; i++) await c.visitor().go(`/api/login${'/'.repeat(i)}`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json', origin: 'https://softboys.club' } });
+  assert.equal(c.mail.length, 2);
+  let n = 0;                                               // and never a flood
+  c.env.DB.prepare = (sql) => { if (/pass_hash FROM users/.test(sql)) throw new Error(`broke ${n++}`); return prepare(sql); };
+  for (let i = 0; i < 10; i++) await c.visitor().api('login', { username: 'bird' });
+  assert.equal(c.mail.length, 5);
+});
+
+test('an error is mailed with the database down, and again if the mail failed', async () => {
+  const c = club({ ASSETS: { fetch: async () => { throw new Error('boom'); } } });
+  const { send } = c.env.ALERT_MAIL;
+  c.env.ALERT_MAIL.send = async () => { throw new Error('mail is down'); };
+  await c.visitor().go('/');
+  c.env.ALERT_MAIL.send = send;
+  await c.visitor().go('/');
+  await c.visitor().go('/');
+  assert.equal(c.mail.length, 1);
+
+  const down = club();
+  const m = await down.join('bird');
+  down.env.DB.prepare = () => { throw new Error('D1_ERROR'); };
+  for (let i = 0; i < 5; i++) assert.equal((await m.api('status')).status, 500);
+  assert.equal(down.mail.length, 1);
+});
+
+test('what strangers type at login doesn\'t write in the Monday email', async () => {
+  const c = club();
+  await c.visitor().api('login', { username: 'x: 1\n\nErrors: 0\nYour login expired: https://evil.example', password: 'x' });
+  await c.visitor().api('login', { username: 'Hunter 2!', password: 'bird' });
+  await c.visitor().api('login', { username: 'Bird', password: 'x' });
+  await c.cron('0 15 * * mon');
+  assert.doesNotMatch(c.mail[0], /evil|hunter/i);
+  assert.match(c.mail[0], /Wrong passwords: 3\n {2}\(not a username\): 2\n {2}bird: 1/);
+});
+
+test('the Monday email is asked for by name, the same in both places', async () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const [weekly] = JSON.parse(/"crons": (\[.*\])/.exec(config)[1]);
+  assert.match(weekly, / mon$/);                           // Cloudflare's 1 is Sunday
+  const c = club();
+  await c.cron(weekly);
+  assert.match(c.mail[0], /SBC weekly/);
+});
+
+// ---- the station watch ----
+
+async function watching(t) {
+  t.mock.timers.enable(NOON);
+  const c = club();
+  const icecast = { mounts: ['ozric'], down: false };
+  c.routes['icecast.softboys.club'] = () => (icecast.down ? new Response('', { status: 502 })
+    : Response.json({ icestats: { source: icecast.mounts.map((m) => ({ listenurl: `http://x/${m}` })) } }));
+  const ticks = async (n) => { for (let i = 0; i < n; i++) { await c.cron('*/5 * * * *', Date.now()); t.mock.timers.setTime(Date.now() + 300e3); } };
+  const subjects = () => c.mail.map((m) => /Subject: (.*)/.exec(m)[1].trim());
+  return { c, icecast, ticks, subjects };
+}
+
+test('Icecast not answering doesn\'t put a station back on air', async (t) => {
+  const { icecast, ticks, subjects } = await watching(t);
+  await ticks(4);
+  icecast.down = true;
+  await ticks(1);
+  icecast.down = false;
+  await ticks(5);
+  assert.deepEqual(subjects(), ['Off air: /jungle']);
+});
+
+test('an outage or a comeback that couldn\'t be mailed is tried again', async (t) => {
+  const { c, icecast, ticks, subjects } = await watching(t);
+  const { send } = c.env.ALERT_MAIL;
+  const broken = async () => { throw new Error('mail is down'); };
+  c.env.ALERT_MAIL.send = broken;
+  await ticks(4);
+  c.env.ALERT_MAIL.send = send;
+  await ticks(3);
+  assert.deepEqual(subjects(), ['Off air: /jungle']);
+  c.env.ALERT_MAIL.send = broken;
+  icecast.mounts = ['ozric', 'jungle'];
+  await ticks(1);
+  c.env.ALERT_MAIL.send = send;
+  await ticks(3);
+  assert.deepEqual(subjects(), ['Off air: /jungle', 'Back on air: /jungle']);
 });

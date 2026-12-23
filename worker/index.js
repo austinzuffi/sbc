@@ -32,7 +32,7 @@ import { reportError, sendWeekly } from './alerts.js';
 import { watchStations } from './watch.js';
 import { tidy } from './tidy.js';
 
-const WEEKLY_CRON = '0 15 * * 1';   // Mondays 15:00 UTC; must match wrangler.jsonc
+const WEEKLY_CRON = '0 15 * * mon';   // Mondays 15:00 UTC; must match wrangler.jsonc
 
 const ROUTES = {
   'GET /api/status': accounts.status,

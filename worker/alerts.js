@@ -7,10 +7,11 @@
 // it, or locally, alerts only go to the log.
 //
 // Errors are counted in the failures table ('error:<where>'), which keeps 8 days of rows: an
-// email goes out at most once an hour for the same error, and the Monday email counts the rest.
+// email goes out at most once an hour for the same error ('mailed:error:<where>'), and the
+// Monday email counts the rest.
 
 import { EmailMessage } from 'cloudflare:email';
-import { countSince, isLocal, note, now } from './lib.js';
+import { count, isLocal, note, now, uncount } from './lib.js';
 import { whatbox } from './whatbox.js';
 
 const FROM = 'alerts@softboys.club';
@@ -39,27 +40,54 @@ export async function sendAlert(env, subject, text) {
   console.log(`alert mailed: ${subject}`);
 }
 
+const ERROR_MAILS_AN_HOUR = 5;   // different errors; the Monday email counts them all
+
+// A cast pass in an address opens the archive for a day: never in a mail or the database.
+const noPass = (s) => String(s).replace(/\/c\/\d+\.\d+\.[\w-]+/g, '/c/…');
+
 // An unexpected error (not a wrong password or a bad form: those are Oops). Never throws.
 export async function reportError(env, error, request) {
   try {
     const url = request ? new URL(request.url) : null;
-    const where = url ? `${request.method} ${url.hostname}${url.pathname.replace(/\/[^/]*\.(mp3|flac|jpg|png)$/i, '/…')}` : 'scheduled';
-    const first = String((error && error.message) || error).split('\n')[0].slice(0, 160);
-    const key = `error:${where} ${first}`.slice(0, 300);
-    const before = await countSince(env, key, 3600);
-    await note(env, key);
-    if (before > 0) return;   // already mailed this hour; the digest has the count
-    await sendAlert(env, `softboys.club error: ${first}`.slice(0, 120), [
-      `Where: ${where}`,
-      `When: ${new Date().toISOString()}`,
-      '',
-      String((error && error.stack) || error),
-      '',
-      'More of the same in the next hour are counted, not mailed: see the Monday email.',
-      'Logs: Cloudflare dashboard > Workers & Pages > softboys-club > Logs.',
-    ].join('\n'));
+    // The same error is one error whatever the address: only the API's own names are told apart.
+    const route = url && url.pathname.startsWith('/api/') ? url.pathname.replace(/\/+$/, '') : '';
+    const where = url ? `${request.method} ${url.hostname}${route}` : 'scheduled';
+    const first = noPass((error && error.message) || error).split('\n')[0].slice(0, 160);
+    const mailed = await firstThisHour(env, `error:${where} ${first}`.slice(0, 300));
+    if (!mailed) return;
+    try {
+      await sendAlert(env, `softboys.club error: ${first}`.slice(0, 120), [
+        `Where: ${where}`,
+        ...(url ? [`Address: ${noPass(url.pathname).slice(0, 300)}`] : []),
+        `When: ${new Date().toISOString()}`,
+        '',
+        noPass((error && error.stack) || error),
+        '',
+        'More of the same in the next hour are counted, not mailed: see the Monday email.',
+        'Logs: Cloudflare dashboard > Workers & Pages > softboys-club > Logs.',
+      ].join('\n'));
+    } catch (e) {
+      await mailed.undo();   // it didn't go: the next one tries again
+      throw e;
+    }
   } catch (e) {
     console.error('alert failed', e && e.stack || e);
+  }
+}
+
+// Counts the error; null if a mail about it (or enough others) went out this hour. With the
+// database down, which is worth a mail itself, this copy of the Worker remembers instead.
+let blindMail = 0;
+async function firstThisHour(env, key) {
+  try {
+    await note(env, key);
+    const ids = await count(env, { [`mailed:${key}`]: 1, mailed: ERROR_MAILS_AN_HOUR }, 3600);
+    return ids && { undo: () => uncount(env, ids) };
+  } catch (e) {
+    console.error("couldn't count the error", e && e.message);
+    if (now() - blindMail < 3600) return null;
+    blindMail = now();
+    return { undo: () => { blindMail = 0; } };
   }
 }
 
@@ -75,7 +103,7 @@ export async function sendWeekly(env) {
     ).bind(since).all(),
     env.DB.prepare(
       `SELECT COUNT(*) AS members, SUM(phone IS NOT NULL) AS phones,
-              SUM(sms_consent_at IS NOT NULL AND sms_opted_out_at IS NULL) AS texts FROM users`
+              SUM(phone_confirmed IS NOT NULL AND sms_consent_at IS NOT NULL AND sms_opted_out_at IS NULL) AS texts FROM users`
     ).first(),
     env.DB.prepare(
       `SELECT substr(key, 7) AS username, COUNT(*) AS n FROM failures

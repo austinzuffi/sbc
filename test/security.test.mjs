@@ -744,3 +744,16 @@ test('an outage or a comeback that couldn\'t be mailed is tried again', async (t
   await ticks(3);
   assert.deepEqual(subjects(), ['Off air: /jungle', 'Back on air: /jungle']);
 });
+
+// ---- liked songs, backups ----
+
+test('two versions of a song are two likes', async () => {
+  const c = club();
+  const m = await c.join('bird');
+  await m.api('likes', { title: 'Omni Trio - Renegade Snares [WEB FLAC 24bit-44.1kHz]', path: 'a/1.mp3' });
+  await m.api('likes', { title: 'Omni Trio - Renegade Snares', station: 'Jungle' });
+  await m.api('likes', { title: 'Omni Trio - Renegade Snares [Foul Play Remix]', path: 'b/2.mp3' });
+  assert.deepEqual((await m.api('likes')).likes.map((l) => l.path), ['b/2.mp3', 'a/1.mp3']);
+  await m.api('likes/remove', { title: 'Omni Trio - Renegade Snares [Foul Play Remix]' });
+  assert.deepEqual((await m.api('likes')).likes.map((l) => l.path), ['a/1.mp3']);
+});

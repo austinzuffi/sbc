@@ -13,9 +13,11 @@ const MAX_LIKES = 1000;
 
 const line = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
-// What makes two titles the same song: not the case, nor "[FLAC]" or a file extension.
+// What makes two titles the same song: not the case, nor "[FLAC]" or a file extension. Other
+// brackets do: "[Foul Play Remix]" is another version.
+const FORMAT = /\[((flac|mp3|m4a|aac|320|256|v0|v2|kbps|\d\d.?bit|[\d.]+ ?khz|web|cd|vinyl|lossless)[\s\-_/.,]*)+\]/g;
 const keyOf = (title) => title.toLowerCase()
-  .replace(/\[[^\]]*\]/g, ' ').replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/, '').replace(/\s+/g, ' ').trim() || title.toLowerCase();
+  .replace(FORMAT, ' ').replace(/\.(flac|mp3|m4a|ogg|opus|wav|aac)$/, '').replace(/\s+/g, ' ').trim() || title.toLowerCase();
 
 export async function likes({ request, env }) {
   const user = await needUser(request, env);
@@ -44,7 +46,9 @@ export async function like({ request, env, body }) {
 
 export async function unlike({ request, env, body }) {
   const user = await needUser(request, env);
-  await env.DB.prepare('DELETE FROM likes WHERE user_id = ? AND (id = ? OR song = ?)')
-    .bind(user.id, Number(body.id) || 0, keyOf(line(body.title, 300))).run();
+  const title = line(body.title, 300);
+  // by title too: songs liked before versions were told apart are kept under a shorter key
+  await env.DB.prepare('DELETE FROM likes WHERE user_id = ? AND (id = ? OR song = ? OR title = ?)')
+    .bind(user.id, Number(body.id) || 0, keyOf(title), title).run();
   return json({ ok: true });
 }

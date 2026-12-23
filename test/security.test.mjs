@@ -333,9 +333,10 @@ test('after a texted STOP only a texted START turns the texts back on, and it ou
   assert.equal((await m.api('status')).user.texts, false);
   assert.doesNotMatch((await c.textIn(E164, 'START', { OptOutType: 'START' })).text, /<Message>/);   // Twilio says it
   assert.equal((await m.api('status')).user.texts, true);
-  await c.textIn(E164, 'STOP');
-  await m.api('leave', { password: 'secret' });
-  assert.equal(c.sql('SELECT * FROM subscribers WHERE opted_out_at IS NOT NULL').length, 1);
+  const other = await c.join('quiet', { phone: '4155550144', smsConsent: true }, '192.0.2.4');   // never texted JOIN
+  await c.textIn('+14155550144', 'STOP');
+  await other.api('leave', { password: 'secret' });
+  assert.equal(c.sql("SELECT * FROM subscribers WHERE phone = '+14155550144' AND opted_out_at IS NOT NULL").length, 1);
 });
 
 test('a number given up is off the list', async () => {

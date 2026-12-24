@@ -85,7 +85,7 @@
     margin: calc(hypot(100vw, 100vh) / -2) 0 0 calc(hypot(100vw, 100vh) / -2);
     pointer-events: none;
     background: center / 100% no-repeat;
-    opacity: .48;
+    opacity: .4;
     transition: opacity 1.2s ease;
   }
   .sbc-app::before {
@@ -95,11 +95,11 @@
   }
   .sbc-app::after { background-image: var(--oil-slide-b); }
   .sbc-app:has(.sbc-radio[data-loaded="yes"])::before,
-  .sbc-app:has(.sbc-radio[data-loaded="yes"])::after { opacity: .62; }
+  .sbc-app:has(.sbc-radio[data-loaded="yes"])::after { opacity: .5; }
   .sbc-app:has(.sbc-radio[data-phase="playing"])::before,
   .sbc-app:has(.sbc-radio[data-phase="playing"])::after,
   .sbc-app:has(.sbc-pile .sbc-sunset)::before,
-  .sbc-app:has(.sbc-pile .sbc-sunset)::after { opacity: .8; }
+  .sbc-app:has(.sbc-pile .sbc-sunset)::after { opacity: .6; }
   .sbc-app:has(.sbc-radio[data-phase="playing"])::before { animation-play-state: running; }
 
   /* the lamp falls off toward the corners (over the glasses, under everything else) */

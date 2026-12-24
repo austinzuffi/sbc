@@ -25,7 +25,7 @@ import { dlog } from '../../debugLog';
 import { GiPlayButton, GiPauseButton, GiNextButton } from 'react-icons/gi';
 import { MdEject, MdCast, MdCastConnected, MdAirplay, MdQueueMusic } from 'react-icons/md';
 
-const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChange }) => {
+const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChange, controls, onState }) => {
   const audioRef = useRef(null);
   // stable, or React would detach and re-attach the element on every redraw
   const attach = useCallback((el) => { audioRef.current = el; registerRadioAudio(el); }, []);
@@ -51,6 +51,8 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
 
   const on = phase !== 'idle';
   useEffect(() => { onPlayingChange(on); }, [on, onPlayingChange]);
+  // the portal page has a few buttons of its own: they need to know the same things
+  useEffect(() => { onState({ phase, skippable, waiting }); }, [phase, skippable, waiting, onState]);
 
   useMediaSession({
     loaded: !!activeTrack,
@@ -63,10 +65,10 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
   // The plus: keeps the song on a member's list (their folio), and finds it on Spotify.
   const { user, liked } = useMember();
   const isLiked = (title) => liked.has(songKey(title));
-  const keep = (title, from) => {
+  const keep = (title, from, at = station) => {
     dlog('like', { song: title, from });
     if (user) {
-      likeSong(title, station)
+      likeSong(title, at)
         .then((added) => { if (added) say('Kept on your list.'); })
         .catch((e) => say(`Couldn't keep it: ${e.message}`, 5000));
     }
@@ -87,6 +89,7 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
       else say(activeTrack ? 'No song title to look up yet.' : 'Load a tape first!');
     },
   };
+  controls.current = { play, pause, next, keep };
   useEffect(() => {
     const onRemote = (e) => remote.current[e.detail]?.();
     window.addEventListener('sbc:remote', onRemote);

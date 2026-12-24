@@ -301,6 +301,63 @@
   --power-on: #ff3fa4;
 }
 
+/* oil: a liquid light show behind a psytrance netlabel's site, both from about 2005. The page
+   is a projector: pink, amber, mint and violet oil on dark plum glass #12081F. In front of it
+   stand small navy boxes with hairline borders, cream #F8EBCF lettering, amber headings and a
+   mint LCD. Oil is only ever the picture; text sits on the navy or has a dark outline. The
+   glasses, the lettering and the shapes are in themes/oil.css. */
+:root[data-theme="oil"] {
+  --page: #0B0615;
+  --footer-bg: #070A14;
+  --footer-fg: #DDE4F3;
+  --footer-hover: #FF6BA8;
+  --banner: transparent;
+  --banner-ink: #F8EBCF;
+  --badge: #111A2C;
+  --badge-ink: #6A80AD;
+
+  --tape: #111A2C;
+  --tape-edge: #6A80AD;
+  --tape-label: #F8EBCF;
+  --tape-ink: #070A14;
+  --tape-hole: #070A14;
+  --tape-reel: #74F0B6;
+
+  --radio: #111A2C;
+  --radio-edge: #6A80AD;
+  --radio-inset: #070A14;
+  --screen: #071712;
+  --screen-ink: #74F0B6;
+  --slot: #070A14;
+  --slot-ink: #97A6C4;
+  --dial-ink: #DDE4F3;
+
+  --btn: #97A6C4;
+  --btn-ink: #070A14;
+  --btn-edge: #6A80AD;
+  --play: #74F0B6;
+  --play-ink: #070A14;
+  --pause: #FFB84D;
+  --pause-ink: #070A14;
+  --eject: #AE93FF;
+  --eject-ink: #070A14;
+  --next: #FF6BA8;
+  --next-ink: #070A14;
+
+  --tv: #111A2C;
+  --tv-edge: #6A80AD;
+  --tv-inset: #070A14;
+  --tv-dark: #3A4C72;
+  --tv-foot: #111A2C;
+  --tv-label: #97A6C4;
+  --antenna: #6A80AD;
+  --knob: #1B2740;
+  --knob-edge: #6A80AD;
+  --osd: #74F0B6;
+  --switch-on: #74F0B6;
+  --power-on: #FF6BA8;
+}
+
 body {
   margin: 0;
   padding: 0;

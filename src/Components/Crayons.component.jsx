@@ -2,6 +2,7 @@ import React from 'react';
 import styled from 'styled-components';
 import { dimWithPage } from '../dimWithPage';
 import skull from '../Images/pirate/skull.svg';
+import drop from '../Images/oil/drop.svg';
 
 // One crayon per color theme, under the RADIO badge. Clicking one colors the page with it.
 // Only on desktop; phones get the theme button in the footer. They fade with the page while
@@ -14,7 +15,9 @@ const CRAYONS = {
   // the backstage sunset, top to bottom
   ansi: { color: 'linear-gradient(#ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff)', tilt: 6 },
   // the flag's red, with one of its skulls on the wrapper
-  pirate: { color: '#B46F68', tilt: -3, mark: skull }
+  pirate: { color: '#B46F68', tilt: -3, mark: skull },
+  // pink, amber, mint and violet oil, with a drop of it on the wrapper
+  oil: { color: 'linear-gradient(#FF6BA8, #FFB84D 35%, #74F0B6 65%, #AE93FF)', tilt: -5, mark: drop }
 };
 
 const Crayons = ({ themes, theme, setTheme }) => (
@@ -46,7 +49,8 @@ const Box = styled.div`
   right: 5%;
   z-index: 11;
   display: flex;
-  gap: .7rem;
+  /* closer together below about 850px, where the row would reach the tape pile */
+  gap: min(.7rem, (45vw - 19.6rem) / 6);
   ${dimWithPage}
 
   @media (max-width: 799px), (orientation: portrait) {

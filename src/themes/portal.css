@@ -30,7 +30,8 @@
   .sbc-app {
     position: relative;
     isolation: isolate;
-    display: block;
+    display: flex;
+    align-items: stretch;
     width: auto;
     height: auto;
     min-height: 100vh;
@@ -324,7 +325,7 @@
 
   /* ---------- the end of the page ---------- */
 
-  .sbc-footer { position: static; box-sizing: border-box; height: auto; min-height: 2.8rem; border: 0; font: 500 .95rem/1.4 var(--words); background: var(--oil-ground); }
+  .sbc-footer { position: static; margin-top: auto; box-sizing: border-box; height: auto; min-height: 2.8rem; border: 0; font: 500 .95rem/1.4 var(--words); background: var(--oil-ground); }
   /* the way back to the small page is in the banner */
   .sbc-layout-button {
     z-index: 3;
@@ -342,11 +343,15 @@
   /* ---------- three columns ---------- */
 
   @media (min-width: 1200px) {
+    .sbc-portal-box h2 { font-size: 1.75rem; }
     .sbc-portal-page { grid-template-columns: 18rem minmax(0, 1fr); }
     .sbc-portal-side { grid-area: 1 / 1; }
     .sbc-portal-archive { order: -1; }
   }
-  @media (min-width: 1400px) { .sbc-portal-page { grid-template-columns: 21rem minmax(0, 1fr); } }
+  @media (min-width: 1400px) {
+    .sbc-portal-page { grid-template-columns: 21rem minmax(0, 1fr); }
+    .sbc-portal-box h2 { font-size: 1.95rem; }
+  }
 
   /* ---------- no room beside the page: the radio is a strip along the bottom ---------- */
 

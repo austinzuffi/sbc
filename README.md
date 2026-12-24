@@ -40,7 +40,9 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **Colors.** Seven themes: pirate, classic, walnut, shore, jelly (clear plastic), ansi and oil (a liquid light show). On a computer, pick one with the crayons under the badge in the corner. On a phone, tap `theme:` in the footer. Your pick is remembered.
 
-**The portal.** The small tilted window in the top corner is a doorway to Pioneer.
+**The way to Pioneer.** The small tilted window in the top corner is a doorway to the archive.
+
+**The portal.** A second layout of the page, for the oil theme: every station with its song, the loaded station as a page of its own, and what every station just played. `portal` in the footer's corner opens it (so does `?portal` in the address), `small page` goes back, and picking another color goes back too. The music carries on.
 
 ## Pioneer, the archive
 
@@ -126,6 +128,7 @@ Notes for whoever is working on the site.
 | | |
 |---|---|
 | `src/` | the front page. `Components/Radio/`: `useStream.js` plays, reconnects and casts; the other hooks each do one thing (skip, volume, grab...); `parts.js` is how it looks |
+| `src/layout.js`, `Components/Portal/`, `themes/portal.css` | the portal: when it opens, what it shows, how it looks |
 | `src/member.js` | who's logged in, and their liked songs |
 | `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |
 | `public/` | the plain pages (join, folio, dispatch desk, privacy, terms); `club.js` is what they share |

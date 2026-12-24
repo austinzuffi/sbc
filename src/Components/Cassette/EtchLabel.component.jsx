@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import styled, { keyframes } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 
 // The words on a tape in the radio, as on an Etch A Sketch (the tape itself is the toy: see
 // Cassette's ShellScreen): drawn by a computer turning the knobs, in one line that never lifts. Letters are joined by the lines
@@ -344,7 +344,7 @@ const shake = keyframes`
 const Bare = styled.div`
   width: 100%;
   height: 100%;
-  ${(p) => p.$shaking && `animation: ${shake} .45s ease-in-out;`}
+  ${(p) => p.$shaking && css`animation: ${shake} .45s ease-in-out;`}
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }

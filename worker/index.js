@@ -94,7 +94,18 @@ function page(request, env, url) {
     if (url.pathname === '/vip') return Response.redirect(new URL('/vip/', url), 301);
     return vip(request, env, url, url.pathname.slice('/vip'.length));
   }
-  return env.ASSETS.fetch(request);
+  return file(request, env, url);
+}
+
+// The page's own files. One that isn't there (asked for in the middle of a deploy, or by a page
+// open since before it) would be answered with the front page, which _headers then has the browser
+// keep for a year as if it were the script: a blank page until the cache is cleared.
+async function file(request, env, url) {
+  const res = await env.ASSETS.fetch(request);
+  if (url.pathname.startsWith('/assets/') && /^text\/html/i.test(res.headers.get('content-type') || '')) {
+    return new Response('Not found.', { status: 404, headers: { 'cache-control': 'no-store' } });
+  }
+  return res;
 }
 
 // /api/* answers on every address (softboys.club, pioneer, vip): one login cookie.

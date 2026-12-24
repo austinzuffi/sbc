@@ -23,6 +23,8 @@
     <!-- the station list comes from Icecast: start connecting before the script asks -->
     <link rel="preconnect" href="https://icecast.softboys.club" crossorigin>
     <script>try{var m=document.cookie.match(/(?:^|;\s*)sbc_theme=([a-z]+)/),t=(m&&m[1])||localStorage.getItem('sbc.theme')||'pirate';document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','pirate')}</script>
+    <!-- a script or stylesheet that didn't load (a deploy was going on) and left the page blank: try again, twice at most -->
+    <script>addEventListener('error',function(e){var t=e.target,u=t&&(t.src||t.href);if(!u||!/^(SCRIPT|LINK)$/.test(t.tagName)||u.indexOf(location.origin+'/assets/'))return;var r=document.getElementById('root');if(r&&r.firstChild)return;try{var n=+sessionStorage.getItem('sbc.retry')||0;if(n>1)return;sessionStorage.setItem('sbc.retry',n+1);setTimeout(function(){location.reload()},3000*(n+1))}catch(x){}},true)</script>
     <title>Soft Boys Club</title>
     <link href="https://fonts.googleapis.com/css?family=Arima+Madurai|Raleway:700|Oswald|Dosis:200|Rock+Salt|Press+Start+2P|DM+Serif+Display|Josefin+Sans:300,600|DotGothic16|M+PLUS+Rounded+1c:500,800&display=swap" rel="stylesheet">
     <!-- fonts for the station spines in the tape pile (src/Components/Cassette/spines.css) -->

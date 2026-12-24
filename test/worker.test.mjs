@@ -350,3 +350,13 @@ test('every file the vip pages ask for is served there', async () => {
     }
   }
 });
+
+test('a missing built file is a 404 nobody keeps, not the front page', async () => {
+  const page = new Response('<!DOCTYPE html>', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=31536000, immutable' } });
+  const c = club({ ASSETS: { fetch: async (r) => (/main-new\.js$/.test(r.url) ? new Response('js', { headers: { 'content-type': 'text/javascript' } }) : page.clone()) } });
+  const gone = await c.visitor().go('/assets/main-old.js');
+  assert.equal(gone.status, 404);
+  assert.equal(gone.headers.get('cache-control'), 'no-store');
+  assert.equal((await c.visitor().go('/assets/main-new.js')).status, 200);
+  assert.equal((await c.visitor().go('/anything')).status, 200);
+});

@@ -12,3 +12,6 @@ import './themes/vcr.css';
 import './themes/portal.css';
 
 createRoot(document.getElementById('root')).render(<App />);
+
+// it loaded: the next failed load gets its tries back (index.html)
+try { sessionStorage.removeItem('sbc.retry'); } catch { /* private browsing */ }

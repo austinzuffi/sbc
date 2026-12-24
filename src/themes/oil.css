@@ -52,9 +52,10 @@
   --oil-col: min(21.4rem, 50vw - 13.2rem);
 
   /* Where the mirror ball stops (its middle) and how big it is. It always hangs over clear oil,
-     never behind the lettering. Below the pile here; the wide and phone layouts move it.
+     never behind the lettering, and its cord comes down where nothing else stands: here between
+     the lettering and the pile. The wide and phone layouts move it.
      --ball-bottom tells the pile on phones how far down the ball comes, in px (Player). */
-  --ball-x: 50vw;
+  --ball-x: calc(50vw - 11.8rem);
   --ball-y: calc(100vh - 8.6rem);
   --ball-size: 1;
   --ball-bottom: 0;
@@ -183,9 +184,21 @@
     pointer-events: auto;
   }
   .sbc-badge::before { content: 'pioneer: the archive'; content: 'pioneer: the archive' / ''; }
-  .sbc-portal-picture { border-radius: 0 0 4px 4px; }
+  /* a close look at the word and the oil; the box is a container, so the word always fits it */
+  .sbc-badge.sbc-portal { container-type: size; align-items: flex-start; justify-content: flex-start; }
+  .sbc-portal-picture {
+    flex: none;
+    width: max(100%, min(630cqh, 212cqw));
+    height: auto;
+    border-radius: 0 0 4px 4px;
+    transition: width .2s;
+  }
+  /* over the skins box, which comes later in the page */
+  .sbc-badge.sbc-portal:is(:hover, :focus-visible) { z-index: 12; }
   @media (hover: hover) {
     .sbc-badge.sbc-portal:hover { transform: scale(1.5); border-color: var(--oil-pink); }
+    /* closer, the whole top of the page fits */
+    .sbc-portal-picture:hover { width: 100%; }
   }
 
   .sbc-crayons {
@@ -196,7 +209,9 @@
     padding: 2.4rem .2rem 0;
     justify-content: center;
     gap: min(.95rem, (var(--oil-col) - 10rem) / 6);
+    /* clip, not hidden: tabbing to a crayon would scroll a hidden box and cut its title */
     overflow: hidden;
+    overflow: clip;
   }
   .sbc-crayons::before { content: 'skins'; content: 'skins' / ''; }
 
@@ -211,9 +226,9 @@
   .sbc-pile-front { box-shadow: 0 0 0 1px var(--oil-ground), 0 .35rem .5rem -.2rem rgb(0 0 0 / .8); }
 
   /* smaller tapes when a full-size pile would reach the lettering (eight stations or more, with
-     or without one of them in the radio) or the machines */
-  .sbc-pile:has(> :nth-child(8)),
-  .sbc-app:has(.sbc-radio[data-loaded="yes"]) .sbc-pile:has(> :nth-child(7)) { --tape-w: 15rem; --tape-d: 10rem; }
+     or without one of them in the radio) or the machines; :where, so the smaller sizes below win */
+  .sbc-pile:where(:has(> :nth-child(8))),
+  :where(.sbc-app:has(.sbc-radio[data-loaded="yes"])) .sbc-pile:where(:has(> :nth-child(7))) { --tape-w: 15rem; --tape-d: 10rem; }
   @media (max-width: 1099px) and (max-height: 779px) {
     .sbc-pile { --tape-w: 15rem; --tape-d: 10rem; }
   }
@@ -441,7 +456,9 @@
 
   /* ---------- the TV, in the same skin ---------- */
 
-  .sbc-machines { box-sizing: border-box; width: 100%; padding: 0 1.5rem; margin-bottom: 2.4rem; }
+  /* it lies over the page while a tape is in, so only the machines themselves take the pointer */
+  .sbc-machines { box-sizing: border-box; width: 100%; padding: 0 1.5rem; margin-bottom: 2.4rem; pointer-events: none; }
+  .sbc-machines > * { pointer-events: auto; }
   .sbc-tv { margin-left: 0; padding-top: 0; }
   .sbc-tv-antenna,
   .sbc-tv-feet { display: none; }
@@ -501,9 +518,14 @@
     --ball-x: calc(25vw - 5.6rem);
     --ball-y: 11rem;
   }
-  /* no room for the TV: the ball takes its corner */
-  @media (max-width: 999px) {
-    --ball-x: calc(50vw - 11.4rem);
+  /* the TV stands under that gap: the ball stops above it */
+  @media (min-width: 1000px) and (max-width: 1239px) and (max-height: 779px), (min-width: 1000px) and (max-width: 1159px) {
+    --ball-y: calc(100vh - 22rem);
+    --ball-size: .8;
+  }
+  @media (min-width: 1000px) and (max-width: 1239px) and (max-height: 659px) {
+    --ball-y: calc(100vh - 20rem);
+    --ball-size: .5;
   }
 
   /* ---------- phones ---------- */
@@ -548,11 +570,26 @@
     --ball-bottom: 0;
   }
   @media (orientation: portrait) and (max-height: 760px) {
-    .sbc-pile { padding: .5rem 1.3rem; }
-    .sbc-pile:not(:has(.sbc-sunset))::before { display: none; }
+    .sbc-pile { padding: 1.7rem 1.3rem .45rem; }
+    .sbc-pile::before { height: 1.35rem; line-height: 1.3rem; }
+  }
+  @media (orientation: portrait) and (max-height: 700px) {
+    .sbc-pile { --tape-w: 14rem; --tape-d: 9.4rem; }
   }
   @media (orientation: portrait) and (max-height: 659px) {
-    .sbc-pile { --tape-w: 14rem; --tape-d: 9.4rem; }
+    .sbc-pile { --tape-w: 13rem; --tape-d: 8.7rem; }
+  }
+  /* nine tapes or more on a phone: thinner, so the last ones don't lie under the radio */
+  @media (max-width: 499px) and (orientation: portrait) {
+    .sbc-app .sbc-pile:has(> :nth-child(9)):has(> .sbc-pile-tape) { --tape-w: 11.2rem; --tape-d: 7.5rem; }
+  }
+  @media (max-width: 499px) and (orientation: portrait) and (max-height: 659px) {
+    .sbc-app .sbc-pile:has(> :nth-child(9)):has(> .sbc-pile-tape) { --tape-w: 10rem; --tape-d: 6.7rem; }
+  }
+  /* very short: the stations need the room more than their title does */
+  @media (orientation: portrait) and (max-height: 599px) {
+    .sbc-pile { --tape-w: 11rem; --tape-d: 7.4rem; padding: .4rem 1.1rem; }
+    .sbc-pile:not(:has(.sbc-sunset))::before { display: none; }
   }
   @media (orientation: portrait) and (max-width: 379px) {
     --ball-size: .5;
@@ -560,26 +597,31 @@
   /* tablets held upright */
   @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
     .sbc-letter { font-size: 5.6rem; }
-    .sbc-badge.sbc-portal { width: 24rem; height: 8rem; }
-    --ball-x: 87vw;
-    --ball-y: 14.6rem;
-    --ball-size: 1;
+    .sbc-badge.sbc-portal { width: min(24rem, 100vw - 26rem); height: 8rem; }
+    /* halfway between the lettering and the archive */
+    --ball-x: calc((100vw + 16.5rem - min(24rem, 100vw - 26rem)) / 2);
+    --ball-y: 7.4rem;
+    --ball-size: .8;
     --ball-bottom: 0;
   }
-  /* a phone on its side: the pile, then the name and the archive, then the radio */
+  /* a phone on its side, or a short window: the pile, then the name and the archive, then the
+     radio. The skins box and the TV (which stops drawing) have no room, so the theme button
+     in the footer changes the colors, as it does on phones. */
   @media (orientation: landscape) and (max-height: 560px) {
     .sbc-crayons,
     .sbc-tv { display: none; }
+    .sbc-theme-button { display: block; }
     .sbc-tapes { top: 0; bottom: auto; padding-top: .5rem; transition: none; }
     .sbc-pile { margin-left: .8rem; padding: 1.95rem 1.2rem .5rem; }
     .sbc-banner { left: 19.6rem; top: .9rem; }
     .sbc-letter { font-size: 2.6rem; }
-    .sbc-badge.sbc-portal { left: 19.4rem; right: auto; top: 8.6rem; width: calc(100vw - 42.4rem); height: 5rem; }
+    .sbc-badge.sbc-portal { left: 19.4rem; right: auto; top: 8.6rem; width: min(24rem, 100vw - 42.4rem); height: 5rem; }
     .sbc-machines { justify-content: flex-end; padding: 0 .8rem; margin-bottom: 2.1rem; }
     .sbc-radio { width: 21.4rem; }
-    --ball-x: calc(50vw - 1.8rem);
-    --ball-y: 17.3rem;
-    --ball-size: .62;
+    /* over the radio */
+    --ball-x: calc(100vw - 11.5rem);
+    --ball-y: 2.5rem;
+    --ball-size: .5;
   }
   @media (orientation: landscape) and (max-height: 560px) and (max-width: 799px) {
     .sbc-pile { --tape-w: 13rem; --tape-d: 8.7rem; }
@@ -588,9 +630,8 @@
     .sbc-letter { font-size: 1.7rem; }
     .sbc-badge.sbc-portal { left: 16.8rem; top: 5.8rem; width: calc(100vw - 37rem); min-width: 4rem; }
     .sbc-badge::before { content: 'archive'; content: 'archive' / ''; }
-    --ball-x: calc(50vw - 1.6rem);
-    --ball-y: 14rem;
-    --ball-size: .5;
+    --ball-x: calc(100vw - 10rem);
+    --ball-y: 2.2rem;
   }
 
   @media (prefers-reduced-motion: reduce) {

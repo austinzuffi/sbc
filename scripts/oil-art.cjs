@@ -8,9 +8,9 @@
 // so there is always some black to rest on. drop.svg is the crayon's mark.
 // Flat shapes only: SVG filters flatten the 3D tapes on some graphics cards.
 //
-// Seed 7 puts a mint drop with two beads and a glint under the tape pile, and it looks like a
-// smiling face. It stays, on purpose: the club's flag smiles too. It turns with the glass. If
-// it ever has to go, any other seed will do.
+// The drop in the middle of the glass gets no beads: over its glint they looked like a smiling
+// face, right under the tape pile. pioneer/_theme in softboys-club has copies of both slides
+// (oil-a.svg and oil-b.svg), so copy them again if this changes.
 const fs = require('fs');
 const path = require('path');
 
@@ -90,6 +90,7 @@ function slideA(seed, S = 2000) {
   for (const s of sites) {
     let x = s.x, y = s.y; for (let i = 0; i < 6; i++) { const X = s.x - wx(x, y), Y = s.y - wy(x, y); x = X; y = Y; }
     if (Math.hypot(x - C, y - C) > C + 120) continue;
+    const middle = Math.hypot(x - C, y - C) < 150;
     const a = r() * 6.283, R = s.R, P = (t, d) => [x + Math.cos(t) * R * d, y + Math.sin(t) * R * d];
     if (R > 28 && r() < .85) {
       // two or three drops that have run together, hugging one side
@@ -102,7 +103,7 @@ function slideA(seed, S = 2000) {
     // the lamp's glint: a short bent streak near the rim
     if (R > 40) { const w = .16 + r() * .16, d = .72; let t = a + 2.6; const wet = (q) => { const [u, v] = P(q, .84), m = get(Math.round(u), Math.round(v)); return m[s.c] < -7 && pal.every((k) => k === s.c || m[s.c] < m[k] - 24); };
       let i = 0; while (i < 24 && !(wet(t - w) && wet(t) && wet(t + w))) { t += .26; i++; } if (i === 24) continue; const [x1, y1] = P(t - w, d), [x2, y2] = P(t + w, d), [mx, my] = P(t, d + .1), [nx, ny] = P(t, d + .02); hots.push(`M${n0(x1)} ${n0(y1)}Q${n0(mx)} ${n0(my)} ${n0(x2)} ${n0(y2)}Q${n0(nx)} ${n0(ny)} ${n0(x1)} ${n0(y1)}z`); }
-    if (R > 100) for (let i = 0, n = 4 + r() * 8 | 0, t = a - 1.1; i < n; i++) { t -= .13 + r() * .24; const rr = 4 + r() * r() * 22, d = .66 + r() * .12; const [u, v] = P(t, d), m = get(Math.round(u), Math.round(v)); if (m[s.c] < -rr - 8) beads.push(lump(r, u, v, rr, .08, 7)); }
+    if (R > 100) for (let i = 0, n = 4 + r() * 8 | 0, t = a - 1.1; i < n; i++) { t -= .13 + r() * .24; const rr = 4 + r() * r() * 22, d = .66 + r() * .12; const [u, v] = P(t, d), m = get(Math.round(u), Math.round(v)); if (m[s.c] < -rr - 8) { const bead = lump(r, u, v, rr, .08, 7); if (!middle) beads.push(bead); } }
     else if (R < 24 && r() < .3) hots.push(lump(r, x, y, R * .3, .12, 6));
   }
   for (const c in inner) if (inner[c].length) o += `<path fill="${OIL[c]}" d="${inner[c].join('')}"/>`;

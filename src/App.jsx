@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 
 // components
 import Player from './Components/Player/Player.component';
@@ -8,9 +8,11 @@ import Crayons from './Components/Crayons.component';
 // libraires
 import styled from 'styled-components';
 import { AiFillGithub } from 'react-icons/ai';
+import { MdOutlineViewQuilt } from 'react-icons/md';
 
 // resouces
 import { fetchStations, keepSame } from './stations';
+import { PORTAL_THEME, opensPortal, savedLayout, saveLayout } from './layout';
 // the version in the footer is package.json's, so it moves with every release
 import { version } from '../package.json';
 
@@ -45,9 +47,25 @@ const savedTheme = () => {
 const App = () => {
   // tracks stays null until icecast answers
   const [tracks, setTracks] = useState(null);
-  const [theme, setTheme] = useState(savedTheme);
+  const [portal, setPortal] = useState(() => opensPortal(location.search, savedLayout(), savedTheme()));
+  const [theme, setTheme] = useState(() => (portal ? PORTAL_THEME : savedTheme()));
 
-  useEffect(() => {
+  // before the first paint, so the portal never shows undressed
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (portal) root.dataset.layout = 'portal';
+    else delete root.dataset.layout;
+    saveLayout(portal);
+  }, [portal]);
+  // the portal is only drawn in oil: another color goes back to the normal page
+  useLayoutEffect(() => { if (theme !== PORTAL_THEME) setPortal(false); }, [theme]);
+  const switchLayout = () => {
+    if (!portal) setTheme(PORTAL_THEME);
+    setPortal(!portal);
+    window.scrollTo(0, 0);
+  };
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.theme = theme;
     saveThemeCookie(theme);
@@ -109,11 +127,13 @@ const App = () => {
   const tapes = useMemo(() => tracks && tracks.filter((t) => t.kind !== 'video'), [tracks]);
   const channels = useMemo(() => (tracks || []).filter((t) => t.kind === 'video'), [tracks]);
 
+  const crayons = <Crayons themes={THEMES} theme={theme} setTheme={setTheme} />;
+
   return (
     <Body id="main" className="sbc-app">
       <Header theme={theme} />
-      <Crayons themes={THEMES} theme={theme} setTheme={setTheme} />
-      <Player tracks={tapes} channels={channels} />
+      {!portal && crayons}
+      <Player tracks={tapes} channels={channels} portal={portal} crayons={crayons} />
       <Footer className="sbc-footer">
         <FooterLink href="https://github.com/austinzuffi/sbc" target="_blank" rel="noopener noreferrer">
           <Wide>Wanna see how it works?</Wide>
@@ -126,6 +146,16 @@ const App = () => {
           theme: {theme}
         </ThemeButton>
         <Wide>v{version}</Wide>
+        <LayoutButton
+          className="sbc-layout-button"
+          type="button"
+          aria-label={portal ? 'Back to the small page' : 'Open the portal, a full page of what is on'}
+          title={portal ? 'Back to the small page' : 'The portal: a full page of what is on (in the oil colors)'}
+          onClick={switchLayout}
+        >
+          <MdOutlineViewQuilt size="1.3em" />
+          <span>{portal ? 'small page' : 'portal'}</span>
+        </LayoutButton>
       </Footer>
     </Body>
   );
@@ -194,6 +224,32 @@ const ThemeButton = styled.button`
 
   @media (max-width: 799px), (orientation: portrait) {
     display: block;
+  }
+`
+
+// Switches between the two layouts. It sits in the footer's right corner, out of the row, so
+// nothing else in the footer moves; on phones there is only room for its picture.
+const LayoutButton = styled.button`
+  position: absolute;
+  right: .4rem;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--footer-hover);
+  }
+  @media (max-width: 700px) {
+    right: .15rem;
+    span { display: none; }
   }
 `
 

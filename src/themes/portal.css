@@ -1,0 +1,419 @@
+/* The portal layout: the light show grown into a full page (src/Components/Portal). It is drawn on
+   top of the oil theme (oil.css), whose colors, oil and machines it keeps. Every rule sits inside
+   the layout selector, so none of it touches the normal page.
+
+   The oil shows between the boxes and in the banner. The boxes are plain dark plum with soft uneven
+   corners, and their titles are stickers in the same lettering as the club's name. */
+
+:root[data-theme="oil"][data-layout="portal"] {
+  --box: #140E27;
+  --box-raised: #251B42;
+  --rule: rgb(174 147 255 / .2);
+  --text: #EFE9F7;
+  --soft: #BDB3D6;
+  --pink: #FF6BA8;
+  --amber: #FFB84D;
+  --mint: #74F0B6;
+  --violet: #B9A1FF;
+  --sky: #67D3FA;
+  --coral: #FF9266;
+  --lime: #D2E86A;
+  --side: max(1.5rem, (100vw - 108rem) / 2);
+  --gap: 1.5rem;
+  --words: 'M PLUS Rounded 1c', 'Trebuchet MS', 'DejaVu Sans', sans-serif;
+  color-scheme: dark;
+
+  body { display: block; }
+
+  /* ---------- the page scrolls, the light show stays ---------- */
+
+  .sbc-app {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+    font-family: var(--words);
+    color: var(--text);
+  }
+  .sbc-app::before,
+  .sbc-app::after { position: fixed; }
+  .sbc-player { position: static; display: block; width: auto; height: auto; background: none; }
+  .sbc-dim { display: none; }
+  .drag-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21.4rem;
+    gap: var(--gap);
+    align-items: start;
+    width: auto;
+    height: auto;
+    padding: 2rem var(--side) 3rem;
+  }
+  .sbc-tapes { position: relative; grid-area: 1 / 1; display: block; width: auto; padding: 0; }
+
+  :where(.sbc-portal-page) :where(p, h2, h3, ul, ol) { margin: 0; padding: 0; }
+  :where(.sbc-portal-page) :where(ul, ol) { list-style: none; }
+
+  /* ---------- the banner: the same oil with the lamp right behind it ---------- */
+
+  .sbc-banner {
+    position: relative;
+    inset: auto;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    width: auto;
+    height: 9rem;
+    margin: 0;
+    padding: 0 var(--side) 1.4rem;
+  }
+  .sbc-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('../Images/oil/strip.svg') center / cover;
+    /* its lower edge runs, like oil does */
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 150' preserveAspectRatio='none'%3E%3Cpath d='M0 0H1440V122C1400 138 1372 112 1330 116 1286 120 1284 148 1246 147 1206 146 1214 114 1160 112 1090 110 1070 132 1000 128 940 124 930 108 880 112 838 116 842 142 806 142 770 142 776 112 720 112 640 112 610 134 540 130 480 126 470 110 420 114 384 118 390 149 350 149 312 149 318 116 270 113 200 109 170 134 110 132 60 130 40 112 0 122Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  }
+  .sbc-letter {
+    z-index: 2;
+    font-size: min(6rem, (100vw - 2 * var(--side)) / 11.5);
+    line-height: 1;
+    -webkit-text-stroke-width: .19em;
+  }
+  .sbc-banner-dots { display: block; visibility: hidden; flex: none; width: .6rem; }
+  .sbc-badge.sbc-portal { display: none; }
+  @media (min-width: 700px) { .sbc-banner-dots { width: 1.6rem; } }
+
+  /* the mirror ball hangs in the banner, over the machines */
+  --ball-x: calc(100vw - var(--side) - 14rem);
+  --ball-y: 4.4rem;
+  --ball-size: .9;
+  .sbc-disco { z-index: 1; pointer-events: none; }
+
+  /* ---------- the boxes ---------- */
+
+  .sbc-portal-page { display: grid; gap: calc(var(--gap) + .9rem) var(--gap); align-items: start; }
+  .sbc-portal-main,
+  .sbc-portal-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--gap) + .9rem); }
+  .sbc-portal-box {
+    position: relative;
+    padding: 2.1rem 1.4rem 1.3rem;
+    border-radius: 2.4rem 1.1rem 2rem 1.3rem;
+    background: var(--box);
+    box-shadow: 0 .5rem 1.6rem rgb(7 4 16 / .6);
+  }
+  .sbc-portal-box:nth-child(even) { border-radius: 1.2rem 2.2rem 1.1rem 2.4rem; }
+  /* the title is stuck on the box's top edge, half on the oil */
+  .sbc-portal-box h2 {
+    position: absolute;
+    left: 1.3rem;
+    top: -1.05rem;
+    font: 400 1.95rem/1 var(--oil-lettering);
+    color: var(--oil-cream);
+    -webkit-text-stroke: .28em var(--oil-ground);
+    paint-order: stroke fill;
+    white-space: nowrap;
+  }
+  .sbc-portal-box h3 { font: 400 clamp(2rem, 4vw, 3.1rem)/1.05 var(--oil-lettering); color: var(--oil-cream); overflow-wrap: anywhere; text-wrap: balance; }
+  .sbc-portal-quiet { padding: .8rem 0 .4rem; max-width: 34rem; font-size: 1.05rem; line-height: 1.5; color: var(--soft); }
+
+  [data-color="pink"] { --drop: var(--pink); }
+  [data-color="amber"] { --drop: var(--amber); }
+  [data-color="mint"] { --drop: var(--mint); }
+  [data-color="violet"] { --drop: var(--violet); }
+  [data-color="sky"] { --drop: var(--sky); }
+  [data-color="coral"] { --drop: var(--coral); }
+  [data-color="lime"] { --drop: var(--lime); }
+
+  .sbc-portal-song {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-weight: 800;
+    font-size: 1.02rem;
+    line-height: 1.3;
+    color: var(--text);
+  }
+  .sbc-portal-about { font-size: .92rem; line-height: 1.4; color: var(--soft); overflow-wrap: anywhere; }
+  .sbc-portal-genres { display: flex; flex-wrap: wrap; gap: .1rem .8rem; font-size: .92rem; font-weight: 800; line-height: 1.4; text-transform: lowercase; color: var(--drop); }
+  .sbc-portal-label { font: 400 1.05rem/1.2 var(--oil-lettering); color: var(--amber); }
+
+  :where(.sbc-portal-page) :where(button) { font-family: inherit; }
+  .sbc-portal-find,
+  .sbc-portal-keys button,
+  .sbc-portal-more {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 2.2rem;
+    padding: .1rem .8rem;
+    border: 0;
+    border-radius: 1.2rem 1rem 1.3rem .9rem;
+    background: var(--box-raised);
+    font-size: .92rem;
+    font-weight: 800;
+    color: var(--mint);
+    cursor: pointer;
+    --screen: var(--box-raised);
+  }
+  .sbc-portal-find:hover,
+  .sbc-portal-more:hover { background: var(--mint); color: var(--oil-ground); --screen: var(--mint); }
+  :is(.sbc-portal-page, .sbc-footer) :is(a, button):focus-visible { outline: 3px solid var(--oil-cream); outline-offset: 2px; }
+
+  /* ---------- on the pile ---------- */
+
+  .sbc-portal-station {
+    --tape-w: 15rem;
+    --tape-h: calc(var(--tape-w) / 6.4);
+    --tape-d: 10rem;
+    display: grid;
+    grid-template-columns: calc(var(--tape-w) + 1.1rem) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    min-height: 4.6rem;
+    padding: .25rem .7rem;
+    margin: 0 -.7rem;
+    border-radius: 1.2rem .8rem 1.3rem .9rem;
+    cursor: pointer;
+  }
+  .sbc-portal-station:has(.sbc-pile-blank) { cursor: default; }
+  @media (hover: hover) {
+    .sbc-portal-station:hover:not(:has(.sbc-pile-blank)) { background: var(--box-raised); }
+  }
+  .sbc-portal-station .sbc-pile-tape { margin-left: .5rem; }
+  .sbc-portal-gap {
+    display: grid;
+    place-items: center;
+    width: var(--tape-w);
+    height: var(--tape-h);
+    margin-left: .5rem;
+    border-radius: .5rem;
+    background: var(--oil-ground);
+    font: 400 1.05rem/1 var(--oil-lettering);
+    color: var(--drop);
+  }
+  /* a line each here: the whole of it is on the station's own page */
+  .sbc-portal-words { min-width: 0; }
+  .sbc-portal-words .sbc-portal-song { -webkit-line-clamp: 1; word-break: break-all; }
+  .sbc-portal-words .sbc-portal-genres { max-height: 1.4em; overflow: hidden; }
+  .sbc-portal-words .sbc-portal-about { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  @media (min-width: 1400px) { .sbc-portal-station { --tape-w: 17rem; --tape-d: 11rem; } }
+  @media (min-width: 1700px) { .sbc-portal-station { --tape-w: 21rem; --tape-d: 13rem; min-height: 5rem; } }
+
+  /* ---------- in the player ---------- */
+
+  .sbc-portal-loaded { display: grid; gap: .55rem; padding-top: .4rem; }
+  .sbc-portal-loaded > .sbc-portal-about { font-size: 1.05rem; }
+  .sbc-portal-loaded > .sbc-portal-genres { font-size: 1rem; }
+  .sbc-portal-onnow { display: grid; gap: .5rem; margin: .5rem 0 .8rem; padding: 1.1rem 1.2rem 1.2rem; border-radius: 1.1rem 2rem 1.2rem 1.8rem; background: var(--box-raised); }
+  .sbc-portal-title { font-size: 1.35rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+  .sbc-portal-keys { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .3rem; }
+  .sbc-portal-keys button { min-height: 2.7rem; padding: .2rem 1.2rem; font-size: 1rem; background: var(--mint); color: var(--oil-ground); --screen: var(--mint); }
+  .sbc-portal-keys .sbc-portal-play { background: var(--amber); min-width: 6rem; }
+  .sbc-portal-keys .sbc-portal-next { background: var(--pink); }
+  .sbc-portal-keys button:hover { background: var(--oil-cream); --screen: var(--oil-cream); }
+  .sbc-portal-keys button:disabled { background: var(--soft); cursor: default; }
+  .sbc-portal-earlier { counter-reset: song; }
+  .sbc-portal-earlier li {
+    counter-increment: song;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    gap: .6rem;
+    align-items: center;
+    padding: .4rem 0;
+    line-height: 1.35;
+  }
+  .sbc-portal-earlier li + li { border-top: 1px solid var(--rule); }
+  .sbc-portal-earlier li::before { content: counter(song); font: 400 1.25rem/1 var(--oil-lettering); color: var(--drop); text-align: center; }
+  .sbc-portal-earlier span { overflow-wrap: anywhere; }
+
+  .sbc-portal-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 1.4rem 2rem; padding: .5rem 0; }
+  .sbc-portal-disc { width: 13rem; aspect-ratio: 1; background: url('../Images/oil/disc.svg') center / contain; }
+  .sbc-portal-empty p { margin-top: .8rem; color: var(--soft); }
+  .sbc-portal-empty ol { counter-reset: step; margin-top: .9rem; }
+  .sbc-portal-empty li { counter-increment: step; display: flex; align-items: center; gap: .8rem; padding: .35rem 0; font-size: 1.05rem; }
+  .sbc-portal-empty li::before {
+    content: counter(step);
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2rem;
+    border-radius: 56% 44% 52% 48% / 54% 50% 50% 46%;
+    background: var(--mint);
+    font: 400 1.1rem/1 var(--oil-lettering);
+    color: var(--oil-ground);
+  }
+  .sbc-portal-empty li:nth-child(2)::before { background: var(--amber); }
+  .sbc-portal-empty li:nth-child(3)::before { background: var(--pink); }
+
+  /* ---------- just played ---------- */
+
+  .sbc-portal-played li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; align-items: center; padding: .5rem 0; }
+  .sbc-portal-played li + li { border-top: 1px solid var(--rule); }
+  .sbc-portal-played .sbc-portal-song { font-size: .98rem; font-weight: 500; }
+  /* where it was played: a drop of that station's oil, and its genre */
+  .sbc-portal-from {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    max-width: 100%;
+    min-height: 1.6rem;
+    padding: 0 .5rem 0 0;
+    border: 0;
+    border-radius: .8rem;
+    background: none;
+    font-size: .92rem;
+    font-weight: 800;
+    text-align: left;
+    text-transform: lowercase;
+    color: var(--drop);
+    cursor: pointer;
+  }
+  .sbc-portal-from::before { content: ''; flex: none; width: .8rem; height: .75rem; border-radius: 56% 44% 52% 48% / 54% 50% 50% 46%; background: currentColor; }
+  .sbc-portal-from:hover { color: var(--oil-cream); }
+  .sbc-portal-played .sbc-portal-find { width: 2.2rem; padding: 0; background: none; color: var(--soft); font-size: 1.1rem; --screen: var(--box); }
+  .sbc-portal-played .sbc-portal-find:hover { color: var(--mint); }
+  .sbc-portal-more { width: 100%; margin-top: .6rem; }
+
+  /* ---------- the archive: a window onto pioneer ---------- */
+
+  .sbc-portal-archive a { display: grid; gap: .8rem; justify-items: start; color: inherit; text-decoration: none; }
+  .sbc-portal-archive img { width: 100%; aspect-ratio: 1520 / 365; object-fit: cover; object-position: top; border-radius: 1.1rem .8rem 1.2rem .7rem; }
+  .sbc-portal-archive b { padding: .55rem 1.1rem; border-radius: 1.2rem 1rem 1.3rem .9rem; background: var(--violet); color: var(--oil-ground); font-size: 1rem; }
+  .sbc-portal-archive a:hover b { background: var(--oil-cream); }
+
+  /* ---------- the machines: a shelf of their own that stays put ---------- */
+
+  .sbc-machines {
+    position: sticky;
+    z-index: 5;
+    grid-area: 1 / 2;
+    left: auto;
+    top: 1.2rem;
+    bottom: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    pointer-events: auto;
+  }
+  .sbc-radio { order: 0; align-self: stretch; width: auto; background: var(--box); border-color: var(--box); border-radius: 1.9rem 1.2rem 1.9rem 1.2rem; }
+  .sbc-slot { background: none; }
+  .sbc-tv { order: 1; align-self: stretch; margin: 0; }
+  .sbc-tv-cabinet { width: auto; align-self: stretch; background: var(--box); border-color: var(--box); border-radius: 1.2rem 1.9rem 1.2rem 1.9rem; }
+  .sbc-tv-cabinet::before,
+  .sbc-radio::before { background: none; }
+  .sbc-radio::before { border-radius: 0; }
+  .sbc-crayons { order: 2; position: relative; top: auto; right: auto; width: auto; height: 6.2rem; padding-top: 1.4rem; gap: 1rem; border: 0; background: var(--box); border-radius: 1.2rem 1.1rem 1.9rem 1.2rem; }
+  .sbc-crayons::before { display: none; }
+  .sbc-sheet { bottom: auto; top: calc(100% + .4rem); }
+
+  /* ---------- the end of the page ---------- */
+
+  .sbc-footer { position: static; box-sizing: border-box; height: auto; min-height: 2.8rem; border: 0; font: 500 .95rem/1.4 var(--words); background: var(--oil-ground); }
+  /* the way back to the small page is in the banner */
+  .sbc-layout-button {
+    z-index: 3;
+    top: 1rem;
+    right: var(--side);
+    bottom: auto;
+    min-height: 2.2rem;
+    padding: .1rem .9rem;
+    border-radius: 1.2rem 1rem 1.3rem .9rem;
+    background: var(--oil-ground);
+    font-weight: 800;
+    color: var(--oil-cream);
+  }
+
+  /* ---------- three columns ---------- */
+
+  @media (min-width: 1200px) {
+    .sbc-portal-page { grid-template-columns: 18rem minmax(0, 1fr); }
+    .sbc-portal-side { grid-area: 1 / 1; }
+    .sbc-portal-archive { order: -1; }
+  }
+  @media (min-width: 1400px) { .sbc-portal-page { grid-template-columns: 21rem minmax(0, 1fr); } }
+
+  /* ---------- no room beside the page: the radio is a strip along the bottom ---------- */
+
+  @media (max-width: 999px), (orientation: portrait) {
+    .drag-area { display: block; padding-bottom: 2rem; }
+    .sbc-footer { padding-bottom: 10rem; padding-top: .8rem; }
+    .sbc-machines { position: fixed; z-index: 100; top: auto; left: 0; right: 0; bottom: 0; pointer-events: none; }
+    .sbc-radio {
+      flex-direction: row;
+      align-items: center;
+      gap: 1.2rem;
+      width: 100%;
+      max-width: 48rem;
+      margin: 0 auto;
+      padding: .6rem 1.2rem;
+      border: 0;
+      border-radius: 1.9rem 1.4rem 0 0;
+      background: var(--box-raised);
+      box-shadow: 0 -.4rem 1.6rem rgb(7 4 16 / .8);
+    }
+    .sbc-radio::before,
+    .sbc-radio::after,
+    .sbc-slot,
+    .sbc-tape-loaded { display: none; }
+    .sbc-radio-buttons { margin: 0; }
+    .sbc-deck { flex: 1; align-self: center; height: auto; margin: 0 4.4rem 0 0; padding: 0; border: 0; background: none; }
+    .sbc-screen { margin: 0; }
+    .sbc-volume { top: 50%; right: 1.9rem; }
+    .sbc-crayons { display: none; }
+    .sbc-sheet { top: auto; bottom: calc(100% + .4rem); }
+  }
+  @media (max-width: 999px) {
+    --ball-x: calc(100vw - var(--side) - 5rem);
+    --ball-size: .6;
+    .sbc-layout-button { top: 5.6rem; }
+    --ball-y: 2.6rem;
+  }
+  @media (max-width: 699px) {
+    .sbc-letter { font-size: calc((100vw - 2rem) / 8.6); }
+    .sbc-portal-keys button { padding-inline: .95rem; }
+    .sbc-portal-keys .sbc-portal-play { min-width: 5rem; }
+    --side: .9rem;
+    --gap: 1.2rem;
+    .sbc-radio { flex-direction: column; gap: .55rem; }
+    .sbc-deck { align-self: stretch; margin: 0 4.4rem 0 0; }
+    .sbc-volume { top: auto; bottom: 1.6rem; right: 1.6rem; }
+
+    .sbc-banner { height: 8.6rem; align-items: flex-start; padding-top: 1rem; justify-content: center; }
+    .sbc-layout-button { top: 4.4rem; right: .9rem; }
+    .sbc-layout-button span { display: inline; }
+    --ball-x: 5rem;
+    --ball-y: 5.6rem;
+    --ball-size: .6;
+
+    .sbc-portal-box { padding-inline: 1.1rem; }
+    .sbc-portal-station { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding-block: .7rem; }
+    .sbc-portal-words .sbc-portal-song { -webkit-line-clamp: 2; word-break: normal; }
+    .sbc-portal-station .sbc-pile-tape,
+    .sbc-portal-gap { margin-left: .5rem; }
+    .sbc-portal-station { --tape-w: min(19rem, 100vw - 5.5rem); --tape-d: 11rem; }
+    .sbc-portal-disc { width: 9rem; }
+  }
+  /* a finger scrolls the page: the row takes the tap, not the tape */
+  @media (pointer: coarse) {
+    .sbc-portal-station .sbc-pile-tape { pointer-events: none; }
+    .sbc-portal-from { min-height: 2.2rem; }
+    .sbc-portal-find { min-height: 2.6rem; }
+    .sbc-portal-played .sbc-portal-find { width: 2.6rem; }
+  }
+}

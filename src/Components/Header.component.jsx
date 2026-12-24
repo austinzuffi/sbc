@@ -22,13 +22,19 @@ const PORTALS = { walnut: portalWalnut, shore: portalShore, jelly: portalJelly, 
 const WORDS = ['SOFT', 'BOYS', 'CLUB'];
 const COUNT = WORDS.join('').length;
 
+// the way backstage: through the door (/join/, sign up or log in), or straight in for a member
+export const usePioneerLink = () => {
+  const { user } = useMember();
+  const member = !!user && location.hostname.endsWith('softboys.club');
+  return { member, href: member ? 'https://pioneer.softboys.club/' : '/join/' };
+};
+
 const Header = ({ theme }) => {
   // the ANSI theme draws the letters in pixel blocks, like backstage
   const ansi = theme === 'ansi';
   // the pirate theme puts one of the flag's skulls between the words
   const pirate = theme === 'pirate';
-  // the way backstage: through the door (/join/, sign up or log in), or straight in for a member
-  const { user } = useMember();
+  const { href } = usePioneerLink();
   let n = 0;
   return (
     <Banner className="sbc-banner">
@@ -47,7 +53,7 @@ const Header = ({ theme }) => {
           })}
         </React.Fragment>
       ))}
-      <RadioBox className="sbc-badge sbc-portal" href={user && location.hostname.endsWith('softboys.club') ? 'https://pioneer.softboys.club/' : '/join/'} aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
+      <RadioBox className="sbc-badge sbc-portal" href={href} aria-label="Backstage: the Soft Boys Club archive" title="backstage: the archive">
         <Portal className="sbc-portal-picture" src={PORTALS[theme] || portalGreen} alt="" />
       </RadioBox>
     </Banner>

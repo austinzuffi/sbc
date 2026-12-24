@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 // components
 import Radio from '../Radio/Radio.component';
@@ -6,6 +6,7 @@ import PileTape, { BlankTape } from '../Cassette/PileTape.component';
 import Disco, { discoBallBottom } from '../Disco/Disco.component';
 import TV from '../TV/TV.component';
 import TapeSunset from '../TapeSunset.component';
+import Portal from '../Portal/Portal.component';
 
 // libraries
 import styled from 'styled-components';
@@ -37,13 +38,18 @@ const lastCount = () => {
   }
 };
 
-const Player = ({ tracks, channels }) => {
+// portal: the full-page layout. The radio and the TV keep their place in the tree in both, so the
+// music goes on when the layout changes. crayons: the portal keeps them with the machines.
+const Player = ({ tracks, channels, portal, crayons }) => {
   const wideScreen = useMedia(WIDE);
   const phone = useMedia(PHONE);
   const constraintsRef = useRef(null);
   // the tape as it was when it was loaded
   const [loaded, setLoaded] = useState(null);
   const [spinTheBall, setSpinTheBall] = useState(false);
+  // what the portal's own buttons need: the radio's state, and its functions
+  const [radio, setRadio] = useState({ phase: 'idle', skippable: false, waiting: false });
+  const controls = useRef(null);
   // on phones, the space the tape pile gets: { top, bottom } in px inside the player
   const [room, setRoom] = useState(null);
 
@@ -59,7 +65,7 @@ const Player = ({ tracks, channels }) => {
   // the top, so the pile starts below where the ball stops. Wide screens keep the pile at the
   // top: the ball hangs off to the left there.
   useEffect(() => {
-    if (!phone) { setRoom(null); return undefined; }
+    if (!phone || portal) { setRoom(null); return undefined; }
     const measure = () => {
       const player = constraintsRef.current;
       const radio = document.getElementById('radio-body');
@@ -73,8 +79,14 @@ const Player = ({ tracks, channels }) => {
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [phone, isLoaded]);
+    // another theme can have a taller banner or radio
+    const themes = new MutationObserver(measure);
+    themes.observe(document.documentElement, { attributeFilter: ['data-theme'] });
+    return () => {
+      window.removeEventListener('resize', measure);
+      themes.disconnect();
+    };
+  }, [phone, isLoaded, portal]);
 
   // the tapes not in the radio, lying in a pile with their spines out
   const pile = (tracks || []).filter((t) => !activeTrack || t.id !== activeTrack.id);
@@ -89,6 +101,18 @@ const Player = ({ tracks, channels }) => {
     }
   }, [tracks && tracks.length]);
 
+  // The portal loads a tape without ejecting the last one first. A swap stops the stream (see
+  // useStream), so if the radio was on, press play again once the new tape is in.
+  const playOn = useRef(false);
+  const loadTape = useCallback((track) => {
+    playOn.current = spinTheBall && loaded?.id !== track.id;
+    setLoaded(track);
+  }, [spinTheBall, loaded?.id]);
+  useEffect(() => {
+    if (playOn.current) controls.current?.play();
+    playOn.current = false;
+  }, [loaded?.id]);
+
   const DiscoBall = activeTrack === null ?  null :  <Disco spinTheBall={spinTheBall} />;
   // loaded, but no streams are live
   const nothingOnAir = Array.isArray(tracks) && tracks.length === 0;
@@ -98,9 +122,13 @@ const Player = ({ tracks, channels }) => {
       <div className="drag-area" ref={constraintsRef}>
         <Bottom className="sbc-machines" $activeTrack={activeTrack}>
           {wideScreen && <TV channels={channels} radioOn={spinTheBall} />}
-          <Radio tracks={tracks} activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} />
+          <Radio tracks={tracks} activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} controls={controls} onState={setRadio} />
+          {portal && crayons}
         </Bottom>
         <Top className="sbc-tapes" $room={room} $dim={isLoaded}>
+          {portal ? (
+            <Portal tracks={tracks} blanks={blanks} activeTrack={activeTrack} offAir={offAir} radio={radio} controls={controls} loadTape={loadTape} constraintsRef={constraintsRef} />
+          ) : (
           <div className="sbc-pile">
             {/* no tapes on air: the sunset where the pile would be (12/10) */}
             {nothingOnAir && <TapeSunset />}
@@ -109,6 +137,7 @@ const Player = ({ tracks, channels }) => {
               <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={activeTrack} setActiveTrack={setLoaded} />
             ))}
           </div>
+          )}
         </Top>
       </div>
       <Background className="sbc-dim" $activeTrack={activeTrack} $spinTheBall={spinTheBall}/>

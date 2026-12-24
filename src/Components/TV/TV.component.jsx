@@ -31,6 +31,14 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   const glassRef = useRef(null);
   const clickTimer = useRef(null);
   const [power, setPower] = useState(true);
+  // a theme can hide the TV where it has no room (oil does); then it stops drawing and playing
+  const setRef = useRef(null);
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const size = new ResizeObserver(([e]) => setShown(e.contentRect.width > 0));
+    size.observe(setRef.current);
+    return () => size.disconnect();
+  }, []);
   const [sound, setSound] = useState(false);
   const [channelId, setChannelId] = useState(VISUALIZER.id);
   // true once the video is actually showing
@@ -43,8 +51,8 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   const channels = [...videoChannels, VISUALIZER];
   const channel = channels.find((c) => c.id === channelId) || channels[0];
   const number = channels.indexOf(channel) + 1;
-  const visualizer = power && channel.kind === 'visualizer';
-  const url = power && !visualizer ? channel.url : null;
+  const visualizer = power && shown && channel.kind === 'visualizer';
+  const url = power && shown && channel.kind !== 'visualizer' ? channel.url : null;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -116,7 +124,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   const showing = visualizer ? radioOn : picture;
 
   return (
-    <Set className="sbc-tv" data-power={power ? 'on' : 'off'}>
+    <Set className="sbc-tv" ref={setRef} data-power={power ? 'on' : 'off'}>
       <Antenna className="sbc-tv-antenna" $tilt={-28} />
       <Antenna className="sbc-tv-antenna" $tilt={24} />
       <Cabinet className="sbc-tv-cabinet">
@@ -136,8 +144,8 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             {visualizer && radioOn && (
               <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>
             )}
-            {power && showing && <Osd>{`CH ${number} ${channel.station || ''}`}</Osd>}
-            {message && <Osd role="status">{message}</Osd>}
+            {power && showing && <Osd className="sbc-tv-osd">{`CH ${number} ${channel.station || ''}`}</Osd>}
+            {message && <Osd className="sbc-tv-osd" role="status">{message}</Osd>}
             <Glare />
           </Glass>
         </Tube>

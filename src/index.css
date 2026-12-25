@@ -358,6 +358,62 @@
   --power-on: #FF6BA8;
 }
 
+/* contour: a forest party's flyer under blacklight. Thin mint, violet, pink and amber lines on
+   near-black #070A14, bending round everything like the lines on a map, with small bright drops
+   at the peaks. The machines are navy with the same lines round them. The pictures, the rings
+   and the lettering are in themes/contour.css. */
+:root[data-theme="contour"] {
+  --page: #070A14;
+  --footer-bg: #0C1322;
+  --footer-fg: #DDE4F3;
+  --footer-hover: #FF6BA8;
+  --banner: transparent;
+  --banner-ink: transparent;
+  --badge: #0C1322;
+  --badge-ink: #6A80AD;
+
+  --tape: #111A2C;
+  --tape-edge: #6A80AD;
+  --tape-label: #F8EBCF;
+  --tape-ink: #070A14;
+  --tape-hole: #070A14;
+  --tape-reel: #FF6BA8;
+
+  --radio: #111A2C;
+  --radio-edge: #6A80AD;
+  --radio-inset: #070A14;
+  --screen: #071712;
+  --screen-ink: #74F0B6;
+  --slot: #070A14;
+  --slot-ink: #97A6C4;
+  --dial-ink: #97A6C4;
+
+  --btn: #97A6C4;
+  --btn-ink: #070A14;
+  --btn-edge: #6A80AD;
+  --play: #34E0A1;
+  --play-ink: #070A14;
+  --pause: #FFB000;
+  --pause-ink: #070A14;
+  --eject: #AE93FF;
+  --eject-ink: #070A14;
+  --next: #FF6BA8;
+  --next-ink: #070A14;
+
+  --tv: #111A2C;
+  --tv-edge: #6A80AD;
+  --tv-inset: #070A14;
+  --tv-dark: #3A4C72;
+  --tv-foot: #1B2740;
+  --tv-label: #97A6C4;
+  --antenna: #AE93FF;
+  --knob: #1B2740;
+  --knob-edge: #6A80AD;
+  --osd: #F8EBCF;
+  --switch-on: #74F0B6;
+  --power-on: #FF6BA8;
+}
+
 body {
   margin: 0;
   padding: 0;

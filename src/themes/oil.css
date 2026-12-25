@@ -208,7 +208,7 @@
     height: 7.2rem;
     padding: 2.4rem .2rem 0;
     justify-content: center;
-    gap: min(.95rem, (var(--oil-col) - 10rem) / 6);
+    gap: min(.95rem, (var(--oil-col) - 11.3rem) / 7);
     /* clip, not hidden: tabbing to a crayon would scroll a hidden box and cut its title */
     overflow: hidden;
     overflow: clip;

@@ -38,7 +38,7 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **The TV.** On wide screens there's a television beside the radio, and stations that send video show up on it as channels. Power turns it on, the CH knob changes channel, and it starts muted so it doesn't talk over the radio. Double-click the picture for full screen.
 
-**Colors.** Seven themes: pirate, classic, walnut, shore, jelly (clear plastic), ansi and oil (a liquid light show). On a computer, pick one with the crayons under the badge in the corner. On a phone, tap `theme:` in the footer. Your pick is remembered.
+**Colors.** Eight themes: pirate, classic, walnut, shore, jelly (clear plastic), ansi, oil (a liquid light show) and contour (glowing map lines on near-black). On a computer, pick one with the crayons under the badge in the corner. On a phone, tap `theme:` in the footer. Your pick is remembered.
 
 **The way to Pioneer.** The small tilted window in the top corner is a doorway to the archive.
 

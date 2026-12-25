@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 
 import { startLevels } from '../../radioLevels';
+import { tellBeat } from '../../beat';
 
 // The radio's screen, in every theme: a dot-matrix LCD laid out like a sports watch's. Its
 // dots and letters are in the screen's ink (currentColor), so each theme's screen colors it
@@ -119,11 +120,15 @@ const RadioLcd = ({ text, station, trackId, phase, eq, likeable, castable, lista
       mode: eq,
       fps: 20,
       // the cast wave is drawn low for the tape; here it fills the graph like a tide
-      draw: (levels, still) => el.setAttribute('d', still ? '' : litPath(eq === 'cast' ? levels.map((v) => v * 2.4) : levels)),
+      draw: (levels, still) => {
+        el.setAttribute('d', still ? '' : litPath(eq === 'cast' ? levels.map((v) => v * 2.4) : levels));
+        tellBeat(levels);
+      },
     });
     return () => {
       stop();
       el.setAttribute('d', '');
+      tellBeat(null);
     };
   }, [eq]);
 

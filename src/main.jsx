@@ -8,6 +8,7 @@ import './themes/jelly.css';
 import './themes/ansi.css';
 import './themes/pirate.css';
 import './themes/oil.css';
+import './themes/contour.css';
 import './themes/vcr.css';
 import './themes/portal.css';
 

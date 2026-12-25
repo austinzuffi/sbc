@@ -33,7 +33,8 @@ export const withKeys = (recent) => recent.map((title, i) => ({ title, key: `${t
 const toTrack = (s) => {
   const mount = mountOf(s.listenurl);
   const type = s.server_type || s['content-type'] || '';
-  const title = s.title || s['display-title'] || null;
+  // as text: a song called 1979 could arrive as a number
+  const title = String(s.title || s['display-title'] || '') || null;
   return {
     id: mount,
     // video streams go to the TV, everything else is a tape for the radio

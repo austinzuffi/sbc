@@ -56,3 +56,9 @@ test('an unchanged list, or tape, stays the same object', () => {
 test('what Spotify is asked for', () => {
   assert.equal(spotifyQuery('Björk - Hunter [FLAC].flac'), 'Björk - Hunter');
 });
+
+test('a title that arrives as a number is still a title', () => {
+  const [t] = readStations({ icestats: { source: { listenurl: 'http://x/a', title: 1979, playlist: { trackList: [{ title: 99 }, { title: 1979 }] } } } });
+  assert.equal(t.title, '1979');
+  assert.deepEqual(t.recent, ['99']);
+});

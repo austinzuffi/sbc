@@ -376,6 +376,8 @@
     .sbc-radio::after,
     .sbc-slot,
     .sbc-tape-loaded { display: none; }
+    /* no room for the tape in the bar, but while the radio is loading or lost it pops up from behind it, in its knot */
+    .sbc-tape-loaded[data-tangled="yes"] { display: block; position: absolute !important; z-index: 1; bottom: calc(100% + .5rem); right: 1.2rem; width: 15rem; height: 3.1rem; border: 2px solid var(--oil-edge); border-radius: .6rem; pointer-events: none; animation: sbc-tangle-up .4s step-end backwards; }
     .sbc-radio-buttons { margin: 0; }
     .sbc-deck { flex: 1; align-self: center; height: auto; margin: 0 4.4rem 0 0; padding: 0; border: 0; background: none; }
     .sbc-screen { margin: 0; }
@@ -422,3 +424,5 @@
     .sbc-portal-played .sbc-portal-find { width: 2.6rem; }
   }
 }
+
+@keyframes sbc-tangle-up { from { visibility: hidden; } }

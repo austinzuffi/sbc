@@ -121,7 +121,7 @@ const Player = ({ tracks, channels, portal, crayons }) => {
     <Container className="sbc-player">
       <div className="drag-area" ref={constraintsRef}>
         <Bottom className="sbc-machines" $activeTrack={activeTrack}>
-          {wideScreen && <TV channels={channels} radioOn={spinTheBall} />}
+          {wideScreen && <TV channels={channels} radioOn={spinTheBall} station={activeTrack?.id} />}
           <Radio tracks={tracks} activeTrack={activeTrack} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} controls={controls} onState={setRadio} />
           {portal && crayons}
         </Bottom>

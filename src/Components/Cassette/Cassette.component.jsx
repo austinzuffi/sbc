@@ -39,7 +39,7 @@ const Cassette = ({ track }) => {
         <EtchLabel text={edgeLabel(track)} vb={[270, 46]} color="#45494C" />
       </LabelArea>
     </ShellScreen>
-    {full && <Suspense fallback={null}><FullVisualizer onClose={closeFull} /></Suspense>}
+    {full && <Suspense fallback={null}><FullVisualizer onClose={closeFull} station={track.id} /></Suspense>}
   </CassetteClosed>
   );
 };

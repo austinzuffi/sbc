@@ -12,7 +12,7 @@ const Visualizer = lazy(() => import('../TV/Visualizer.component'));
 
 const isTouch = () => window.matchMedia && !window.matchMedia('(pointer: fine)').matches;
 
-const FullVisualizer = ({ onClose }) => {
+const FullVisualizer = ({ onClose, station }) => {
   const box = useRef(null);
   const close = useRef(() => {});
   const [presetClicks, setPresetClicks] = useState(0);
@@ -62,7 +62,7 @@ const FullVisualizer = ({ onClose }) => {
     <Overlay ref={box} onPointerUp={(e) => { e.stopPropagation(); onTap(e); }} onPointerDown={(e) => e.stopPropagation()}>
       <Stage>
         <Suspense fallback={null}>
-          <Visualizer nextPreset={presetClicks} light={isTouch()} listen="copy" />
+          <Visualizer nextPreset={presetClicks} station={station} light={isTouch()} listen="copy" />
         </Suspense>
       </Stage>
       <Hint>double-tap to close</Hint>

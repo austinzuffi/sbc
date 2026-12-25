@@ -87,9 +87,13 @@ player.addEventListener(events.EventType.PLAYER_LOAD_COMPLETE, () => {
 });
 
 // The radio: what's on air, from Icecast's status page next to the stream.
+let onAir = '';           // the station's mount ("/ozric"), for its own MilkDrop presets
+let retune = null;        // set once MilkDrop runs
 let stationTimer = 0;
 let watching = 0;         // goes up with every load: an answer to an older question is ignored
 function watchStation(url) {
+  onAir = url ? new URL(url).pathname : '';
+  if (retune) retune();
   clearInterval(stationTimer);
   const mine = ++watching;
   delete $('sub').dataset.now;
@@ -311,22 +315,39 @@ async function startViz() {
   vizStarted = true;
   if (!a) return noPicture('no Web Audio');
   try {
-    const [butterchurn, pack] = (await Promise.all([import('butterchurn'), import('butterchurn-presets')])).map(unwrap);
+    const { BLEND_SECONDS, createPace, createShow, loadPack, PRESET_SECONDS } = await import('../src/milkdrop.js');
+    const [butterchurn, pack] = (await Promise.all([import('butterchurn'), loadPack()])).map(unwrap);
     const canvas = $('viz');
     canvas.style.opacity = '0';
     canvas.style.transition = 'opacity 1.5s';
     // Chromecast GPUs are small: drawn at most 960 px across on a coarse mesh, 30 frames a second,
     // stretched to the screen (MilkDrop is soft anyway)
     const ratio = Math.min(1, 960 / (canvas.clientWidth || 960));
-    canvas.width = Math.round((canvas.clientWidth || 960) * ratio);
-    canvas.height = Math.round((canvas.clientHeight || 540) * ratio);
+    const fit = (scale) => {
+      canvas.width = Math.round((canvas.clientWidth || 960) * ratio * scale);
+      canvas.height = Math.round((canvas.clientHeight || 540) * ratio * scale);
+    };
+    fit(1);
     const v = butterchurn.createVisualizer(a.ctx, canvas, { width: canvas.width, height: canvas.height, pixelRatio: 1, meshWidth: 32, meshHeight: 24 });
     v.connectAudio(a.source);
-    const all = pack.getPresets();
-    const names = Object.keys(all).sort(() => Math.random() - 0.5);
-    let i = 0;
-    v.loadPreset(all[names[0]], 0);
-    setInterval(() => { i = (i + 1) % names.length; v.loadPreset(all[names[i]], 2.7); }, 30000);
+    // the station's own set first (src/milkdrop.js); pioneer has no station and gets them all
+    const show = createShow(pack);
+    let playing = '';
+    let timer = 0;
+    const step = (blend) => {
+      show.tune(onAir);
+      const { name, preset } = show.next();
+      playing = name;
+      v.loadPreset(preset, blend);
+      clearTimeout(timer);
+      timer = setTimeout(() => step(BLEND_SECONDS), PRESET_SECONDS * 1000);
+    };
+    step(0);
+    retune = () => { if (show.tune(onAir)) step(BLEND_SECONDS); };
+    const pace = createPace({
+      smaller: (scale) => { fit(scale); v.setRendererSize(canvas.width, canvas.height); },
+      drop: () => { show.skip(playing); step(BLEND_SECONDS); },
+    });
     // a 16x9 copy of the picture, read right after a frame is drawn: how lit is it?
     const probe = document.createElement('canvas');
     probe.width = 16;
@@ -340,6 +361,7 @@ async function startViz() {
       if (t - last < 31) return;
       last = t;
       v.render();
+      pace(t);
       frames++;
       if (t - lastCheck < 1000) return;
       lastCheck = t;

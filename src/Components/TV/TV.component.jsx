@@ -26,7 +26,7 @@ const VISUALIZER = { id: 'visualizer', kind: 'visualizer', station: 'VISUALIZER'
 // visualizer channel that dances to the radio. It's on from the start, on the visualizer:
 // the sunset while the radio is off, MilkDrop once it plays. CH steps through the channels,
 // and the sound starts off so it doesn't talk over the radio.
-const TV = ({ channels: videoChannels, radioOn }) => {
+const TV = ({ channels: videoChannels, radioOn, station }) => {
   const videoRef = useRef(null);
   const glassRef = useRef(null);
   const clickTimer = useRef(null);
@@ -142,7 +142,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             {power && !showing && <><TapeSunset fill /><TapeFlag /></>}
             <Picture ref={videoRef} muted={!sound} playsInline $show={picture && !visualizer} />
             {visualizer && radioOn && (
-              <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>
+              <Suspense fallback={null}><Visualizer nextPreset={presetClicks} station={station} /></Suspense>
             )}
             {power && showing && <Osd className="sbc-tv-osd">{`CH ${number} ${channel.station || ''}`}</Osd>}
             {message && <Osd className="sbc-tv-osd" role="status">{message}</Osd>}

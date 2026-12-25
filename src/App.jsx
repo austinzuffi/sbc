@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import Player from './Components/Player/Player.component';
 import Header from './Components/Header.component';
 import Crayons from './Components/Crayons.component';
+import Contours from './Components/Contours.component';
 
 // libraires
 import styled from 'styled-components';
@@ -20,7 +21,7 @@ import { version } from '../package.json';
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
 // The first is where a new visitor starts (pirate since 2026-12-19), and the crayons line up
 // in this order.
-const THEMES = ['pirate', 'classic', 'walnut', 'shore', 'jelly', 'ansi', 'oil'];
+const THEMES = ['pirate', 'classic', 'walnut', 'shore', 'jelly', 'ansi', 'oil', 'contour'];
 
 // The theme is shared with the rest of the club through the sbc_theme cookie on the whole
 // softboys.club domain: pioneer opens in the same theme (classic is its green), and backstage
@@ -131,6 +132,7 @@ const App = () => {
 
   return (
     <Body id="main" className="sbc-app">
+      {theme === 'contour' && <Contours />}
       <Header theme={theme} />
       {!portal && crayons}
       <Player tracks={tapes} channels={channels} portal={portal} crayons={crayons} />

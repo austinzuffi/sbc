@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { dimWithPage } from '../dimWithPage';
 import skull from '../Images/pirate/skull.svg';
 import drop from '../Images/oil/drop.svg';
+import peak from '../Images/contour/mark.svg';
 
 // One crayon per color theme, under the RADIO badge. Clicking one colors the page with it.
 // Only on desktop; phones get the theme button in the footer. They fade with the page while
@@ -17,7 +18,9 @@ const CRAYONS = {
   // the flag's red, with one of its skulls on the wrapper
   pirate: { color: '#B46F68', tilt: -3, mark: skull },
   // pink, amber, mint and violet oil, with a drop of it on the wrapper
-  oil: { color: 'linear-gradient(#FF6BA8, #FFB84D 35%, #74F0B6 65%, #AE93FF)', tilt: -5, mark: drop }
+  oil: { color: 'linear-gradient(#FF6BA8, #FFB84D 35%, #74F0B6 65%, #AE93FF)', tilt: -5, mark: drop },
+  // navy with the four inks drawn down it, and a small peak on the wrapper
+  contour: { color: 'linear-gradient(90deg, #AE93FF 0 14%, #23305A 14% 24%, #74F0B6 24% 36%, #23305A 36% 64%, #FFB84D 64% 76%, #23305A 76% 86%, #FF6BA8 86%)', tilt: 7, mark: peak }
 };
 
 const Crayons = ({ themes, theme, setTheme }) => (
@@ -50,7 +53,7 @@ const Box = styled.div`
   z-index: 11;
   display: flex;
   /* closer together below about 850px, where the row would reach the tape pile */
-  gap: min(.7rem, (45vw - 19.6rem) / 6);
+  gap: min(.7rem, (45vw - 20.9rem) / 7);
   ${dimWithPage}
 
   @media (max-width: 799px), (orientation: portrait) {

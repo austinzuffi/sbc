@@ -1,0 +1,400 @@
+/* The contour theme: everything past its colors (those are in index.css).
+   One idea drawn everywhere: contour lines, as on a map of a hilly place. A big hill of them lies
+   behind the tapes, tall grain runs down both sides, and the lettering, the TV, the radio and its
+   keys all have the same nested lines round them. The lines lie dim while the radio is off, come
+   up when a tape goes in, and light up while it plays: the wheel turns very slowly and its glow
+   follows the bass (Contours.component.jsx). The pictures come from scripts/contour-art.cjs.
+   Every rule sits inside the contour selector, so none of it touches the other themes.
+
+   The pictures are only ever moved as finished layers (turned, or faded), never drawn again:
+   no filters, blend modes or blur of their own.
+
+   Its lettering is the oil theme's Righteous and Silkscreen (the font faces are in oil.css; a
+   font is only downloaded by a theme that uses it). */
+
+:root[data-theme="contour"] {
+  --contour-ground: #070A14;
+  --contour-panel: #111A2C;
+  --contour-raised: #1B2740;
+  --contour-edge: #6A80AD;   /* borders of things you can use */
+  --contour-line: #3A4C72;   /* rules that are only decoration */
+  --contour-cream: #F8EBCF;
+  --contour-paper: #EFE4CB;
+  --contour-dim: #97A6C4;
+  --contour-mint: #74F0B6;
+  --contour-violet: #AE93FF;
+  --contour-pink: #FF6BA8;
+  --contour-amber: #FFB84D;
+
+  --contour-lettering: 'SBC Oil Lettering', Righteous, sans-serif;
+  --contour-body: Verdana, 'DejaVu Sans', Geneva, sans-serif;
+  --contour-pixel: 'SBC Oil Pixel', var(--screen-font);
+
+  /* the lines round the machines: navy in the dark, ink while the music plays */
+  --ring1: #55699A;
+  --ring2: #3B4D78;
+  --ring3: #283658;
+  --rings:
+    0 0 0 .28rem var(--contour-ground), 0 0 0 .37rem var(--ring1),
+    0 0 0 .62rem var(--contour-ground), 0 0 0 .71rem var(--ring2),
+    0 0 0 .96rem var(--contour-ground), 0 0 0 1.05rem var(--ring3),
+    0 0 0 1.3rem var(--contour-ground);
+  &:has(.sbc-radio[data-loaded="yes"]) { --ring1: #7C92C4; --ring2: #55699A; --ring3: #3B4D78; }
+  &:has(.sbc-radio[data-phase="playing"]) { --ring1: var(--contour-pink); --ring2: var(--contour-amber); --ring3: var(--contour-mint); }
+
+  /* ---------- the lines behind everything ---------- */
+
+  /* the wheel: how wide it is, and where its middle lies (behind the middle of the pile) */
+  --wheel: min(42rem, 76vh);
+  --wheel-x: 50%;
+  --wheel-y: 19.4rem;
+
+  .sbc-app { font-family: var(--contour-body); }
+  .sbc-contours {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .sbc-contours::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    --grove: min(76vh, 52vw) 100%;
+    --ferns: min(40rem, 100vw - 50rem, (100vh - 41.2rem) * 2.47);
+    background:
+      url('../Images/contour/ferns.svg') 50% calc(100% - 1.3rem) / max(0rem, var(--ferns)) auto no-repeat,
+      url('../Images/contour/grove-left.svg') 0 100% / var(--grove) no-repeat,
+      url('../Images/contour/grove-right.svg') 100% 100% / var(--grove) no-repeat;
+    opacity: .46;
+    transition: opacity .9s ease;
+  }
+  .sbc-contours-wheel {
+    position: absolute;
+    left: calc(var(--wheel-x) - var(--wheel) / 2);
+    top: calc(var(--wheel-y) - var(--wheel) / 2);
+    width: var(--wheel);
+    height: var(--wheel);
+    background: url('../Images/contour/wheel.svg') center / contain no-repeat;
+    opacity: .55;
+    transition: opacity .9s ease;
+    /* always the same turn, held still until the music plays, so it never jumps */
+    animation: contour-turn 300s linear infinite paused;
+  }
+  /* the glow has two hands on it: this one brings it up with the music, the inner one is the beat */
+  .sbc-contours-light {
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  .sbc-contours-light,
+  .sbc-contours-glow { position: absolute; inset: 0; }
+  .sbc-contours-glow {
+    background: url('../Images/contour/glow.svg') center / contain no-repeat;
+    opacity: .4;
+    transition: opacity .14s linear;
+    will-change: opacity;
+  }
+  .sbc-app:has(.sbc-radio[data-loaded="yes"]) {
+    .sbc-contours::before { opacity: .58; }
+    .sbc-contours-wheel { opacity: .68; }
+  }
+  .sbc-app:has(.sbc-radio[data-phase="playing"]) {
+    .sbc-contours::before { opacity: .95; }
+    .sbc-contours-wheel { opacity: 1; animation-play-state: running; }
+    .sbc-contours-light { opacity: 1; }
+  }
+
+  /* the other themes turn the page down when a tape goes in; here the lines come up instead, and
+     only the things you aren't using step back */
+  .sbc-dim { background: none; animation: none; }
+  .sbc-app:has(.sbc-radio[data-loaded="yes"]) {
+    .sbc-tapes { filter: brightness(.62); }
+    :is(.sbc-crayons, .sbc-badge):not(:hover, :focus-within) { filter: brightness(.62); animation: none; }
+  }
+
+  /* ---------- the name ---------- */
+
+  /* a picture, because the lines round it are part of the letters; the words stay in the page
+     for whoever can't see it */
+  .sbc-banner {
+    box-sizing: border-box;
+    height: 4.9rem;
+    padding: 0;
+    background: url('../Images/contour/name.svg') 50% .1rem / auto 4.75rem no-repeat;
+  }
+  .sbc-letter { font: 400 1px/1 var(--contour-lettering); }
+  .sbc-banner-dots { visibility: hidden; }
+
+  .sbc-badge {
+    border: 1px solid var(--contour-edge);
+    border-radius: 5px;
+    box-shadow: 0 0 0 .2rem var(--contour-ground), 0 0 0 .27rem var(--ring2), 0 0 0 .47rem var(--contour-ground), 0 0 0 .54rem var(--ring3);
+  }
+
+  /* pioneer has no contour theme yet and opens in its green, so this is its green page, turned
+     inside out the way its own [inv] does and inked mint */
+  .sbc-portal-picture { filter: grayscale(1) invert(1) contrast(2) sepia(1) saturate(4) hue-rotate(95deg); }
+
+  /* ---------- a tape pulled out of the pile, and the one in the radio ---------- */
+
+  .sbc-tape { border: 1px solid var(--contour-edge); border-radius: 5px; }
+  .sbc-tape-label {
+    border: 0;
+    border-radius: 3px;
+    font: 400 1.1rem/1.15 var(--contour-lettering);
+    display: grid;
+    place-content: center;
+    box-sizing: border-box;
+  }
+  /* the reels are two small peaks */
+  .sbc-tape-hole {
+    box-sizing: border-box;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 0;
+    background: radial-gradient(circle,
+      var(--contour-ground) 0 22%, var(--reel) 24% 29%, var(--contour-ground) 31% 39%, var(--reel) 41% 46%,
+      var(--contour-ground) 48% 56%, var(--reel) 58% 63%, var(--contour-ground) 65%);
+  }
+  .sbc-tape-hole:first-child { --reel: var(--contour-mint); }
+  .sbc-tape-hole:last-child { --reel: var(--contour-pink); }
+  .sbc-tape-genre {
+    border: 0;
+    background: none;
+    font: .8rem/1.3rem var(--contour-body);
+    color: var(--contour-violet);
+  }
+  .sbc-tape-loaded { box-sizing: border-box; border: 0; border-radius: 4px 4px 0 0; background: #D9CDB2; }
+  .sbc-etch-screen { border-radius: 4px 4px 0 0; background: var(--contour-paper); box-shadow: none; }
+
+  /* ---------- the radio ---------- */
+
+  .sbc-radio,
+  .sbc-tv-cabinet {
+    border: 1px solid var(--contour-edge);
+    background: var(--contour-panel);
+    box-shadow: var(--rings);
+  }
+  .sbc-machines { margin-bottom: 2.65rem; }
+  .sbc-radio {
+    box-sizing: border-box;
+    padding-top: .3rem;
+    border-radius: 2.6rem .9rem 1.9rem .9rem;
+  }
+  .sbc-radio-buttons { gap: 1.05rem; margin: .75rem 0; }
+  /* the keys are the drops on the peaks: two flat colors, one glint, a line round each */
+  .sbc-btn {
+    box-sizing: border-box;
+    width: 2.9rem;
+    height: 2.3rem;
+    border: 0;
+    transform: none;
+    cursor: pointer;
+    background-image:
+      radial-gradient(ellipse at 21% 27%, #FFF6DC 0 6%, transparent 7%),
+      radial-gradient(ellipse at 54% 56%, rgb(255 255 255 / .22) 0 46%, transparent 47%);
+    box-shadow: 0 0 0 .19rem var(--contour-panel), 0 0 0 .26rem var(--ink, var(--ring1));
+  }
+  .sbc-btn svg { width: 1.45rem; height: 1.45rem; }
+  .sbc-btn:active { transform: translateY(1px); }
+  .sbc-play { border-radius: 52% 48% 56% 44% / 56% 46% 54% 44%; }
+  .sbc-pause { border-radius: 47% 53% 45% 55% / 50% 56% 44% 50%; }
+  .sbc-eject { width: 4rem; border-radius: 44% 56% 52% 48% / 58% 48% 52% 42%; }
+  .sbc-next { border-radius: 55% 45% 48% 52% / 46% 56% 44% 54%; }
+  .sbc-radio[data-loaded="yes"] {
+    .sbc-play { --ink: var(--contour-mint); }
+    .sbc-pause { --ink: var(--contour-amber); }
+    .sbc-eject { --ink: var(--contour-violet); }
+    .sbc-next:not(:disabled) { --ink: var(--contour-pink); }
+  }
+
+  .sbc-deck {
+    box-sizing: border-box;
+    width: 18.2rem;
+    height: 9.6rem;
+    margin: 0 0 .75rem .8rem;
+    padding: .6rem;
+    border: 1px solid var(--contour-line);
+    border-radius: 1.4rem .6rem .6rem .6rem;
+    background: var(--contour-ground);
+  }
+  .sbc-deck-inset { width: 100%; margin: 0; background: none; }
+  .sbc-screen {
+    box-sizing: border-box;
+    width: 88%;
+    height: 3.9rem;
+    margin: .15rem 0 .6rem;
+    border: 1px solid var(--contour-edge);
+    border-radius: 3px;
+  }
+  .sbc-slot {
+    box-sizing: border-box;
+    height: 3.6rem;
+    border: 1px dashed var(--contour-edge);
+    border-radius: 4px;
+    /* its dashes make way for the label */
+    font-size: 0;
+  }
+  /* the machines have pixel labels: 8px, the size this font is sharp at */
+  .sbc-slot::after {
+    content: 'tape goes here';
+    content: 'tape goes here' / '';
+    font: 400 8px/1 var(--contour-pixel);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .sbc-radio::after {
+    content: 'contour';
+    content: 'contour' / '';
+    position: absolute;
+    right: .62rem;
+    bottom: 1.1rem;
+    writing-mode: vertical-rl;
+    font: 400 8px/1 var(--contour-pixel);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--contour-dim);
+  }
+  /* the knobs are hills seen from above */
+  .sbc-volume,
+  .sbc-tv-knob {
+    border: 1px solid var(--contour-edge);
+    background: repeating-radial-gradient(circle at 46% 54%, #1B2740 0 .16rem, #55699A .17rem .22rem, #1B2740 .23rem .3rem);
+    box-shadow: 0 0 0 .2rem var(--contour-ground);
+  }
+  .sbc-volume-mark,
+  .sbc-tv-knob-mark { background: var(--contour-amber); }
+
+  .sbc-sheet {
+    border: 1px solid var(--contour-edge);
+    border-radius: 5px;
+    box-shadow: 0 0 0 .2rem var(--contour-ground), 0 0 0 .27rem var(--ring2);
+  }
+
+  /* ---------- the TV ---------- */
+
+  .sbc-tv-cabinet { border-radius: .9rem 2.2rem .9rem .9rem; }
+  .sbc-tv-tube { border: 1px solid var(--contour-line); border-radius: .9rem; }
+  /* between programs: string art */
+  .sbc-tv-glass .sbc-sunset { background: url('../Images/contour/star.svg') 50% 60% / cover; }
+  .sbc-tv-glass .sbc-sunset pre { visibility: hidden; }
+  /* nothing on air: the bare hill is the picture */
+  .sbc-pile .sbc-sunset { display: none; }
+  .sbc-tv-label {
+    margin: .35rem 0 .55rem;
+    font: 400 8px/1 var(--contour-pixel);
+    letter-spacing: .06em;
+  }
+  .sbc-tv-switch { border: 1px solid var(--contour-edge); border-radius: 5px; }
+  .sbc-tv-power {
+    border: 1px solid var(--contour-edge);
+    border-radius: 52% 48% 56% 44% / 56% 46% 54% 44%;
+    box-shadow: 0 0 0 .19rem var(--contour-panel), 0 0 0 .26rem var(--ring2);
+  }
+  .sbc-tv-power[aria-pressed="true"] { box-shadow: 0 0 0 .19rem var(--contour-panel), 0 0 0 .26rem var(--contour-pink); }
+  .sbc-tv-grille { background: repeating-linear-gradient(var(--contour-line) 0 1px, transparent 1px 4px); }
+
+  /* ---------- the rest ---------- */
+
+  /* the ball is glass in the other themes; here the lines would show through it */
+  #discoBallLight { background: #A9B1C6; }
+
+  .sbc-footer {
+    box-sizing: border-box;
+    height: 1.35rem;
+    border-top: 1px solid var(--contour-line);
+    font: 11px/1 var(--contour-body);
+  }
+  :is(.sbc-pile-tape, .sbc-crayon, .sbc-btn, .sbc-volume, .sbc-badge, .sbc-tv button, .sbc-footer *):focus-visible {
+    outline: 2px solid var(--contour-cream);
+    outline-offset: 3px;
+  }
+
+  /* ---------- smaller windows ---------- */
+
+  /* the name moves over before it would reach the archive's window */
+  @media (max-width: 1180px) {
+    .sbc-banner { background-position: .4rem .1rem; }
+  }
+  @media (max-width: 1099px), (max-height: 759px) {
+    .sbc-contours::before { --ferns: 0rem; }
+  }
+  /* one line round the machines where the pile needs the room */
+  @media (min-width: 800px) and (max-height: 800px) {
+    --rings: 0 0 0 .22rem var(--contour-ground), 0 0 0 .3rem var(--ring1), 0 0 0 .52rem var(--contour-ground);
+    .sbc-machines { margin-bottom: 1.9rem; }
+  }
+
+  /* ---------- phones ---------- */
+
+  @media (max-width: 799px), (orientation: portrait) {
+    --rings:
+      0 0 0 .22rem var(--contour-ground), 0 0 0 .3rem var(--ring1),
+      0 0 0 .52rem var(--contour-ground), 0 0 0 .6rem var(--ring3),
+      0 0 0 .82rem var(--contour-ground);
+    .sbc-banner {
+      height: calc(16vw + .4rem);
+      background-size: min(100vw - .5rem, 40rem) auto;
+      background-position: 50% .25rem;
+    }
+    .sbc-machines { margin-bottom: 2.15rem; }
+  }
+  @media (orientation: portrait) {
+    --wheel: min(110vw, 62vh);
+    --wheel-y: 40vh;
+    /* one picture, drawn round the wheel: 1600 by 1960 where the wheel is 800, and the wheel's
+       middle 800 across and 800 down */
+    .sbc-contours::before {
+      inset: auto;
+      left: calc(50vw - var(--wheel));
+      top: calc(var(--wheel-y) - var(--wheel));
+      width: calc(var(--wheel) * 2);
+      height: calc(var(--wheel) * 2.45);
+      background: url('../Images/contour/grove-phone.svg') 0 0 / 100% 100% no-repeat;
+    }
+    .sbc-badge { top: 4.4rem; }
+  }
+  /* short phones: a flatter radio and a smaller window, so the tapes keep their room */
+  @media (orientation: portrait) and (max-height: 700px) {
+    --rings: 0 0 0 .2rem var(--contour-ground), 0 0 0 .28rem var(--ring1), 0 0 0 .5rem var(--contour-ground);
+    .sbc-badge { top: calc(16vw + .1rem); height: 2.3rem; }
+    .sbc-machines { margin-bottom: 1.9rem; }
+    .sbc-radio { padding-top: 0; }
+    .sbc-radio-buttons { margin: .55rem 0 .5rem; }
+    .sbc-btn { height: 2.05rem; }
+    .sbc-deck { height: 8.1rem; margin-bottom: .5rem; padding: .35rem .5rem; }
+    .sbc-screen { height: 3.6rem; margin-bottom: .35rem; }
+    .sbc-slot { height: 3rem; }
+    .sbc-tape-loaded { height: 3.2rem !important; }
+    .sbc-pile { --tape-w: 13rem; --tape-d: 8.7rem; }
+  }
+  /* a phone on its side: the pile at the left and the radio at the right, with the ball between.
+     The crayons and the TV (which stops drawing) have no room, so the theme button in the footer
+     changes the colors, as it does on phones held upright. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    --wheel: 26rem;
+    --wheel-x: 8.5rem;
+    --wheel-y: 12.6rem;
+    .sbc-crayons,
+    .sbc-tv { display: none; }
+    .sbc-theme-button { display: block; }
+    .sbc-banner { height: 3.8rem; background-size: auto 3.6rem; background-position: .3rem .1rem; }
+    .sbc-badge { top: .7rem; height: 2.9rem; }
+    .sbc-tapes { top: 0; bottom: auto; padding-top: 4.3rem; transition: none; }
+    .sbc-pile { --tape-w: 13rem; --tape-d: 8.7rem; width: max-content; margin-left: 2rem; }
+    .sbc-machines { justify-content: flex-end; }
+    .sbc-disco { left: calc((98vw - 6.4rem) / 2 - 150px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sbc-contours::before,
+    .sbc-contours-wheel,
+    .sbc-contours-light,
+    .sbc-contours-glow { animation: none; transition: none; }
+  }
+}
+
+@keyframes contour-turn {
+  to { transform: rotate(1turn); }
+}

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import PileTape, { BlankTape } from '../Cassette/PileTape.component';
 import { PlusIcon } from '../Radio/Panels.component';
 import { usePioneerLink } from '../Header.component';
+import { withKeys } from '../../stations';
 
 // what it shows
 import { about, genres, justPlayed } from './lists';
@@ -115,8 +116,8 @@ const Loaded = ({ track, color, offAir, radio, controls }) => {
         <>
           <p className="sbc-portal-label">before this</p>
           <ol className="sbc-portal-earlier">
-            {track.recent.map((title, i) => (
-              <li key={`${title}${i}`}>
+            {withKeys(track.recent).map(({ title, key }) => (
+              <li key={key}>
                 <span>{title}</span>
                 <Find title={title} station={track} controls={controls}>find</Find>
               </li>

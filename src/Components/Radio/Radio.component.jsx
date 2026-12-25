@@ -102,6 +102,8 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
   // or, in Safari, once it has found an AirPlay device (same corner; never both at once)
   const airplayable = !castable && (airplay.available || airplay.on);
   const recent = !!activeTrack?.recent?.length;
+  // the list ran out (the station started over): put it away, or it would be back with the next song
+  useEffect(() => { if (!recent) setSheet((s) => (s === 'recent' ? null : s)); }, [recent]);
 
   const screen = notice || (!activeTrack
     ? (nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keepSame, readStations } from '../src/stations.js';
+import { keepSame, readStations, withKeys } from '../src/stations.js';
 import { spotifyQuery } from '../src/spotify.js';
 
 const source = (mount, more = {}) => ({ listenurl: `http://icecast:24836/${mount}`, server_name: mount, title: 'C', server_type: 'audio/mpeg', ...more });
@@ -18,6 +18,28 @@ test('recently played: newest first, without the song on now, in both of Icecast
   assert.deepEqual(read(source('x', { playlist: { trackList: { track: titles } } }))[0].recent, ['B', 'A']);
   assert.deepEqual(read(source('x', { playlist: { trackList: { track: { title: 'A' } } } }))[0].recent, ['A']);
   assert.deepEqual(read(source('x'))[0].recent, []);
+});
+
+test('recently played: titles sent twice, blank ones, and odd characters', () => {
+  const recent = (titles, title = 'C') => read(source('x', { title, playlist: { trackList: titles.map((t) => ({ title: t })) } }))[0].recent;
+  // the song on now, sent twice, isn't also the song before it
+  assert.deepEqual(recent(['A', 'B', 'C', 'C']), ['B', 'A']);
+  // but it may have been on earlier too
+  assert.deepEqual(recent(['C', 'B', 'C']), ['B', 'C']);
+  // a blank between two of the same doesn't make them two songs
+  assert.deepEqual(recent(['A', ' ', '', null, 'A', 'C ']), ['A']);
+  assert.deepEqual(recent(['C']), []);
+  // no title for the song on now: everything Icecast has was before it
+  assert.deepEqual(recent(['A', 'B'], null), ['B', 'A']);
+  assert.deepEqual(recent(['Golden Ivy - Vända Blad', '<b>&amp;</b> 東京', 'C']), ['<b>&amp;</b> 東京', 'Golden Ivy - Vända Blad']);
+});
+
+test('recently played: a song keeps its key when a newer one goes on top', () => {
+  const keys = (recent) => withKeys(recent).map((r) => r.key);
+  const before = keys(['B', 'A', 'B']);
+  assert.equal(new Set(before).size, 3);
+  assert.deepEqual(keys(['D', 'B', 'A', 'B']).slice(1), before);
+  assert.deepEqual(keys(['A', 'B', 'A', 'B']).slice(1), before);
 });
 
 test('an unchanged list, or tape, stays the same object', () => {

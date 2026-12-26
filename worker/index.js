@@ -1,7 +1,7 @@
 // The Worker behind softboys.club. Every request runs it first (run_worker_first):
 //   pioneer.softboys.club  the archive, behind the club login      pioneer.js
 //   vip.softboys.club      the member's folio, the dispatch desk   vip.js
-//   /api/*                 accounts, texts, likes, grab            ROUTES below
+//   /api/*                 accounts, texts, likes, grab, jukebox   ROUTES below
 //   the rest               the front page (static files in dist/)
 // and two crons: the station watch every 5 minutes (watch.js, tidy.js) and the Monday email
 // (alerts.js).
@@ -26,6 +26,7 @@ import * as dispatch from './dispatch.js';
 import { like, likes, unlike } from './likes.js';
 import { setTexts, smsIn } from './texts.js';
 import { grab, grabs } from './grab.js';
+import { pick, takeBack } from './jukebox.js';
 import { castPass, pioneer } from './pioneer.js';
 import { vip, VIP } from './vip.js';
 import { reportError, sendWeekly } from './alerts.js';
@@ -56,6 +57,8 @@ const ROUTES = {
   'GET /api/cast-pass': castPass,
   'POST /api/grab': grab,
   'GET /api/grab': grabs,
+  'POST /api/jukebox': pick,
+  'POST /api/jukebox/back': takeBack,
 };
 
 export default {

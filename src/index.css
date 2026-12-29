@@ -23,6 +23,9 @@
   --tape-ink: black;
   --tape-hole: black;
   --tape-reel: white;
+  /* the cartoon cassette while the radio is loading (Cassette/tangle.js), on the tape's pale screen */
+  --tangle: #E9573F;
+  --tangle-label: #fffd82;
 
   --radio: #E0B650;
   --radio-edge: #FFE186;
@@ -68,6 +71,8 @@
   --footer-bg: #987044;
   --footer-fg: #E5DFD2;
   --footer-hover: #302625;
+  --tangle: #C39A60;
+  --tangle-label: #F4EAD0;
   --banner: transparent;
   --banner-ink: #302625;
   --badge: #594237;
@@ -126,6 +131,8 @@
   --footer-bg: rgb(229 237 248 / .35);
   --footer-fg: #232C2C;
   --footer-hover: #647D7D;
+  --tangle: #8FB3B3;
+  --tangle-label: #F3E3E4;
   --banner: transparent;
   --banner-ink: #647D7D;
   --badge: rgb(100 125 125 / .88);
@@ -184,6 +191,8 @@
   --footer-bg: rgb(255 255 255 / .7);
   --footer-fg: #6B7378;
   --footer-hover: #111315;
+  --tangle: #A9D3E6;
+  --tangle-label: #FBFAF5;
   --banner: transparent;
   --banner-ink: #2A2E31;
   --badge: rgb(214 224 230 / .32);
@@ -240,6 +249,8 @@
   --footer-bg: rgb(20 12 11 / .85);
   --footer-fg: #d9c6b8;
   --footer-hover: #f0e4d8;
+  --tangle: #b46f68;
+  --tangle-label: #f0e4d8;
   --banner: #b46f68;
   --banner-ink: #f0e4d8;
 }
@@ -254,6 +265,8 @@
   --footer-bg: #b9a8ff;
   --footer-fg: #0b0b0b;
   --footer-hover: #ff3fa4;
+  --tangle: #ff3fa4;
+  --tangle-label: #ffd36e;
   --banner: transparent;
   --banner-ink: #ff3fa4;
   --badge: #120f17;
@@ -311,6 +324,8 @@
   --footer-bg: #070A14;
   --footer-fg: #DDE4F3;
   --footer-hover: #FF6BA8;
+  --tangle: #AE93FF;
+  --tangle-label: #FFB84D;
   --banner: transparent;
   --banner-ink: #F8EBCF;
   --badge: #111A2C;

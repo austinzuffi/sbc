@@ -1,6 +1,8 @@
-import React, { lazy, Suspense, useCallback, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import styled from 'styled-components';
 import EtchLabel from './EtchLabel.component';
+import TapeTangle, { WAIT } from './TapeTangle.component';
+import { warmUp } from './tangle';
 import { useDoubleTap } from './useDoubleTap';
 import { canHearRadio } from '../../radioAudio';
 
@@ -28,16 +30,19 @@ const edgeLabel = (track) => {
 // screen, and the label's words are drawn on it (EtchLabel). The sound is drawn on the radio's
 // LCD (RadioLcd), so the tape no longer has an equalizer of its own. Double-tap the screen and MilkDrop
 // fills the whole screen (FullVisualizer), where the page can listen without risking playback.
-const Cassette = ({ track }) => {
+// tangled: the radio is loading or has lost the station, and a cartoon of it takes the label's place.
+const Cassette = ({ track, tangled }) => {
   const [full, setFull] = useState(false);
+  useEffect(warmUp, []);
   const closeFull = useCallback(() => setFull(false), []);
   const onTap = useDoubleTap(() => { if (canHearRadio()) setFull(true); });
   return (
-  <CassetteClosed className="sbc-tape sbc-tape-loaded" style={{ position: 'relative' }}>
+  <CassetteClosed className="sbc-tape sbc-tape-loaded" data-tangled={tangled ? 'yes' : 'no'} style={{ position: 'relative' }}>
     <ShellScreen className="sbc-etch-screen" onPointerUp={onTap}>
-      <LabelArea>
+      <LabelArea $under={tangled}>
         <EtchLabel text={edgeLabel(track)} vb={[270, 46]} color="#45494C" />
       </LabelArea>
+      {tangled && <TapeTangle />}
     </ShellScreen>
     {full && <Suspense fallback={null}><FullVisualizer onClose={closeFull} /></Suspense>}
   </CassetteClosed>
@@ -47,6 +52,8 @@ const Cassette = ({ track }) => {
 const LabelArea = styled.div`
   flex: 1 1 auto;
   min-height: 0;
+  /* still there for a screen reader while the cartoon is over it */
+  ${(p) => p.$under && `opacity: 0; transition: opacity 0s ${WAIT};`}
 `;
 
 // the grey aluminium-powder screen, filling the tape inside its edge

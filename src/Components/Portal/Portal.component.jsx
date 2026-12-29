@@ -3,14 +3,13 @@ import React, { useMemo, useState } from 'react';
 // components
 import PileTape, { BlankTape } from '../Cassette/PileTape.component';
 import { PlusIcon } from '../Radio/Panels.component';
-import { usePioneerLink } from '../Header.component';
+import PortalBox from '../Jukebox/PortalBox.component';
 import { withKeys } from '../../stations';
 
 // what it shows
 import { about, genres, justPlayed } from './lists';
 import { songKey, useMember } from '../../member';
 import { spotifySearch } from '../../spotify';
-import pioneer from '../../Images/portal-oil.png';
 
 // The portal: a full page of what the club is playing. Player owns the loaded tape and the radio;
 // this only shows them, and asks the radio (controls) to play, skip or find a song. How it looks
@@ -176,25 +175,13 @@ const Played = ({ tracks, activeTrack, colorOf, loadTape, controls }) => {
   );
 };
 
-const Archive = () => {
-  const { href, member } = usePioneerLink();
-  return (
-    <Box name="archive" title="browse the archive">
-      <a href={href}>
-        <img src={pioneer} alt="" />
-        <span className="sbc-portal-about">Pioneer is the club&rsquo;s own library of albums, with a player. It&rsquo;s for members.</span>
-        <b>{member ? 'Go in' : 'Join or log in'}</b>
-      </a>
-    </Box>
-  );
-};
-
-const Portal = ({ tracks, blanks, activeTrack, offAir, radio, controls, loadTape, constraintsRef }) => {
+const Portal = ({ tracks, blanks, activeTrack, offAir, radio, controls, loadTape, constraintsRef, crate, openCrate }) => {
   const colorOf = (t) => COLORS[Math.max(0, (tracks || []).findIndex((s) => s.id === t.id)) % COLORS.length];
   const shared = { tracks, activeTrack, colorOf, loadTape, controls };
   return (
     <div className="sbc-portal-page">
       <div className="sbc-portal-main">
+        <PortalBox onOpen={openCrate} hidden={crate} />
         <Pile {...shared} blanks={blanks} constraintsRef={constraintsRef} />
         <Box name="now" title="in the player">
           {activeTrack
@@ -204,7 +191,6 @@ const Portal = ({ tracks, blanks, activeTrack, offAir, radio, controls, loadTape
       </div>
       <div className="sbc-portal-side">
         <Played {...shared} />
-        <Archive />
       </div>
     </div>
   );

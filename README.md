@@ -24,6 +24,8 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **It reconnects by itself.** If the stream drops because the DJ's connection hiccuped, the server restarted or your phone lost signal, the radio keeps retrying until it's back. If a station goes off the air while its tape is loaded, the tape stays in and the radio keeps trying to tune back in.
 
+**The tape in a knot.** While the radio is loading, has run out of sound or is looking for a lost station, the cassette in it coughs up its tape, gets tangled and slurps it back in. It's drawn by code (`src/Components/Cassette/tangle.js`), a frame a row. With reduced motion turned on it's a single drawing.
+
 **Recently played.** The button in the corner of the radio's screen lists what the station played before this song.
 
 **The plus.** `+` finds the song on Spotify. For a member it also keeps the song on their list.
@@ -128,9 +130,10 @@ Notes for whoever is working on the site.
 | | |
 |---|---|
 | `src/` | the front page. `Components/Radio/`: `useStream.js` plays, reconnects and casts; the other hooks each do one thing (skip, volume, grab...); `parts.js` is how it looks |
+| `src/jukebox.js`, `Components/Jukebox/`, `themes/jukebox.css` | the jukebox, the main thing on the page: one live tape that members fill, with Crate Brain inside. It is "get on aux" in ansi and "pirate radio" in pirate. Try it without the real station: `npm run try-jukebox` |
 | `src/layout.js`, `Components/Portal/`, `themes/portal.css` | the portal: when it opens, what it shows, how it looks |
 | `src/member.js` | who's logged in, and their liked songs |
-| `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |
+| `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `jukebox`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |
 | `public/` | the plain pages (join, folio, dispatch desk, privacy, terms); `club.js` is what they share |
 | `cast/` | the page a Chromecast shows |
 | `migrations/` | the database, step by step |

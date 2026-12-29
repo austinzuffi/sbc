@@ -128,9 +128,10 @@ Notes for whoever is working on the site.
 | | |
 |---|---|
 | `src/` | the front page. `Components/Radio/`: `useStream.js` plays, reconnects and casts; the other hooks each do one thing (skip, volume, grab...); `parts.js` is how it looks |
+| `src/jukebox.js`, `Components/Jukebox/`, `themes/jukebox.css` | the jukebox, the main thing on the page: one live tape that members fill, with Crate Brain inside. It is "get on aux" in ansi and "pirate radio" in pirate. Try it without the real station: `npm run try-jukebox` |
 | `src/layout.js`, `Components/Portal/`, `themes/portal.css` | the portal: when it opens, what it shows, how it looks |
 | `src/member.js` | who's logged in, and their liked songs |
-| `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |
+| `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `jukebox`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |
 | `public/` | the plain pages (join, folio, dispatch desk, privacy, terms); `club.js` is what they share |
 | `cast/` | the page a Chromecast shows |
 | `migrations/` | the database, step by step |

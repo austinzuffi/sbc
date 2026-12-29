@@ -138,7 +138,7 @@
 
   /* ---------- the boxes: the archive, the skins, the stations ---------- */
 
-  .sbc-badge.sbc-portal,
+  .sbc-badge.sbc-door,
   .sbc-crayons,
   .sbc-pile,
   .sbc-radio,
@@ -172,7 +172,7 @@
     color: var(--oil-amber);
   }
 
-  .sbc-badge.sbc-portal {
+  .sbc-badge.sbc-door {
     position: fixed;
     z-index: 11;
     right: 1.5rem;
@@ -183,22 +183,11 @@
     transform: none;
     pointer-events: auto;
   }
-  .sbc-badge::before { content: 'pioneer: the archive'; content: 'pioneer: the archive' / ''; }
-  /* a close look at the word and the oil; the box is a container, so the word always fits it */
-  .sbc-badge.sbc-portal { container-type: size; align-items: flex-start; justify-content: flex-start; }
-  .sbc-portal-picture {
-    flex: none;
-    width: max(100%, min(630cqh, 212cqw));
-    height: auto;
-    border-radius: 0 0 4px 4px;
-    transition: width .2s;
-  }
+  .sbc-badge::before { content: 'one live tape'; content: 'one live tape' / ''; }
   /* over the skins box, which comes later in the page */
-  .sbc-badge.sbc-portal:is(:hover, :focus-visible) { z-index: 12; }
+  .sbc-badge.sbc-door:is(:hover, :focus-visible) { z-index: 12; }
   @media (hover: hover) {
-    .sbc-badge.sbc-portal:hover { transform: scale(1.5); border-color: var(--oil-pink); }
-    /* closer, the whole top of the page fits */
-    .sbc-portal-picture:hover { width: 100%; }
+    .sbc-badge.sbc-door:hover { transform: scale(1.1); border-color: var(--oil-pink); }
   }
 
   .sbc-crayons {
@@ -536,8 +525,8 @@
 
     .sbc-banner { left: .9rem; top: .7rem; gap: 0 .16rem; }
     .sbc-letter { font-size: 2.7rem; line-height: .84; -webkit-text-stroke-width: .2em; }
-    .sbc-badge.sbc-portal { right: .8rem; top: .8rem; width: 45vw; height: 6.6rem; }
-    .sbc-badge::before { content: 'the archive'; content: 'the archive' / ''; }
+    .sbc-badge.sbc-door { right: .8rem; top: .8rem; width: 45vw; height: 6.6rem; }
+    .sbc-badge::before { content: 'one live tape'; content: 'one live tape' / ''; }
     .sbc-crayons { display: none; }
 
     /* the pile's place comes from Player, which measures the lettering, the ball and the radio */
@@ -561,7 +550,7 @@
   /* phones with their browser's bars showing: smaller lettering, and the ball stays beside it */
   @media (orientation: portrait) and (max-height: 819px) {
     .sbc-letter { font-size: 1.85rem; }
-    .sbc-badge.sbc-portal { height: 5rem; }
+    .sbc-badge.sbc-door { height: 5rem; }
     .sbc-machines { margin-bottom: 1.9rem; }
     .sbc-deck { height: 7.8rem; }
     --ball-x: calc(27.5vw + 47px);
@@ -597,7 +586,7 @@
   /* tablets held upright */
   @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
     .sbc-letter { font-size: 5.6rem; }
-    .sbc-badge.sbc-portal { width: min(24rem, 100vw - 26rem); height: 8rem; }
+    .sbc-badge.sbc-door { width: min(24rem, 100vw - 26rem); height: 8rem; }
     /* halfway between the lettering and the archive */
     --ball-x: calc((100vw + 16.5rem - min(24rem, 100vw - 26rem)) / 2);
     --ball-y: 7.4rem;
@@ -615,7 +604,7 @@
     .sbc-pile { margin-left: .8rem; padding: 1.95rem 1.2rem .5rem; }
     .sbc-banner { left: 19.6rem; top: .9rem; }
     .sbc-letter { font-size: 2.6rem; }
-    .sbc-badge.sbc-portal { left: 19.4rem; right: auto; top: 8.6rem; width: min(24rem, 100vw - 42.4rem); height: 5rem; }
+    .sbc-badge.sbc-door { left: 19.4rem; right: auto; top: 8.6rem; width: min(24rem, 100vw - 42.4rem); height: 5rem; }
     .sbc-machines { justify-content: flex-end; padding: 0 .8rem; margin-bottom: 2.1rem; }
     .sbc-radio { width: 21.4rem; }
     /* over the radio */
@@ -628,8 +617,8 @@
     .sbc-radio { width: 18.6rem; }
     .sbc-banner { left: 17.2rem; }
     .sbc-letter { font-size: 1.7rem; }
-    .sbc-badge.sbc-portal { left: 16.8rem; top: 5.8rem; width: calc(100vw - 37rem); min-width: 4rem; }
-    .sbc-badge::before { content: 'archive'; content: 'archive' / ''; }
+    .sbc-badge.sbc-door { left: 16.8rem; top: 5.8rem; width: calc(100vw - 37rem); min-width: 4rem; }
+    .sbc-badge::before { content: 'live'; content: 'live' / ''; }
     --ball-x: calc(100vw - 10rem);
     --ball-y: 2.2rem;
   }

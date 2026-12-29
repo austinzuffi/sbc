@@ -7,6 +7,9 @@ import Disco, { discoBallBottom } from '../Disco/Disco.component';
 import TV from '../TV/TV.component';
 import TapeSunset from '../TapeSunset.component';
 import Portal from '../Portal/Portal.component';
+import Crate from '../Jukebox/Crate.component';
+
+import { MOUNT } from '../../jukebox';
 
 // libraries
 import styled from 'styled-components';
@@ -40,7 +43,8 @@ const lastCount = () => {
 
 // portal: the full-page layout. The radio and the TV keep their place in the tree in both, so the
 // music goes on when the layout changes. crayons: the portal keeps them with the machines.
-const Player = ({ tracks, channels, portal, crayons }) => {
+// crate: the jukebox is open over the page (App).
+const Player = ({ tracks, channels, portal, crayons, theme, crate, openCrate, closeCrate }) => {
   const wideScreen = useMedia(WIDE);
   const phone = useMedia(PHONE);
   const constraintsRef = useRef(null);
@@ -101,8 +105,8 @@ const Player = ({ tracks, channels, portal, crayons }) => {
     }
   }, [tracks && tracks.length]);
 
-  // The portal loads a tape without ejecting the last one first. A swap stops the stream (see
-  // useStream), so if the radio was on, press play again once the new tape is in.
+  // The portal and the jukebox load a tape without ejecting the last one first. A swap stops the
+  // stream (see useStream), so if the radio was on, press play again once the new tape is in.
   const playOn = useRef(false);
   const loadTape = useCallback((track) => {
     playOn.current = spinTheBall && loaded?.id !== track.id;
@@ -112,6 +116,16 @@ const Player = ({ tracks, channels, portal, crayons }) => {
     if (playOn.current) controls.current?.play();
     playOn.current = false;
   }, [loaded?.id]);
+
+  // the jukebox's own tape, if it's on the air
+  const jukebox = tracks?.find((t) => t.id === MOUNT);
+  const jukeboxIn = loaded?.id === MOUNT;
+  // Listen, inside the jukebox: its tape goes in the radio, whatever was in there, and plays
+  const listen = () => {
+    if (jukeboxIn) { if (spinTheBall) controls.current?.pause(); else controls.current?.play(); return; }
+    playOn.current = true;
+    setLoaded(jukebox);
+  };
 
   const DiscoBall = activeTrack === null ?  null :  <Disco spinTheBall={spinTheBall} />;
   // loaded, but no streams are live
@@ -127,7 +141,7 @@ const Player = ({ tracks, channels, portal, crayons }) => {
         </Bottom>
         <Top className="sbc-tapes" $room={room} $dim={isLoaded}>
           {portal ? (
-            <Portal tracks={tracks} blanks={blanks} activeTrack={activeTrack} offAir={offAir} radio={radio} controls={controls} loadTape={loadTape} constraintsRef={constraintsRef} />
+            <Portal tracks={tracks} blanks={blanks} activeTrack={activeTrack} offAir={offAir} radio={radio} controls={controls} loadTape={loadTape} constraintsRef={constraintsRef} crate={crate} openCrate={openCrate} />
           ) : (
           <div className="sbc-pile">
             {/* no tapes on air: the sunset where the pile would be (12/10) */}
@@ -142,6 +156,7 @@ const Player = ({ tracks, channels, portal, crayons }) => {
       </div>
       <Background className="sbc-dim" $activeTrack={activeTrack} $spinTheBall={spinTheBall}/>
       {DiscoBall}
+      {crate && <Crate theme={theme} playing={jukeboxIn && spinTheBall} canPlay={!!jukebox || jukeboxIn} onPlay={listen} onClose={closeCrate} />}
     </Container>
   )
 };

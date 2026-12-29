@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { JOIN, frontOf, keepPick } from '../../jukebox';
 import { LETTERS, NUMBERS, dayOf, labelOf, placeOf, requestMenu, split, wallPages } from '../../menu';
 import { dimWithPage } from '../../dimWithPage';
+import NamePlate from './NamePlate.component';
 import VolumeKnob from '../Radio/VolumeKnob.component';
 import skull from '../../Images/pirate/skull.svg';
 
@@ -213,6 +214,7 @@ const WallBox = ({ theme, state, crate, wantCrate, picks, on, canPlay, onPower, 
         </div>
         <div className="wb-keys" role="group" aria-label="Letters">{[...LETTERS].map((k) => <button key={k} type="button" data-down={entry === k ? 'yes' : 'no'} onClick={() => key(k)}>{k}</button>)}</div>
         <div className="wb-keys wb-numbers" role="group" aria-label="Numbers">{[...NUMBERS].map((k) => <button key={k} type="button" onClick={() => key(k)}>{k}</button>)}</div>
+        <NamePlate say={say} />
         <div className="wb-foot">
           <button className="wb-power" type="button" disabled={!canPlay} aria-pressed={on} aria-label={on ? `Turn the ${door} off` : `Turn the ${door} on`} title={on ? 'Off' : 'On: this stops the tape'} onClick={onPower} />
           <small>{!canPlay ? 'off the air' : !on ? 'power on to listen' : line ? `${line} in line` : slogan}</small>

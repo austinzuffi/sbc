@@ -65,8 +65,9 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/status-json.xsl') return say(200, stations());
   if (pathname === '/jukebox/state.json') return say(200, state());
   if (pathname === '/api/visitor') { user = null; return say(200, {}); }
-  if (pathname === '/api/status') return say(200, { user, doorOpen: true });
+  if (pathname === '/api/status') return say(200, { user, open: true });
   if (pathname === '/api/login') { user = { username: said().username || 'tester', number: 8, role: 'member', joined: 1767225600 }; return say(200, { user, ok: true }); }
+  if (pathname === '/api/logout') { user = null; return say(200, { ok: true }); }
   if (pathname === '/api/likes') return say(200, { likes: [] });
   if (pathname === '/api/jukebox' || pathname === '/api/jukebox/back') {
     if (!user) return say(401, { error: 'Log in first.' });

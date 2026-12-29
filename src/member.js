@@ -7,7 +7,13 @@ import { useSyncExternalStore } from 'react';
 
 const ASK_AGAIN = 60000;   // back on this tab, perhaps after logging in: ask again, at most this often
 
-let snapshot = { user: null, liked: new Set() };
+// asked: whether the Worker has said who it is yet
+let snapshot = { user: null, liked: new Set(), asked: false };
+
+// a member's own page
+export const FOLIO = 'https://vip.softboys.club/';
+// The door, open at 'login' or 'join', and then back here. On your own computer it finds its own way back.
+export const loginAddress = (what, host = globalThis.location?.hostname) => `/join/?${what}${/(^|\.)softboys\.club$/.test(host || '') ? `&next=${encodeURIComponent('https://softboys.club/')}` : ''}`;
 const listeners = new Set();
 const set = (next) => {
   snapshot = { ...snapshot, ...next };
@@ -45,6 +51,12 @@ const ask = async () => {
   } catch {
     // no answer: carry on as a visitor, or as whoever it was
   }
+  set({ asked: true });
+};
+
+export const logout = async () => {
+  await api('logout', {});
+  set({ user: null, liked: new Set() });
 };
 
 let started = false;

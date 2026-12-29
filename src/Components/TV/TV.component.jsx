@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import TapeSunset from '../TapeSunset.component';
 import TapeFlag from '../TapeFlag.component';
+import useClock from './clock';
 
 // only downloaded when the visualizer channel first comes on
 const Visualizer = lazy(() => import('./Visualizer.component'));
@@ -31,6 +32,8 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   const glassRef = useRef(null);
   const clickTimer = useRef(null);
   const [power, setPower] = useState(true);
+  // off, the VCR shows the time
+  const time = useClock();
   // a theme can hide the TV where it has no room (oil does); then it stops drawing and playing
   const setRef = useRef(null);
   const [shown, setShown] = useState(true);
@@ -152,7 +155,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
         {/* the VCR under the screen: only the classic and pirate TV show it (themes/vcr.css) */}
         <div className="sbc-tv-deck" aria-hidden>
           <div className="sbc-tv-slot"><div className="sbc-tv-flap" /></div>
-          <div className="sbc-tv-led" data-blink={power ? undefined : ''}>{power ? `CH ${String(number).padStart(2, '0')}` : '12:00'}</div>
+          <div className="sbc-tv-led">{power ? `CH ${String(number).padStart(2, '0')}` : time}</div>
         </div>
         <Panel className="sbc-tv-panel">
           <Knob className="sbc-tv-knob" type="button" aria-label="Next channel" title="Next channel" onClick={nextChannel} $turn={clicks * 40}>

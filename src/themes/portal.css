@@ -291,7 +291,8 @@
   /* ---------- the jukebox: the way into Crate Brain ---------- */
 
   .sbc-portal-jukebox { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem; align-items: center; }
-  .sbc-portal-jukebox > div { display: grid; gap: .5rem; }
+  .sbc-portal-jukebox > div:not(.sbc-plate) { display: grid; gap: .5rem; }
+  .sbc-portal-jukebox .sbc-plate { grid-column: 1 / -1; min-width: 0; height: 2.7rem; margin: 0; font-size: .95rem; }
   .sbc-portal-machine { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .2s; }
   .sbc-portal-machine .sbc-juke-art { display: block; width: clamp(7rem, 15vw, 13rem); height: auto; }
   @media (hover: hover) { .sbc-portal-machine:hover { transform: scale(1.04) rotate(-1deg); } }

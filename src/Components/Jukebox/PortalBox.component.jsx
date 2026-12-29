@@ -1,6 +1,7 @@
 import React from 'react';
 import useJukebox from './useJukebox';
 import { Jukebox } from './Art.component';
+import NamePlate from './NamePlate.component';
 
 // The jukebox standing in the portal: press it to go inside. Beside it what's on, and who's in line.
 const PortalBox = ({ onOpen, hidden }) => {
@@ -21,6 +22,7 @@ const PortalBox = ({ onOpen, hidden }) => {
         {state?.next.length > 3 && <p className="sbc-portal-about">and {state.next.length - 3} more in line</p>}
         <div className="sbc-portal-keys"><button className="sbc-portal-play" type="button" onClick={onOpen}>{state ? 'Pick a song' : 'Look inside'}</button></div>
       </div>
+      <NamePlate />
     </section>
   );
 };

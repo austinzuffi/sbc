@@ -56,6 +56,14 @@
 .wb-keys button:is(:active, [data-down="yes"]) { transform: translateY(.14em); box-shadow: none !important; filter: brightness(1.25); }
 .sbc-wall[data-keys="no"] .wb-keys { display: none; }
 
+/* the name plate: who's at the jukebox (the portal has one too) */
+.sbc-plate { box-sizing: border-box; display: flex; align-items: center; gap: 1.1em; height: 2.3em; padding: 0 .8em; margin-top: .5em; }
+.sbc-plate b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+.sbc-plate :is(a, button) { flex: none; color: inherit; font: inherit; text-transform: inherit; white-space: nowrap; text-decoration: underline; text-underline-offset: .2em; padding: .5em 0; background: none; border: 0; cursor: pointer; }
+.sbc-plate button:disabled { opacity: .5; }
+.sbc-wall[data-pop="yes"] .sbc-plate { height: 3em; }
+@media (hover: hover) { .sbc-plate :is(a, button):hover { text-decoration-thickness: .16em; } }
+
 .wb-foot { display: flex; align-items: center; gap: .6em; margin-top: .6em; }
 .wb-foot small { flex: 1; text-align: center; font-size: 1em; }
 .wb-power, .wb-foot .wb-volume, .wb-keep { flex: none; width: 2.3em; height: 2.3em; border-radius: 50%; }
@@ -112,6 +120,7 @@
   .wb-keys button { background: linear-gradient(#ffe186, #e0b650); color: #1b1404; border-radius: .3em; box-shadow: 0 .16em 0 #8a6a1e; }
   .wb-numbers button { background: linear-gradient(#fff, #d9dcde); box-shadow: 0 .16em 0 #7d8286; }
   .wb-power { background: #ff3b2b; box-shadow: 0 0 .7em #ff3b2b; border: .2em solid #242423; }
+  .sbc-plate { background: linear-gradient(#d9dee2, #aeb6bc 50%, #c9cfd4); color: #1a1a19; border-radius: .25em; border: .1em solid #242423; box-shadow: inset 0 .1em 0 #fff9; }
   .wb-foot .wb-volume { background: #ffe186; border: .1em solid #8a6a1e; }
   .wb-volume-mark { background: #111; }
 }
@@ -131,6 +140,7 @@
   .wb-flip button, .wb-keys button { background: radial-gradient(circle at 40% 22%, #6a7076, #1d1f21 58%); color: #fff; border-radius: 2em; }
   .wb-keys button { border-radius: 50%; height: 2.05em; }
   .wb-numbers button { background: radial-gradient(circle at 40% 22%, #fff, #d3dbdf 65%); color: #22262a; box-shadow: 0 .1em .25em rgb(50 60 66 / .5); }
+  .sbc-plate { background: #1d1f21; color: #fff; border-radius: 2em; padding: 0 1.2em; }
   .wb-foot small { color: #b8341d; letter-spacing: .04em; }
   .wb-power { background: radial-gradient(circle at 40% 30%, #ff9d8b, #e2402b 65%); box-shadow: 0 0 .6em rgb(226 64 43 / .6); }
   .sbc-wall[data-power="off"] .wb-power { filter: saturate(.35) brightness(1.05); }
@@ -157,6 +167,8 @@
   .wb-card[data-in]::after { border-radius: 0; color: #0b0b0b; }
   .wb-flip span { color: #ffd36e; text-transform: uppercase; } .wb-flip button { background: #b9a8ff; color: #0b0b0b; }
   .wb-keys button { background: #ff3fa4; color: #0b0b0b; width: 2.2em; } .wb-numbers button { background: #ffd36e; }
+  .sbc-plate { background: #0a080d; border: 1px solid #3d3350; color: #8fe0ff; text-transform: uppercase; }
+  .sbc-plate b::before { content: 'user: '; color: #a49cb6; }
   .wb-foot small { text-transform: uppercase; color: #a49cb6; }
   .wb-power, .wb-foot .wb-volume, .wb-keep { border-radius: 0; }
   .wb-power { background: #9dffb0; box-shadow: 0 0 .7em #9dffb0; }
@@ -183,6 +195,7 @@
   .wb-flip button { border-radius: 2em 1.6em 2.2em 1.4em; background: linear-gradient(#c3cdec, #8f9dc8); color: #0d1424; }
   .wb-keys button { border-radius: 52% 48% 58% 42% / 48% 56% 44% 52%; background: radial-gradient(circle at 35% 22%, #fff 0 7%, #ff9cc6 12%, #ff6ba8 60%); color: #1a0a16; width: 2.1em; height: 2em; }
   .wb-numbers button { background: radial-gradient(circle at 35% 22%, #fff 0 7%, #ffd48b 12%, #ffb84d 60%); }
+  .sbc-plate { background: linear-gradient(90deg, #ff6ba8, #ffb84d 55%, #74f0b6); color: #12081f; font-weight: 700; border-radius: 1.1em .5em 1.2em .6em; }
   .wb-foot small { color: #a9b7d4; }
   .wb-power { background: #74f0b6; border-radius: 54% 46% 58% 42%; box-shadow: 0 0 .8em #74f0b6; }
   .wb-foot .wb-volume { background: #1a2743; border: .12em solid #6a80ad; }
@@ -216,6 +229,8 @@
   .wb-keys { background: #15120f; padding: .35em .45em; border-radius: .3em; }
   .wb-keys button { background: linear-gradient(#f5ecd8, #cdbf9f); color: #24211e; border-radius: .2em; box-shadow: 0 .18em 0 #7a6d52; }
   .wb-numbers button { background: linear-gradient(#b9504a, #963832); color: #fff4e2; box-shadow: 0 .18em 0 #5c1e1a; }
+  /* punched label tape, like the titles */
+  .sbc-plate { background: linear-gradient(#2f68b0, #1c4a88 20% 80%, #2b60a4); color: #f7f5ee; border-radius: .1em; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; }
   .wb-power { background: #ff3b2b; box-shadow: 0 0 .7em #ff3b2b; border: .2em solid #15120f; }
   .wb-foot .wb-volume { background: #eadfca; border: .2em solid #15120f; }
   .wb-volume-mark { background: #24211e; }

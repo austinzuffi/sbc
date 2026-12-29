@@ -207,6 +207,8 @@
     }
     show('login', 'join');
     wire(true);
+    // sent here to join (the name plate's link): past the login form above it
+    if (new URLSearchParams(location.search).has('join')) $('#join').scrollIntoView();
     if (s.turnstileSiteKey) {
       await botCheck.show('join-turnstile', s.turnstileSiteKey);
     }

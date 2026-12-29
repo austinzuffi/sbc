@@ -1,6 +1,6 @@
 /* The classic (and pirate) TV: an 80s TV/VCR combo, like the 13-inch sets with a tape slot
    under the screen. Charcoal plastic, the tube deep in a bevelled bezel, then the deck: the
-   cassette flap, a red LED (the channel, or 12:00 blinking while the TV is off) and a strip of
+   cassette flap, a red LED (the channel, or the time while the TV is off) and a strip of
    buttons. The other themes keep their own TVs; the deck and transport are hidden there. */
 
 .sbc-tv-deck,
@@ -81,9 +81,6 @@
     text-align: right;
     color: var(--vcr-led);
     text-shadow: 0 0 .3rem rgb(255 50 30 / .85);
-  }
-  .sbc-tv-led[data-blink] {
-    animation: vcr-blink 1s steps(1) infinite;
   }
 
   /* ---------- the buttons: POWER, the tape keys, SOUND, CH ---------- */
@@ -207,12 +204,4 @@
     border-radius: 0 0 .2rem .2rem;
     background: #151515;
   }
-}
-
-@keyframes vcr-blink {
-  50% { opacity: .12; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sbc-tv-led[data-blink] { animation: none !important; }
 }

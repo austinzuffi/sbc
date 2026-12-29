@@ -10,6 +10,7 @@ import './themes/pirate.css';
 import './themes/oil.css';
 import './themes/vcr.css';
 import './themes/portal.css';
+import './themes/jukebox.css';
 
 createRoot(document.getElementById('root')).render(<App />);
 

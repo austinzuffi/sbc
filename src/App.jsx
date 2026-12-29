@@ -12,6 +12,7 @@ import { MdOutlineViewQuilt } from 'react-icons/md';
 
 // resouces
 import { fetchStations, keepSame } from './stations';
+import { nameTape } from './jukebox';
 import { PORTAL_THEME, opensPortal, savedLayout, saveLayout } from './layout';
 // the version in the footer is package.json's, so it moves with every release
 import { version } from '../package.json';
@@ -20,7 +21,9 @@ import { version } from '../package.json';
 // stylesheet in src/themes, which restyles the parts of the page by their sbc- class names.
 // The first is where a new visitor starts (pirate since 2026-12-19), and the crayons line up
 // in this order.
-const THEMES = ['pirate', 'classic', 'walnut', 'shore', 'jelly', 'ansi', 'oil'];
+// Shelved since 2026-12-28: walnut and shore. All of their code is still here; to bring one back,
+// put its name in this list.
+const THEMES = ['pirate', 'classic', 'jelly', 'ansi', 'oil'];
 
 // The theme is shared with the rest of the club through the sbc_theme cookie on the whole
 // softboys.club domain: pioneer opens in the same theme (classic is its green), and backstage
@@ -124,16 +127,39 @@ const App = () => {
     };
   }, []);
 
-  const tapes = useMemo(() => tracks && tracks.filter((t) => t.kind !== 'video'), [tracks]);
+  // The jukebox (or aux, or pirate radio) opens over the page, and the browser's Back closes it. A
+  // visitor who joined to pick a song comes back to /?jukebox.
+  const [crate, setCrate] = useState(false);
+  const openCrate = () => {
+    if (!crate) history.pushState({ crate: true }, '');
+    setCrate(true);
+  };
+  const closeCrate = () => {
+    if (history.state?.crate) history.back();
+    else setCrate(false);
+  };
+  useEffect(() => {
+    const onPop = () => setCrate(!!history.state?.crate);
+    window.addEventListener('popstate', onPop);
+    const url = new URL(location.href);
+    if (url.searchParams.has('jukebox')) {
+      url.searchParams.delete('jukebox');
+      history.replaceState(null, '', url);
+      openCrate();
+    } else if (history.state?.crate) setCrate(true);   // reloaded while it was open
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const tapes = useMemo(() => tracks && nameTape(tracks.filter((t) => t.kind !== 'video'), theme), [tracks, theme]);
   const channels = useMemo(() => (tracks || []).filter((t) => t.kind === 'video'), [tracks]);
 
   const crayons = <Crayons themes={THEMES} theme={theme} setTheme={setTheme} />;
 
   return (
     <Body id="main" className="sbc-app">
-      <Header theme={theme} />
+      <Header theme={theme} openCrate={openCrate} />
       {!portal && crayons}
-      <Player tracks={tapes} channels={channels} portal={portal} crayons={crayons} />
+      <Player tracks={tapes} channels={channels} portal={portal} crayons={crayons} theme={theme} crate={crate} openCrate={openCrate} closeCrate={closeCrate} />
       <Footer className="sbc-footer">
         <FooterLink href="https://github.com/austinzuffi/sbc" target="_blank" rel="noopener noreferrer">
           <Wide>Wanna see how it works?</Wide>

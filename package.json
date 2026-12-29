@@ -20,6 +20,7 @@
   "scripts": {
     "start": "vite",
     "dev": "vite",
+    "try-jukebox": "node scripts/try-jukebox.mjs",
     "test": "node --import ./test/hooks.mjs --test \"test/*.test.mjs\"",
     "build": "vite build",
     "preview": "vite preview",

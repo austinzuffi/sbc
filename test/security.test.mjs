@@ -365,7 +365,7 @@ test('a texted code does instead of the password for half an hour, and the pages
   pw.password.value = 'better';
   pw.fire('submit');
   await door.settle();
-  assert.deepEqual(door.went, ['https://pioneer.softboys.club/']);
+  assert.deepEqual(door.went, ['https://softboys.club/?jukebox']);
   assert.equal((await c.visitor().api('login', { username: 'bird', password: 'better' })).status, 200);
 });
 
@@ -943,7 +943,8 @@ test('a song shared by link survives the door', async () => {
   };
   assert.equal(await songs(`${door}#TSFKrMX`), 'https://pioneer.softboys.club/#TSFKrMX');
   assert.equal(await songs(`${door}#not-a-song`), 'https://pioneer.softboys.club/');
-  assert.equal(await songs('https://softboys.club/join/?next=https://evil.example/#TSFKrMX'), 'https://pioneer.softboys.club/');
+  assert.equal(await songs('https://softboys.club/join/?next=https://evil.example/#TSFKrMX'), 'https://softboys.club/?jukebox');
+  assert.equal(await songs(`https://softboys.club/join/?next=${encodeURIComponent('https://softboys.club.evil.example/')}`), 'https://softboys.club/?jukebox');
 });
 
 // ---- cast ----

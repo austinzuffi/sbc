@@ -71,20 +71,20 @@
       </svg>
   </header>
 
-  <!-- The door between the front page and backstage (pioneer.softboys.club).
+  <!-- The door: joining and logging in, to pick songs on the jukebox (and for the archive).
        Talks to the Worker's /api/* (worker/accounts.js). While the door is closed
        (DOOR_OPEN off) the page stays as below: the form shown, nothing sent. -->
   <h1>Backstage</h1>
-  <p class="lead">Backstage is the club's music archive, for members. Joining is free.</p>
+  <p class="lead">Members pick the songs, and everyone hears them. Joining is free.</p>
 
   <!-- Logged in -->
   <section id="in" hidden>
-    <p class="member">You're in as <strong data-username></strong>. <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+    <p class="member">You're in as <strong data-username></strong>. <a href="https://softboys.club/?jukebox">Go in &rarr;</a></p>
     <p class="small"><a href="https://vip.softboys.club/">Your folio</a> &middot; <a href="#" id="change-password">Change password</a> &middot; <a href="#" id="logout">Log out</a></p>
   </section>
 
   <!-- Members: shared logins while closed; the login form once the door is open -->
-  <p class="member" id="member-closed">Already a member? <a href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+  <p class="member" id="member-closed">Already a member? <a href="https://softboys.club/?jukebox">Go in &rarr;</a></p>
 
   <section id="login" hidden>
     <h2>Log in</h2>
@@ -166,7 +166,7 @@
   <section id="welcome" hidden>
     <h2>Welcome to the club, <span data-username></span></h2>
     <p data-texts></p>
-    <p><a class="go" href="https://pioneer.softboys.club">Go backstage &rarr;</a></p>
+    <p><a class="go" href="https://softboys.club/?jukebox">Go in &rarr;</a></p>
     <p class="small"><a href="https://vip.softboys.club/">Your folio</a></p>
   </section>
 
@@ -183,7 +183,7 @@
       <button type="submit">Save password</button>
       <p class="error" role="alert" hidden></p>
     </form>
-    <p><a class="go" href="https://pioneer.softboys.club">Skip, go backstage &rarr;</a></p>
+    <p><a class="go" href="https://softboys.club/?jukebox">Skip, go in &rarr;</a></p>
   </section>
 </main>
 <script src="/club.js"></script>

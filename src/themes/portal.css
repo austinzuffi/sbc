@@ -89,7 +89,7 @@
     -webkit-text-stroke-width: .19em;
   }
   .sbc-banner-dots { display: block; visibility: hidden; flex: none; width: .6rem; }
-  .sbc-badge.sbc-portal { display: none; }
+  .sbc-badge.sbc-door { display: none; }
   @media (min-width: 700px) { .sbc-banner-dots { width: 1.6rem; } }
 
   /* the mirror ball hangs in the banner, over the machines */
@@ -288,12 +288,17 @@
   .sbc-portal-played .sbc-portal-find:hover { color: var(--mint); }
   .sbc-portal-more { width: 100%; margin-top: .6rem; }
 
-  /* ---------- the archive: a window onto pioneer ---------- */
+  /* ---------- the jukebox: the way into Crate Brain ---------- */
 
-  .sbc-portal-archive a { display: grid; gap: .8rem; justify-items: start; color: inherit; text-decoration: none; }
-  .sbc-portal-archive img { width: 100%; aspect-ratio: 1520 / 365; object-fit: cover; object-position: top; border-radius: 1.1rem .8rem 1.2rem .7rem; }
-  .sbc-portal-archive b { padding: .55rem 1.1rem; border-radius: 1.2rem 1rem 1.3rem .9rem; background: var(--violet); color: var(--oil-ground); font-size: 1rem; }
-  .sbc-portal-archive a:hover b { background: var(--oil-cream); }
+  .sbc-portal-jukebox { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.6rem; align-items: center; }
+  .sbc-portal-jukebox > div { display: grid; gap: .5rem; }
+  .sbc-portal-machine { padding: 0; border: 0; background: none; cursor: pointer; transition: transform .2s; }
+  .sbc-portal-machine .sbc-juke-art { display: block; width: clamp(7rem, 15vw, 13rem); height: auto; }
+  @media (hover: hover) { .sbc-portal-machine:hover { transform: scale(1.04) rotate(-1deg); } }
+  .sbc-portal-line { counter-reset: song; }
+  .sbc-portal-line li { padding: .3rem 0; border-top: 1px solid var(--rule); line-height: 1.35; overflow-wrap: anywhere; }
+  .sbc-portal-line b { color: var(--mint); }
+  @media (max-width: 480px) { .sbc-portal-jukebox { gap: 1rem; } .sbc-portal-machine .sbc-juke-art { width: 6rem; } }
 
   /* ---------- the machines: a shelf of their own that stays put ---------- */
 
@@ -346,7 +351,6 @@
     .sbc-portal-box h2 { font-size: 1.75rem; }
     .sbc-portal-page { grid-template-columns: 18rem minmax(0, 1fr); }
     .sbc-portal-side { grid-area: 1 / 1; }
-    .sbc-portal-archive { order: -1; }
   }
   @media (min-width: 1400px) {
     .sbc-portal-page { grid-template-columns: 21rem minmax(0, 1fr); }

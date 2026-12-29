@@ -1,0 +1,35 @@
+/* The TV's request channel (src/Components/TV/Requests). Everything is sized by the glass (cqw), so
+   full screen is the same picture, bigger. */
+
+.sbc-tv-glass { container-type: inline-size; }
+.sbc-req {
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  font: 700 5cqw/1.2 'IBM Plex Mono', monospace; text-transform: uppercase; color: #fff;
+  background: linear-gradient(160deg, var(--req-a, #14207a), var(--req-b, #3a0d5e));
+}
+.sbc-req b { font-weight: 700; }
+.sbc-req i { font-style: normal; }
+.sbc-req-now { display: grid; grid-template-columns: 17cqw minmax(0, 1fr); gap: 2.5cqw; align-items: center; padding: 3cqw 4cqw 2cqw; background: var(--req-bar, #d81e5b); }
+.sbc-req-now :is(img, .sbc-req-none) { width: 17cqw; height: 17cqw; object-fit: cover; background: rgb(0 0 0 / .4); }
+.sbc-req-now :is(small, b, i) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbc-req-now small { font-size: 4cqw; color: var(--req-hot, #ffe14d); }
+.sbc-req-now b { font-size: 6cqw; }
+.sbc-req-menu { overflow: hidden; }
+.sbc-req-menu ul { margin: 0; padding: 0; list-style: none; }
+.sbc-req-menu ul[data-run="yes"] { animation: sbc-req-up .5s ease-out; }
+@keyframes sbc-req-up { from { transform: translateY(8.6cqw); } }
+.sbc-req-menu button { display: grid; grid-template-columns: 10cqw minmax(0, 1.25fr) minmax(0, 1fr); gap: 2cqw; align-items: center; width: 100%; height: 8.6cqw; padding: 0 4cqw; border: 0; background: none; font: inherit; text-transform: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sbc-req-menu :is(span, i) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbc-req-menu b { color: var(--req-hot, #ffe14d); }
+.sbc-req-menu i { font-weight: 400; opacity: .85; }
+.sbc-req-menu button:hover { background: var(--req-hot, #ffe14d); color: #14101c; }
+.sbc-req-menu button:hover b { color: inherit; }
+.sbc-req-menu button[data-in] span::before { content: '\25CF '; content: '\25CF ' / 'in line: '; color: #6dff9a; }
+.sbc-req .sbc-req-say { margin: 0; padding: 1.6cqw 4cqw 2.6cqw; background: rgb(0 0 0 / .62); color: var(--req-hot, #ffe14d); font-size: 4.6cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbc-tv-glass:fullscreen .sbc-req { inset: 0; margin: auto; width: min(100vw, 133vh); height: min(100vh, 75vw); container-type: normal; font-size: min(5vw, 6.65vh); }
+
+:root[data-theme="jelly"] { --req-a: #3b7fa8; --req-b: #22506e; --req-bar: #c2452d; }
+:root[data-theme="ansi"] { --req-a: #0b0b0b; --req-b: #1c1428; --req-bar: #8f1f5e; --req-hot: #ffd36e; }
+:root[data-theme="oil"] { --req-a: #2a1a5e; --req-b: #0b3b3a; --req-bar: #7a2a6b; --req-hot: #ffb84d; }
+:root[data-theme="pirate"] { --req-a: #2a1512; --req-b: #14100d; --req-bar: #963832; --req-hot: #f3dfae; }
+@media (prefers-reduced-motion: reduce) { .sbc-req-menu ul { animation: none !important; } }

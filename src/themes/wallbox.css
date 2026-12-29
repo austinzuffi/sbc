@@ -1,0 +1,227 @@
+/* The wall box in every skin (src/Components/Jukebox/WallBox). All of it is sized in em, and the em
+   comes from one width, --wb, which the component sets to what fits. The shapes every box shares come
+   first, then each skin's own materials. */
+
+.sbc-wall {
+  --wb-top: 3.7;   /* rem from the top of the page, on wide screens */
+  width: var(--wb, 20rem);
+  font: calc(var(--wb, 20rem) * var(--wb-em, .031))/1.15 'Trebuchet MS', sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.sbc-wall *, .sbc-wall *::before { box-sizing: border-box; }
+.wb { position: relative; padding: .8em .9em; }
+.wb :where(button) { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.wb p { margin: 0; }
+.wb :is(em, i) { font-style: normal; }
+.sbc-wall :is(button, a):focus-visible, .wb-volume:focus-visible { outline: 2px solid var(--wb-focus, #fff); outline-offset: 2px; box-shadow: none; }
+
+.wb-crown { display: flex; align-items: center; gap: .6em; width: 100%; height: 2.7em; position: relative; text-align: left; }
+.wb-crown em { white-space: nowrap; }
+.wb-inside { position: absolute; right: 1.2em; font-size: .85em; opacity: .75; }
+@media (hover: hover) { .wb-crown:hover { filter: brightness(1.1); } .wb-crown:hover .wb-inside { opacity: 1; text-decoration: underline; } }
+
+.wb-led { position: relative; height: 3.6em; padding: .4em .7em; margin: .45em 0; font-size: 1.15em; overflow: hidden; }
+.wb-led :is(span, i), .wb-card :is(span, i) { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-led small { float: right; margin-left: .8em; font-size: .62em; line-height: 1.6; letter-spacing: .12em; }
+.wb-led span { font-size: 1.05em; line-height: 1.35; }
+.wb-led i { font-size: .84em; opacity: .85; }
+.wb-led p { font-size: .86em; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.wb-led a { color: inherit; font-weight: 700; white-space: nowrap; }
+.sbc-wall[data-power="off"] .wb-led { text-shadow: none !important; }
+
+.wb-glass { padding: .4em; perspective: 60em; overflow: hidden; touch-action: pan-y; }
+.wb-page { display: grid; grid-template-columns: 1fr 1fr; gap: .35em; transform-origin: 0 50%; animation: wb-turn .32s ease-out; backface-visibility: hidden; }
+.wb-page[data-way="back"] { transform-origin: 100% 50%; animation-name: wb-turn-back; }
+@keyframes wb-turn { from { transform: rotateY(-75deg); opacity: .3; } }
+@keyframes wb-turn-back { from { transform: rotateY(75deg); opacity: .3; } }
+.wb-page > div { display: grid; gap: .22em; grid-auto-rows: 2.75em; min-width: 0; }
+.sbc-wall[data-pop="yes"] .wb-page > div { grid-auto-rows: 3.5em; gap: .3em; }
+.sbc-wall[data-rows="4"] .wb-card:nth-child(n + 5), .sbc-wall[data-rows="3"] .wb-card:nth-child(n + 4) { display: none; }
+.wb-card { display: flex; align-items: center; gap: .4em; padding: 0 .45em !important; min-width: 0; overflow: hidden; text-align: left; }
+.wb-card span { flex: 1; font-weight: 700; }
+.wb-card i { font-weight: 400; font-size: .9em; opacity: .78; }
+.wb-blank { opacity: .45; }
+@media (hover: hover) { button.wb-card:hover { filter: brightness(1.14); } }
+.wb-card:active { transform: scale(.98); }
+/* in line, on, or yours: a light at its edge */
+.wb-card[data-in]::after { content: ''; flex: none; width: .7em; height: .7em; border-radius: 50%; background: var(--wb-in, #1f9d55); box-shadow: 0 0 .5em var(--wb-in, #1f9d55); }
+.wb-card[data-in="mine"]::after { content: '\2212'; content: '\2212' / ''; display: grid; place-items: center; width: 1.25em; height: 1.25em; color: #fff; font-weight: 800; line-height: 1; box-shadow: none; }
+
+.wb-flip { display: flex; justify-content: space-between; align-items: center; margin: .5em 0; }
+.wb-flip button { padding: .3em 1.2em; }
+.sbc-wall[data-pop="yes"] .wb-flip button { padding: .65em 1.7em; }
+.wb-keys { display: flex; justify-content: space-between; margin-bottom: .4em; }
+.wb-keys button { display: grid; place-items: center; width: 2.05em; height: 1.95em; font-weight: 800; }
+.wb-keys button:is(:active, [data-down="yes"]) { transform: translateY(.14em); box-shadow: none !important; filter: brightness(1.25); }
+.sbc-wall[data-keys="no"] .wb-keys { display: none; }
+
+.wb-foot { display: flex; align-items: center; gap: .6em; margin-top: .6em; }
+.wb-foot small { flex: 1; text-align: center; font-size: 1em; }
+.wb-power, .wb-foot .wb-volume, .wb-keep { flex: none; width: 2.3em; height: 2.3em; border-radius: 50%; }
+.sbc-wall[data-pop="yes"] :is(.wb-power, .wb-volume) { width: 3.1em; height: 3.1em; }
+.wb-power:disabled { cursor: default; }
+.sbc-wall[data-power="off"] .wb-power { filter: brightness(.5) saturate(.7); box-shadow: none !important; }
+@media (hover: hover) { .sbc-wall[data-power="off"] .wb-power:not(:disabled):hover { filter: brightness(.85); } }
+.wb-keep { width: 1.7em; height: 1.7em; border: .12em solid currentColor !important; font-weight: 800; line-height: 1; opacity: .8; }
+.wb-foot .wb-volume { position: relative; top: auto; right: auto; margin: 0; }
+.wb-volume-mark { left: 50% !important; top: 8% !important; width: 12% !important; height: 34% !important; margin-left: -6% !important; }
+
+/* where the rest of the page makes room for it: the crayons and the ball hang on the left */
+@media (min-width: 800px) and (orientation: landscape) {
+  .sbc-app .sbc-crayons { right: auto; left: 5%; top: 4.6rem; }
+  .sbc-app .sbc-disco { left: calc(50% - 26.5rem); }
+}
+/* phones: the ball is small, and hangs at the box's corner */
+@media (max-width: 799px), (orientation: portrait), (max-height: 560px) {
+  .sbc-app .sbc-disco { scale: .45; left: auto; right: -5.2rem; top: -5.6rem; transform-origin: 50% 0; animation: wb-lower 4s forwards; }
+}
+@keyframes wb-lower { from { translate: 0 -8rem; } to { translate: 0 0; } }
+@media (max-height: 560px) and (orientation: landscape) { .sbc-app .sbc-crayons { display: none; } .sbc-theme-button { display: block; } }
+
+/* the banner has its whole width again (it left room for the way in to the jukebox) */
+@media (min-width: 800px) {
+  :root[data-theme="jelly"] .sbc-app .sbc-banner { padding-right: .5rem; }
+  :root[data-theme="ansi"] .sbc-app .sbc-banner { padding-right: .8rem; }
+}
+@media (min-width: 1100px) and (orientation: landscape) { :root[data-theme="ansi"] .sbc-app .sbc-disco { left: calc(50% - 30.3rem); } }
+/* oil: the ball beside the skins, not on them; on a phone on its side the name is one line */
+@media (min-width: 1160px) and (min-height: 780px) and (orientation: landscape) { :root[data-theme="oil"] { --ball-x: calc(25vw + 4rem); --ball-y: 13rem; } }
+@media (min-width: 800px) and (orientation: landscape) { :root[data-theme="oil"] .sbc-app .sbc-crayons { left: 1.5rem; top: 1.1rem; width: 15rem; } }
+@media (min-width: 800px) and (max-width: 1159px) and (orientation: landscape), (min-width: 800px) and (max-height: 779px) and (orientation: landscape) { :root[data-theme="oil"] .sbc-app .sbc-crayons { left: calc(50% - 7.5rem); top: auto; bottom: 2.6rem; } }
+@media (max-height: 560px) and (orientation: landscape) {
+  :root[data-theme="oil"] .sbc-app :is(.sbc-crayons) { display: none; }
+  :root[data-theme="oil"] .sbc-app .sbc-banner { left: .8rem; top: .5rem; grid-template-columns: repeat(12, auto); }
+  :root[data-theme="oil"] .sbc-app .sbc-letter { font-size: 1.7rem; }
+  :root[data-theme="oil"] .sbc-app .sbc-letter:is(:nth-of-type(5), :nth-of-type(9)) { margin-left: .6rem; }
+}
+
+/* ---------- classic: a charcoal box with a chrome top, like the VCR ---------- */
+
+:root[data-theme="classic"] {
+  .wb { background: linear-gradient(#5b5b58, #474745 12%, #3b3b39); border-radius: 1.6em 1.6em 1em 1em; border: .2em solid #2b2b2a; box-shadow: inset 0 .16em 0 #7c7c78, inset 0 0 0 .1em #55554f, 0 .7em 1.2em rgb(0 0 0 / .5); color: #d8d5cb; }
+  .wb-crown { width: calc(100% + 1.8em); margin: -.8em -.9em 0; height: 3.3em; justify-content: center; border-radius: 1.5em 1.5em 0 0; background: linear-gradient(#fff, #cdd3d8 30%, #7e878f 52%, #e3e8ec 60%, #a3abb2); color: #c3121b; border-bottom: .2em solid #222; }
+  .wb-crown em { font: 800 1.75em/1 'Arima Madurai', cursive; letter-spacing: .02em; text-shadow: 0 1px 0 #fff; }
+  .wb-inside { color: #1d1d1c; opacity: 1; }
+  .wb-led { background: #160707; color: #ff5140; text-shadow: 0 0 .45em rgb(255 50 30 / .85); border-radius: .25em; border: .16em solid #242423; font-family: 'IBM Plex Mono', monospace; margin-top: .65em; }
+  .wb-glass { background: #1c1c1b; border-radius: .4em; box-shadow: inset 0 0 .7em #000; }
+  .wb-card { background: linear-gradient(#fffbf0, #f1e6c9); color: #1c1712; border-left: .5em solid #e0b650; border-radius: .12em; }
+  .wb-card b { color: #b00f18; }
+  .wb-flip button { background: #fff; color: #000; transform: skewX(-14deg); border-radius: .45em; border: .16em solid #9a9a9a; }
+  .wb-keys { background: #242423; border-radius: .4em; padding: .35em .45em; }
+  .wb-keys button { background: linear-gradient(#ffe186, #e0b650); color: #1b1404; border-radius: .3em; box-shadow: 0 .16em 0 #8a6a1e; }
+  .wb-numbers button { background: linear-gradient(#fff, #d9dcde); box-shadow: 0 .16em 0 #7d8286; }
+  .wb-power { background: #ff3b2b; box-shadow: 0 0 .7em #ff3b2b; border: .2em solid #242423; }
+  .wb-foot .wb-volume { background: #ffe186; border: .1em solid #8a6a1e; }
+  .wb-volume-mark { background: #111; }
+}
+
+/* ---------- jelly: frosted plastic, copper screws, wood behind the titles ---------- */
+
+:root[data-theme="jelly"] {
+  .sbc-wall { --wb-focus: #1d1f21; }
+  .wb { background: linear-gradient(150deg, rgb(255 255 255 / .92), rgb(220 229 234 / .8) 55%, rgb(240 245 247 / .92)); border-radius: 2em; border: .12em solid rgb(120 135 145 / .55); box-shadow: inset 0 0 0 .4em rgb(255 255 255 / .55), inset 0 0 1.6em rgb(120 135 145 / .28), 0 1em 2em rgb(70 85 95 / .25); color: #3a4045; font-family: 'M PLUS Rounded 1c', 'Trebuchet MS', sans-serif; padding: 1.1em 1.3em; }
+  .wb-crown { justify-content: center; height: 2.3em; }
+  .wb-crown em { font-weight: 800; font-size: 1.5em; }
+  .wb-inside { right: .6em; }
+  .wb-led { background: linear-gradient(#a9b597, #b9c4a6); color: #20281c; border: .32em solid #22262a; border-radius: .7em; font-family: 'IBM Plex Mono', monospace; padding: .25em .6em; }
+  .wb-glass { background: repeating-linear-gradient(90deg, #b8925c 0 1.1em, #ad8650 1.1em 1.2em); border-radius: .8em; border: .25em solid rgb(255 255 255 / .7); }
+  .wb-card { background: #fff; border-radius: .4em; box-shadow: 0 .08em .2em rgb(60 40 10 / .35); }
+  .wb-card b { color: #c53a22; }
+  .wb-flip button, .wb-keys button { background: radial-gradient(circle at 40% 22%, #6a7076, #1d1f21 58%); color: #fff; border-radius: 2em; }
+  .wb-keys button { border-radius: 50%; height: 2.05em; }
+  .wb-numbers button { background: radial-gradient(circle at 40% 22%, #fff, #d3dbdf 65%); color: #22262a; box-shadow: 0 .1em .25em rgb(50 60 66 / .5); }
+  .wb-foot small { color: #b8341d; letter-spacing: .04em; }
+  .wb-power { background: radial-gradient(circle at 40% 30%, #ff9d8b, #e2402b 65%); box-shadow: 0 0 .6em rgb(226 64 43 / .6); }
+  .sbc-wall[data-power="off"] .wb-power { filter: saturate(.35) brightness(1.05); }
+  .wb-foot .wb-volume { background: radial-gradient(circle at 40% 25%, #5b6167, #17191b 65%); border: 0; }
+  .wb-volume-mark { background: #fff; }
+  .wb-screw { position: absolute; width: .65em; height: .65em; border-radius: 50%; background: #c98a55; border: .08em solid #8b5a30; }
+  .wb-screw-a { left: .8em; top: .8em; } .wb-screw-b { right: .8em; top: .8em; } .wb-screw-c { left: .8em; bottom: .8em; } .wb-screw-d { right: .8em; bottom: .8em; }
+}
+
+/* ---------- ansi: get on aux, with the cord down to the tape player ---------- */
+
+:root[data-theme="ansi"] {
+  .wb { border: 8px solid transparent; background: linear-gradient(#120f17, #120f17) padding-box, repeating-conic-gradient(#120f17 0 25%, transparent 0 50%) 0 0/4px 4px border-box, linear-gradient(#ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff) border-box; font-family: var(--ansi-font); color: #ece6f4; box-shadow: 8px 8px 0 rgb(61 51 80 / .55); }
+  .sbc-wall { --wb-in: #9dffb0; }
+  .wb-crown { width: calc(100% + 1.8em); margin: -.8em -.9em 0; padding: 0 .9em !important; background: #ff3fa4; color: #0b0b0b; text-transform: uppercase; font-weight: 800; height: 2.5em; }
+  .wb-crown em { font-size: 1.4em; }
+  .wb-crown::after { content: ''; order: 1; flex: 1; height: .9em; background: repeating-conic-gradient(#0b0b0b 0 25%, transparent 0 50%) 0 0/4px 4px; }
+  .wb-inside { position: static; order: 2; opacity: 1; }
+  .wb-led { background: #0a080d; color: #9dffb0; border-left: 4px solid #ff3fa4; }
+  .wb-glass { background: #0a080d; border: 1px solid #3d3350; }
+  .wb-card { border-bottom: 1px dashed #3d3350 !important; padding: 0 .2em !important; }
+  .wb-card b { color: #ffd36e; } .wb-card b::before { content: '['; content: '[' / ''; } .wb-card b::after { content: ']'; content: ']' / ''; }
+  .wb-card i { color: #b9a8ff; opacity: 1; }
+  .wb-card[data-in]::after { border-radius: 0; color: #0b0b0b; }
+  .wb-flip span { color: #ffd36e; text-transform: uppercase; } .wb-flip button { background: #b9a8ff; color: #0b0b0b; }
+  .wb-keys button { background: #ff3fa4; color: #0b0b0b; width: 2.2em; } .wb-numbers button { background: #ffd36e; }
+  .wb-foot small { text-transform: uppercase; color: #a49cb6; }
+  .wb-power, .wb-foot .wb-volume, .wb-keep { border-radius: 0; }
+  .wb-power { background: #9dffb0; box-shadow: 0 0 .7em #9dffb0; }
+  .wb-foot .wb-volume { background: radial-gradient(circle, #0b0b0b 0 34%, #ffd36e 36% 62%, #0a080d 64%); border: 2px solid #ffd36e; }
+  .wb-volume-mark { background: #9dffb0; }
+  /* the cord, and its plug in the top of the tape player */
+  .wb-cord { position: absolute; top: 100%; right: 3em; width: 8px; height: var(--wb-gap, 0); background: linear-gradient(#ffd36e, #ffd36e) 50% 100%/100% 8px no-repeat, linear-gradient(#ff3fa4, #ff3fa4) 50% calc(100% - 8px)/100% 14px no-repeat, #b9a8ff; }
+}
+
+/* ---------- oil: a window like the rest, with drops of oil for keys ---------- */
+
+:root[data-theme="oil"] {
+  .sbc-wall { --wb-top: 1.1; --wb-in: #74f0b6; filter: none !important; animation: none !important; }
+  .wb { background: #111a2c; border: .12em solid #6a80ad; border-radius: .3em 2.6em .4em 1.6em; box-shadow: 0 .8em 1.6em rgb(0 0 0 / .5); color: #efe9f7; font-family: 'M PLUS Rounded 1c', 'Trebuchet MS', sans-serif; }
+  .wb-crown { width: calc(100% + 1.8em); margin: -.8em -.9em 0; padding: 0 1em !important; border-radius: .2em 2.5em 0 0; border-left: .35em solid #ff6ba8 !important; background: repeating-linear-gradient(135deg, #1d2a45 0 .25em, #16213a .25em .5em); }
+  .wb-crown em { font: 400 1.7em/1 var(--oil-lettering); color: #fbeed3; }
+  .wb-inside { right: 2em; }
+  .wb-led { background: #06140f; color: #74f0b6; border: .12em solid #2c5a4c; border-radius: .3em 1.1em .3em 1.1em; margin-top: .65em; font-family: 'IBM Plex Mono', monospace; }
+  .wb-glass { background: #070a14; border-radius: 1.2em .4em 1.3em .5em; }
+  .wb-card { background: #1d1638; border-radius: 1em .5em 1.1em .45em; }
+  .wb-card b { color: #0d0a1c; border-radius: 55% 45% 60% 40% / 50% 60% 40% 50%; width: 1.95em; height: 1.8em; display: grid; place-items: center; flex: none; background: #5fd3f3; }
+  .wb-card:nth-child(5n + 1) b { background: #ff6ba8; } .wb-card:nth-child(5n + 2) b { background: #ffb84d; } .wb-card:nth-child(5n + 3) b { background: #74f0b6; } .wb-card:nth-child(5n + 4) b { background: #ae93ff; }
+  .wb-card[data-in="mine"]::after { color: #070a14; }
+  .wb-flip button { border-radius: 2em 1.6em 2.2em 1.4em; background: linear-gradient(#c3cdec, #8f9dc8); color: #0d1424; }
+  .wb-keys button { border-radius: 52% 48% 58% 42% / 48% 56% 44% 52%; background: radial-gradient(circle at 35% 22%, #fff 0 7%, #ff9cc6 12%, #ff6ba8 60%); color: #1a0a16; width: 2.1em; height: 2em; }
+  .wb-numbers button { background: radial-gradient(circle at 35% 22%, #fff 0 7%, #ffd48b 12%, #ffb84d 60%); }
+  .wb-foot small { color: #a9b7d4; }
+  .wb-power { background: #74f0b6; border-radius: 54% 46% 58% 42%; box-shadow: 0 0 .8em #74f0b6; }
+  .wb-foot .wb-volume { background: #1a2743; border: .12em solid #6a80ad; }
+  .wb-volume-mark { background: #ffb84d; }
+}
+
+/* ---------- pirate: a homemade transmitter ---------- */
+
+:root[data-theme="pirate"] {
+  .sbc-wall { padding-top: 2.6em; }
+  .wb { background: linear-gradient(#34302c, #24211e); border: .25em solid #15120f; border-radius: .5em; box-shadow: inset 0 .12em 0 #5a534b, 0 .8em 1.3em rgb(0 0 0 / .55); color: #eadfca; }
+  .wb-antenna { position: absolute; top: .3em; right: 2.2em; width: .28em; height: 3em; background: linear-gradient(90deg, #777, #eee, #666); transform-origin: bottom; transform: rotate(24deg); }
+  .wb-antenna::before { content: ''; position: absolute; top: -.4em; left: -.2em; width: .7em; height: .7em; border-radius: 50%; background: #e9573f; }
+  .sbc-wall[data-power="on"] .wb-antenna::before { box-shadow: 0 0 .8em #ff5a3c; }
+  .wb-antenna-b { transform: rotate(-30deg); height: 2.7em; top: .6em; }
+  .wb-crown { width: calc(100% + 1.8em); height: 3em; background: #a8524c; margin: -.8em -.9em 0; padding: 0 .8em !important; border-bottom: .2em solid #15120f !important; }
+  .wb-crown img { height: 2.2em; }
+  .wb-crown em { font: 800 1.35em/1 'Arima Madurai', cursive; }
+  .wb-inside { display: none; }
+  .wb-dial { flex: 1; min-width: 0; height: 2em; background: linear-gradient(90deg, transparent 67%, #e9331f 67% 68.5%, transparent 68.5%), repeating-linear-gradient(90deg, #3a2a18 0 1px, transparent 1px .55em) 0 100%/100% 32% no-repeat, #f3dfae; border-radius: .2em; display: flex; justify-content: space-around; color: #3a2a18; box-shadow: inset 0 0 .5em #b98a3a; }
+  .wb-dial q { quotes: none; font-size: .78em; font-weight: 700; padding-top: .15em; }
+  .wb-led { background: #07130a; color: #3dff5e; text-shadow: 0 0 .5em rgb(61 255 94 / .7); border: .16em solid #0c0a08; font-family: 'IBM Plex Mono', monospace; }
+  .wb-led small { background: #c8240f; color: #fff; text-shadow: none; padding: 0 .5em; border-radius: .2em; }
+  .sbc-wall[data-power="on"] .wb-led small { box-shadow: 0 0 .7em #e9331f; }
+  .wb-glass { background: #1a1714; padding: .45em; }
+  .wb-card { background: linear-gradient(#2a2a2c, #111 20% 80%, #29292b); color: #f7f5ee; border-radius: .1em; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; font-size: .93em; letter-spacing: .01em; }
+  .wb-page > div { grid-auto-rows: 2.75em; }
+  .wb-card:nth-child(3n + 2) { background: linear-gradient(#b93f32, #9d281e 20% 80%, #b03b31); } .wb-card:nth-child(4n) { background: linear-gradient(#2f68b0, #1c4a88 20% 80%, #2b60a4); }
+  .wb-card i { opacity: .9; }
+  .wb-flip button { background: #eadfca; color: #24211e; border-radius: .25em; }
+  .wb-keys { background: #15120f; padding: .35em .45em; border-radius: .3em; }
+  .wb-keys button { background: linear-gradient(#f5ecd8, #cdbf9f); color: #24211e; border-radius: .2em; box-shadow: 0 .18em 0 #7a6d52; }
+  .wb-numbers button { background: linear-gradient(#b9504a, #963832); color: #fff4e2; box-shadow: 0 .18em 0 #5c1e1a; }
+  .wb-power { background: #ff3b2b; box-shadow: 0 0 .7em #ff3b2b; border: .2em solid #15120f; }
+  .wb-foot .wb-volume { background: #eadfca; border: .2em solid #15120f; }
+  .wb-volume-mark { background: #24211e; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-page { animation: none; }
+  .sbc-disco { animation-duration: .01s !important; }
+}

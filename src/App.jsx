@@ -157,7 +157,7 @@ const App = () => {
 
   return (
     <Body id="main" className="sbc-app">
-      <Header theme={theme} openCrate={openCrate} />
+      <Header theme={theme} />
       {!portal && crayons}
       <Player tracks={tapes} channels={channels} portal={portal} crayons={crayons} theme={theme} crate={crate} openCrate={openCrate} closeCrate={closeCrate} />
       <Footer className="sbc-footer">

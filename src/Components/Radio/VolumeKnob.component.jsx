@@ -11,7 +11,7 @@ const DRAG = 120;             // pixels of dragging from 0 to 11
 
 const clamp = (v) => Math.min(1, Math.max(0, v));
 
-const VolumeKnob = ({ value, onChange, label = 'Volume' }) => {
+const VolumeKnob = ({ value, onChange, label = 'Volume', className = 'sbc-volume' }) => {
   const dial = useRef(null);
   const drag = useRef(null);
   const valueRef = useRef(value);
@@ -60,7 +60,7 @@ const VolumeKnob = ({ value, onChange, label = 'Volume' }) => {
   return (
     <Dial
       ref={dial}
-      className="sbc-volume"
+      className={className}
       role="slider"
       tabIndex={0}
       aria-label={label}
@@ -77,7 +77,7 @@ const VolumeKnob = ({ value, onChange, label = 'Volume' }) => {
       onKeyDown={onKeyDown}
       style={{ '--turn': `${(value - 0.5) * SWEEP}deg` }}
     >
-      <Mark className="sbc-volume-mark" />
+      <Mark className={`${className}-mark`} />
     </Dial>
   );
 };

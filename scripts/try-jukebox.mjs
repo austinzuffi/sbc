@@ -3,7 +3,8 @@
 //   npm run try-jukebox [-- <softboys-club folder>]      then open http://localhost:3000
 //
 // It runs the station's own radio/jukebox.js from softboys-club (next to this repo unless you say
-// where), so turns and Crate Brain's choices are the real ones. Songs are silent and last 40 seconds.
+// where), so turns and Crate Brain's choices are the real ones. Songs last 40 seconds. The sound comes from
+// the real stations, so it isn't the song the display says (SILENT=1: no sound at all).
 // You are the member "tester"; open http://localhost:3000/api/visitor to be a visitor instead, until you
 // log in at /join/ (any name). Two other members pick a song now and then.
 import http from 'node:http';
@@ -76,6 +77,7 @@ const server = http.createServer(async (req, res) => {
     pick(code, back ? `-${user.username}` : user.username);
     return say(202, { ok: true });
   }
+  if (!process.env.SILENT && /^\/(jukebox|jungle|ozric|lofi|folk)$/.test(pathname)) { res.writeHead(302, { location: `https://icecast.softboys.club${pathname}`, 'access-control-allow-origin': '*' }); return res.end(); }
   const file = /^\/jukebox\/((?:crate|stories)\.json|covers\/\d+\.webp)$/.exec(pathname);
   if (file && fs.existsSync(path.join(PUBLIC, file[1]))) {
     res.writeHead(200, { 'content-type': TYPES[path.extname(file[1])], 'access-control-allow-origin': '*' });

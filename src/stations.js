@@ -18,16 +18,23 @@ const list = (x) => [].concat(x ?? []);
 // first, the one on now at the end; older versions wrap them in trackList.track.
 const playedBefore = (source, title) => {
   const { trackList } = source.playlist || {};
-  const titles = list(trackList?.track ?? trackList).map((t) => t?.title).filter(Boolean).reverse();
-  if (titles[0] === title) titles.shift();
-  return titles.filter((t, i) => t !== titles[i - 1]);
+  const titles = list(trackList?.track ?? trackList).map((t) => String(t?.title ?? '').trim()).filter(Boolean).reverse();
+  // a title sent twice in a row is one song; joined up first, so the song on now can't stay behind
+  const songs = titles.filter((t, i) => t !== titles[i - 1]);
+  return songs[0] === title?.trim() ? songs.slice(1) : songs;
 };
+
+// The same songs with a key each that stays theirs when a newer song goes on top, so the list
+// doesn't lose your place (or the keyboard's). A song that's in there twice is told apart by
+// counting from the oldest.
+export const withKeys = (recent) => recent.map((title, i) => ({ title, key: `${title} ${recent.slice(i + 1).filter((t) => t === title).length}` }));
 
 // A station is identified by its mount, which stays the same while other stations come and go.
 const toTrack = (s) => {
   const mount = mountOf(s.listenurl);
   const type = s.server_type || s['content-type'] || '';
-  const title = s.title || s['display-title'] || null;
+  // as text: a song called 1979 could arrive as a number
+  const title = String(s.title || s['display-title'] || '') || null;
   return {
     id: mount,
     // video streams go to the TV, everything else is a tape for the radio

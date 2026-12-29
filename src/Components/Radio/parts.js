@@ -149,6 +149,9 @@ export const Sheet = styled.div`
   max-height: min(19rem, 45vh);
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* in the screen's ink, not the system's white */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 45%, transparent) transparent;
   box-sizing: border-box;
   padding: .6rem .7rem;
   border: outset .3rem var(--radio-edge);
@@ -159,6 +162,7 @@ export const Sheet = styled.div`
   font-size: .75rem;
   line-height: 1.3;
   text-align: left;
+  outline: none;
   animation: sbc-sheet .2s ease-out;
 
   h2 {
@@ -193,6 +197,19 @@ export const Sheet = styled.div`
     padding: .3rem 0;
     text-decoration: underline;
     cursor: pointer;
+  }
+
+  /* the normal page doesn't scroll, so the whole list has to fit: above the radio (about 20rem
+     tall), or beside it on a phone held sideways. The portal scrolls and has its own place for it. */
+  html:not([data-layout="portal"]) & {
+    max-height: min(19rem, 45vh, 100dvh - 21rem);
+    @media (max-height: 600px) and (orientation: landscape) {
+      left: auto;
+      right: calc(100% + .6rem);
+      bottom: 0;
+      width: min(19rem, 100vw - 26rem);
+      max-height: min(19rem, 100dvh - 3rem);
+    }
   }
 
   @keyframes sbc-sheet {

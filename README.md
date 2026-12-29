@@ -24,6 +24,8 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **It reconnects by itself.** If the stream drops because the DJ's connection hiccuped, the server restarted or your phone lost signal, the radio keeps retrying until it's back. If a station goes off the air while its tape is loaded, the tape stays in and the radio keeps trying to tune back in.
 
+**The tape in a knot.** While the radio is loading, has run out of sound or is looking for a lost station, the cassette in it coughs up its tape, gets tangled and slurps it back in. It's drawn by code (`src/Components/Cassette/tangle.js`), a frame a row. With reduced motion turned on it's a single drawing.
+
 **Recently played.** The button in the corner of the radio's screen lists what the station played before this song.
 
 **The plus.** `+` finds the song on Spotify. For a member it also keeps the song on their list.

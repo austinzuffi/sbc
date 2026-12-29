@@ -9,6 +9,7 @@ import { Body, Buttons, Deck, DeckInset, Key, KeyBox, Screen, Segment, Slot } fr
 
 // what it does
 import useStream from './useStream';
+import useStarved from './useStarved';
 import useNotice from './useNotice';
 import useVolume from './useVolume';
 import useSkip from './useSkip';
@@ -31,6 +32,9 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
   const attach = useCallback((el) => { audioRef.current = el; registerRadioAudio(el); }, []);
   const { notice, say, hush } = useNotice();
   const { phase, cast, casting, play, pause, stop, refresh } = useStream(audioRef, { tracks, activeTrack, setActiveTrack, say });
+  // loading, out of sound or looking for the station: the tape gets in a knot (TapeTangle)
+  const starved = useStarved(audioRef);
+  const tangled = phase === 'connecting' || phase === 'reconnecting' || (phase === 'playing' && starved);
   const airplay = useAirplay(audioRef);
   const [knob, turnKnob] = useVolume(audioRef, casting, cast.volume);
 
@@ -210,7 +214,7 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
               </Segment>
             )}
           </Screen>
-          {activeTrack ? <Cassette track={activeTrack} /> : <Slot className="sbc-slot">------------------------------------</Slot>}
+          {activeTrack ? <Cassette track={activeTrack} tangled={tangled} /> : <Slot className="sbc-slot">------------------------------------</Slot>}
         </DeckInset>
       </Deck>
       {sheet === 'recent' && recent && (

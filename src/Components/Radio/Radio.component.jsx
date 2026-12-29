@@ -26,7 +26,10 @@ import { dlog } from '../../debugLog';
 import { GiPlayButton, GiPauseButton, GiNextButton } from 'react-icons/gi';
 import { MdEject, MdCast, MdCastConnected, MdAirplay, MdQueueMusic } from 'react-icons/md';
 
-const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPlayingChange, controls, onState }) => {
+// jukeboxOn: the sound is the jukebox's. It's a machine of its own (WallBox), so there is no tape in here
+// then, but the sound goes through this one's stream, speaker and lock screen all the same.
+// onTapes: on phones the tapes are put away; Play with none in, and Eject, bring them out.
+const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, setActiveTrack, onPlayingChange, controls, onState }) => {
   const audioRef = useRef(null);
   // stable, or React would detach and re-attach the element on every redraw
   const attach = useCallback((el) => { audioRef.current = el; registerRadioAudio(el); }, []);
@@ -37,6 +40,8 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
   const tangled = phase === 'connecting' || phase === 'reconnecting' || (phase === 'playing' && starved);
   const airplay = useAirplay(audioRef);
   const [knob, turnKnob] = useVolume(audioRef, casting, cast.volume);
+
+  const tape = jukeboxOn ? null : activeTrack;
 
   // a stream without a song title still shows something sensible
   const nowPlaying = activeTrack ? (activeTrack.title || activeTrack.station || 'Unknown track') : '';
@@ -56,7 +61,8 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
   const on = phase !== 'idle';
   useEffect(() => { onPlayingChange(on); }, [on, onPlayingChange]);
   // the portal page has a few buttons of its own: they need to know the same things
-  useEffect(() => { onState({ phase, skippable, waiting }); }, [phase, skippable, waiting, onState]);
+  // and the jukebox has a volume knob
+  useEffect(() => { onState({ phase, skippable, waiting, volume: knob }); }, [phase, skippable, waiting, knob, onState]);
 
   useMediaSession({
     loaded: !!activeTrack,
@@ -93,7 +99,7 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
       else say(activeTrack ? 'No song title to look up yet.' : 'Load a tape first!');
     },
   };
-  controls.current = { play, pause, next, keep };
+  controls.current = { play, pause, next, keep, turnKnob };
   useEffect(() => {
     const onRemote = (e) => remote.current[e.detail]?.();
     window.addEventListener('sbc:remote', onRemote);
@@ -105,12 +111,12 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
   const castable = ['available', 'connecting', 'connected'].includes(cast.state);
   // or, in Safari, once it has found an AirPlay device (same corner; never both at once)
   const airplayable = !castable && (airplay.available || airplay.on);
-  const recent = !!activeTrack?.recent?.length;
+  const recent = !!tape?.recent?.length;
   // the list ran out (the station started over): put it away, or it would be back with the next song
   useEffect(() => { if (!recent) setSheet((s) => (s === 'recent' ? null : s)); }, [recent]);
 
-  const screen = notice || (!activeTrack
-    ? (nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')
+  const screen = notice || (!tape
+    ? (jukeboxOn && on ? `The ${activeTrack.station} is on` : nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')
     : {
         idle: 'Press Play?',
         connecting: 'Tuning in...',
@@ -118,13 +124,22 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
         reconnecting: offAir ? 'This station went off air. Waiting for it...' : 'Lost the signal. Retrying...'
       }[phase]);
 
-  const lit = (ink) => (activeTrack ? ink : null);
+  const lit = (ink) => (tape ? ink : null);
+  const onPlay = () => {
+    if (tape) play();
+    else if (onTapes) onTapes(true);
+    else say(nothingOnAir ? 'Nothing on air right now' : 'Load a tape first!');
+  };
+  const onEject = () => {
+    if (tape) { stop(); setActiveTrack(null); }
+    onTapes?.(false);
+  };
 
   return (
-    <Body id="radio-body" className="sbc-radio" data-phase={phase} data-loaded={activeTrack ? 'yes' : 'no'}>
+    <Body id="radio-body" className="sbc-radio" data-phase={phase} data-loaded={tape ? 'yes' : 'no'}>
       <Buttons id="radio-buttons" className="sbc-radio-buttons">
         <KeyBox>
-          <Key className="sbc-btn sbc-play" type="button" aria-label="Play" $ink={lit('play')} $round="2rem .5rem .5rem .5rem" onClick={play}>
+          <Key className="sbc-btn sbc-play" type="button" aria-label="Play" $ink={lit('play')} $round="2rem .5rem .5rem .5rem" onClick={onPlay}>
             <GiPlayButton size='2em' />
           </Key>
         </KeyBox>
@@ -132,7 +147,7 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
           <Key className="sbc-btn sbc-pause" type="button" aria-label="Pause" $ink={lit('pause')} onClick={pause}><GiPauseButton size='2em' /></Key>
         </KeyBox>
         <KeyBox>
-          <Key className="sbc-btn sbc-eject" type="button" aria-label="Eject the tape" $ink={lit('eject')} $width="5rem" onClick={() => { stop(); setActiveTrack(null); }}>
+          <Key className="sbc-btn sbc-eject" type="button" aria-label="Eject the tape" $ink={lit('eject')} $width="5rem" onClick={onEject}>
             <MdEject size='2em' />
           </Key>
         </KeyBox>
@@ -142,8 +157,8 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
             type="button"
             aria-label="Next song (skips it for everyone listening)"
             title={!skippable ? (activeTrack ? "This station can't skip" : 'Next song') : waiting ? 'Just skipped, give it a moment' : 'Next song, for everyone listening'}
-            $ink={skippable && !waiting ? 'next' : null}
-            disabled={!skippable || waiting}
+            $ink={tape && skippable && !waiting ? 'next' : null}
+            disabled={!tape || !skippable || waiting}
             onClick={next}
           >
             <GiNextButton size='1.8em' />
@@ -154,7 +169,7 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
       <Deck id="radio-insert" className="sbc-deck">
         <DeckInset id="insert-here" className="sbc-deck-inset">
           <Screen className="sbc-screen">
-            {song && (
+            {song && tape && (
               <Segment
                 className="sbc-like"
                 $at="top left"
@@ -168,11 +183,11 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
             )}
             <RadioLcd
               text={screen}
-              station={activeTrack?.station}
-              trackId={activeTrack?.id}
-              phase={phase}
-              eq={phase !== 'playing' ? 'off' : casting ? 'cast' : 'live'}
-              likeable={!!song}
+              station={tape?.station}
+              trackId={tape?.id}
+              phase={tape ? phase : 'idle'}
+              eq={!tape || phase !== 'playing' ? 'off' : casting ? 'cast' : 'live'}
+              likeable={!!song && !!tape}
               castable={castable || airplayable}
               listable={recent}
               hold={grabber.hold}
@@ -216,7 +231,7 @@ const Radio = ({ tracks, activeTrack, nothingOnAir, offAir, setActiveTrack, onPl
               </Segment>
             )}
           </Screen>
-          {activeTrack ? <Cassette track={activeTrack} tangled={tangled} /> : <Slot className="sbc-slot">------------------------------------</Slot>}
+          {tape ? <Cassette track={tape} tangled={tangled} /> : <Slot className="sbc-slot">------------------------------------</Slot>}
         </DeckInset>
       </Deck>
       {sheet === 'recent' && recent && (

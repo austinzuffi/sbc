@@ -1,22 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { JOIN, frontOf, keepPick, keptPick, loadCrate, loadStories, pickSong, search, takeBack } from '../../jukebox';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { JOIN, frontOf, keepPick, loadStories, search } from '../../jukebox';
 import { useMember } from '../../member';
-import useJukebox from './useJukebox';
-import Art from './Art.component';
+import Cover from './Cover.component';
+import Book from './Book.component';
+import useMedia from '../../useMedia';
+import { NUMBERS, numberOf } from '../../menu';
 
-// Crate Brain: the inside of the jukebox, the same behind every front. On one side what's on and who's
-// in line, on the other every record there is. Press + on a song and it goes in line for everyone.
-// How it looks is in themes/jukebox.css.
+// Crate Brain: the inside of the jukebox, full screen. A CD jukebox of the early nineties: a lit window with
+// the pages of covers (Book), a strip with a display, number keys and two red buttons that turn the
+// pages, and a second window with the discs, what's on and who's in line. Press + on a song, or its
+// record's number and then its own, and it goes in line for everyone. It's the same machine behind every
+// wall box, in the skin's own materials: themes/jukebox.css.
 
 const clock = (secs) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 const full = (song) => (song.artist ? `${song.artist} - ${song.title}` : song.title);
-const MORE = 90;   // records shown before (and with every press of) the button
 const KINDS = 12;  // kinds of music shown before the button: the ones with the most records
-
-const Cover = ({ record }) => (record?.cover
-  ? <img className="sbc-crate-cover" src={record.cover} alt="" loading="lazy" />
-  // no picture: a plain sleeve with its name on
-  : <span className="sbc-crate-cover sbc-crate-sleeve" aria-hidden="true"><b>{record?.title}</b><i>{record?.artist}</i></span>);
 
 // The + on a song, or where it already is.
 const Pick = ({ song, state, busy, onPick, onBack }) => {
@@ -32,8 +30,9 @@ const Pick = ({ song, state, busy, onPick, onBack }) => {
   return <button className="sbc-crate-pick" type="button" disabled={busy || !state} title="Put it in line" aria-label={`Put ${full(song)} in line`} onClick={() => onPick(song)}>+</button>;
 };
 
-const Song = ({ song, onOpen, note, ...pick }) => (
+const Song = ({ song, onOpen, note, number, ...pick }) => (
   <li className="sbc-crate-song">
+    {number && <span className="sbc-crate-number">{String(number).padStart(2, '0')}</span>}
     <button className="sbc-crate-title" type="button" onClick={() => onOpen(song)} title="What goes well after it">
       <b>{song.title}</b>
       {song.artist && <span>{song.artist}</span>}
@@ -109,7 +108,7 @@ const Record = ({ record, song, onOpen, onBackOut, pick }) => {
       <div className="sbc-crate-head">
         <Cover record={record} />
         <div>
-          <h3>{record.title}</h3>
+          <h3><span className="sbc-crate-number">{numberOf(record)}</span> {record.title}</h3>
           <p className="sbc-crate-artist">{record.artist}</p>
           <p className="sbc-crate-facts">{facts.join(' · ')}</p>
         </div>
@@ -121,7 +120,7 @@ const Record = ({ record, song, onOpen, onBackOut, pick }) => {
           <ul>{song.next.slice(0, 6).map((s) => <Song key={s.code} song={s} onOpen={onOpen} {...pick} />)}</ul>
         </section>
       )}
-      <ul>{record.songs.map((s) => <Song key={s.code} song={s} note={about.notes?.[s.code]} onOpen={onOpen} {...pick} />)}</ul>
+      <ul>{record.songs.map((s, i) => <Song key={s.code} number={i + 1} song={s} note={about.notes?.[s.code]} onOpen={onOpen} {...pick} />)}</ul>
       {about.story && <div className="sbc-crate-story">{about.story.split(/\n+/).map((p) => <p key={p}>{p}</p>)}</div>}
       {about.people?.length > 0 && (
         <dl className="sbc-crate-people">
@@ -136,74 +135,46 @@ const Record = ({ record, song, onOpen, onBackOut, pick }) => {
   );
 };
 
-const Records = ({ crate, shelf, setShelf, onOpen }) => {
-  const [shown, setShown] = useState(MORE);
-  useEffect(() => setShown(MORE), [shelf]);
-  const [allKinds, setAllKinds] = useState(false);
+const Kinds = ({ crate, shelf, setShelf }) => {
+  const [all, setAll] = useState(false);
   const most = useMemo(() => new Set([...crate.shelves].sort((a, b) => b.records.length - a.records.length).slice(0, KINDS).map((s) => s.name)), [crate]);
-  const records = shelf ? crate.shelves.find((s) => s.name === shelf).records : crate.records;
   return (
-    <>
-      <div className="sbc-crate-shelves" role="group" aria-label="Kinds of music">
-        <button type="button" aria-pressed={!shelf} onClick={() => setShelf(null)}>everything</button>
-        {crate.shelves.filter((s) => allKinds || most.has(s.name) || s.name === shelf).map((s) => <button key={s.name} type="button" aria-pressed={shelf === s.name} onClick={() => setShelf(s.name)}>{s.name}</button>)}
-        <button type="button" aria-expanded={allKinds} onClick={() => setAllKinds(!allKinds)}>{allKinds ? 'fewer kinds' : `all ${crate.shelves.length} kinds`}</button>
-      </div>
-      <ul className="sbc-crate-records">
-        {records.slice(0, shown).map((r) => (
-          <li key={r.id}><button type="button" onClick={() => onOpen(r)}><Cover record={r} /><b>{r.title}</b><span>{r.artist}</span></button></li>
-        ))}
-      </ul>
-      {records.length > shown && <button className="sbc-crate-more" type="button" onClick={() => setShown(shown + MORE)}>More records</button>}
-    </>
+    <div className="sbc-crate-shelves" role="group" aria-label="Kinds of music" data-all={all ? 'yes' : 'no'}>
+      <button type="button" aria-pressed={!shelf} onClick={() => setShelf(null)}>everything</button>
+      {crate.shelves.filter((s) => all || most.has(s.name) || s.name === shelf).map((s) => <button key={s.name} type="button" aria-pressed={shelf === s.name} onClick={() => setShelf(s.name)}>{s.name}</button>)}
+      <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'fewer kinds' : `all ${crate.shelves.length} kinds`}</button>
+    </div>
   );
 };
 
-// playing: the jukebox is on in the radio. canPlay: its tape is on the air. onPlay: listen or pause.
-const Crate = ({ theme, playing, canPlay, onPlay, onClose }) => {
+// the cards beside the pages
+const HowTo = ({ again }) => (
+  <div className="sbc-howto" aria-hidden={again ? 'true' : undefined}>
+    <p><b>how to pick a song</b>1. press the record&rsquo;s number<br />2. press the song&rsquo;s number</p>
+    <p><b>welcome to your jukebox!</b><em>soft boys club</em></p>
+    <p><em>free play!</em></p>
+  </div>
+);
+const Discs = ({ on }) => <div className="sbc-discs" data-on={on ? 'yes' : 'no'} aria-hidden="true"><b />{Array.from({ length: 20 }, (_, i) => <i key={i} style={{ '--n': i }} />)}</div>;
+
+// a phone, either way up: the machine is taller than the screen, and scrolls
+const STACKED = '(max-width: 799px), (orientation: portrait), (max-height: 560px)';
+
+// playing: the jukebox is on, for this listener. canPlay: it's on the air. onPlay: listen or pause.
+const Crate = ({ theme, state, crate, failed, load, picks, playing, canPlay, onPlay, onClose }) => {
   const dialog = useRef(null), browse = useRef(null);
   const { door, front } = frontOf(theme);
-  const { user } = useMember();
-  const { state, askSoon } = useJukebox(true);
-  const [crate, setCrate] = useState(null);
-  const [failed, setFailed] = useState(false);
+  const { user, busy, note, say, clear, press, pick: onPick, back: onBack } = picks;
+  const stacked = useMedia(STACKED);
   const [text, setText] = useState('');
-  const [shelf, setShelf] = useState(null);
+  const [shelf, setShelfNow] = useState(null);
+  // the record the open page starts at
+  const [first, setFirst] = useState(0);
+  const setShelf = (name) => { setTrail([]); setText(''); setFirst(0); setShelfNow(name); };
   // the record that's open and the song picked out on it, and the ones before it
   const [trail, setTrail] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState(null);   // { text, join }
 
   useEffect(() => { dialog.current.showModal(); }, []);
-  const load = useCallback(() => {
-    setFailed(false);
-    loadCrate().then(setCrate, () => setFailed(true));
-  }, []);
-  useEffect(load, [load]);
-
-  const send = useCallback(async (what, words) => {
-    setBusy(true);
-    try {
-      await what();
-      setNote({ text: words });
-      askSoon();
-    } catch (e) {
-      setNote({ text: /^\d+$|fetch/i.test(e.message) ? "That didn't go through. Try again?" : e.message });
-    }
-    setBusy(false);
-  }, [askSoon]);
-  const onPick = (song) => {
-    if (user) send(() => pickSong(song.code), `${song.title} is in line.`);
-    else setNote({ text: `Members pick the songs. Join, it's free, and ${song.title} goes in line.`, join: song });
-  };
-  const onBack = (song) => send(() => takeBack(song.code), `${song.title} is out.`);
-
-  // back from joining: the song they picked before goes in line now
-  useEffect(() => {
-    if (!user) return;
-    const kept = keptPick();
-    if (kept) send(() => pickSong(kept.code), `You're in. ${kept.title} is in line.`);
-  }, [user, send]);
 
   const found = useMemo(() => (crate && text.trim() ? search(crate, text) : null), [crate, text]);
   const go = (next) => { setTrail(next); browse.current?.scrollTo(0, 0); };
@@ -211,48 +182,98 @@ const Crate = ({ theme, playing, canPlay, onPlay, onClose }) => {
   const openRecord = (record) => go([...trail, { record }]);
   const at = trail.at(-1);
   const pick = { state, busy, onPick, onBack };
+  const backOut = () => go(trail.slice(0, -1));
+  // the pages that are open, from the book
+  const [nav, setNav] = useState(null);
+
+  // A record's number opens it, and then a song's puts that in line: 130, 04.
+  const [entry, setEntry] = useState('');
+  useEffect(() => setEntry(''), [at?.record]);
+  const digit = (k) => {
+    clear();
+    if (found) { setText(''); go([]); }   // a number while searching starts over from the pages
+    const on = found ? null : at;
+    if (k === 'C') { if (entry) setEntry(''); else if (on) backOut(); return; }
+    const typed = entry + k;
+    if (typed.length < (on ? 2 : 3)) { setEntry(typed); return; }
+    setEntry('');
+    if (on) {
+      const song = on.record.songs[Number(typed) - 1];
+      if (song) press(song); else say(`There is no song ${typed} on this record.`);
+    } else {
+      const record = crate?.records.find((r) => numberOf(r) === typed);
+      setText('');
+      if (record) openRecord(record); else say(`There is no record ${typed}.`);
+    }
+  };
+  const onKeyDown = (e) => {
+    if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey || !(e.key.length === 1 && NUMBERS.includes(e.key))) return;
+    e.preventDefault();
+    digit(e.key);
+  };
+
+  const reading = !!found || !!at;   // words behind the glass, not pages
+  const records = useMemo(() => crate && (shelf ? crate.shelves.find((s) => s.name === shelf).records : crate.records), [crate, shelf]);
 
   return (
-    <dialog className="sbc-crate" data-front={front} ref={dialog} aria-label={door} onCancel={(e) => { e.preventDefault(); onClose(); }}>
-      <div className="sbc-crate-top">
-        <span className="sbc-crate-art"><Art front={front} /></span>
-        <h2>{door}<small>Crate Brain inside</small></h2>
-        <input type="search" value={text} placeholder="Artist, song or record" aria-label="Search the crates" onChange={(e) => { setText(e.target.value); browse.current?.scrollTo(0, 0); }} />
-        <button className="sbc-crate-close" type="button" onClick={onClose}>Close</button>
-      </div>
-      <p className="sbc-crate-note" role="status" data-show={note ? 'yes' : 'no'}>
-        {note?.text} {note?.join && <a href={JOIN} onClick={() => keepPick(note.join)}>Join or log in</a>}
-      </p>
-      <div className="sbc-crate-body">
-        <aside>
-          <h3>{state?.now ? 'on now' : 'the live tape'}</h3>
-          {state === undefined && <p className="sbc-crate-quiet">Tuning in...</p>}
-          {state === null && <p className="sbc-crate-quiet">It&rsquo;s off right now. You can still flip through the records.</p>}
-          {state && (
-            <>
-              <OnNow state={state} crate={crate} playing={playing} canPlay={canPlay} onPlay={onPlay} onOpen={openSong} pick={pick} />
-              <Line state={state} user={user} crate={crate} onOpen={openSong} pick={pick} />
-              {crate && state.goesWell.length > 0 && (
-                <>
-                  <h3>would go well next</h3>
-                  <ul className="sbc-crate-after-now">{state.goesWell.map((g) => crate.song.get(g.code)).filter(Boolean).map((s) => <Song key={s.code} song={s} onOpen={openSong} {...pick} />)}</ul>
-                </>
-              )}
-            </>
-          )}
-        </aside>
-        <div className="sbc-crate-browse" ref={browse}>
+    <dialog className="sbc-crate" data-front={front} ref={dialog} aria-label={door} onKeyDown={onKeyDown} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <div className="sbc-cd">
+        <div className="sbc-cd-top">
+          <h2><i aria-hidden="true" /><span>{door}</span><i aria-hidden="true" /></h2>
+          <small>Crate Brain inside</small>
+          <input type="search" value={text} placeholder="Artist, song or record" aria-label="Search the crates" onChange={(e) => { setText(e.target.value); browse.current?.scrollTo(0, 0); }} />
+          <button className="sbc-crate-close" type="button" onClick={onClose}>Close</button>
+        </div>
+        {crate && <Kinds crate={crate} shelf={shelf} setShelf={setShelf} />}
+        <p className="sbc-crate-note" role="status" data-show={note ? 'yes' : 'no'}>
+          {note?.text} {note?.join && <a href={JOIN} onClick={() => keepPick(note.join)}>Join or log in</a>}
+        </p>
+        <div className="sbc-cd-window" data-shows={reading ? 'words' : 'pages'}>
           {!crate && !failed && <p className="sbc-crate-quiet">Pulling the crates out...</p>}
           {failed && <p className="sbc-crate-quiet">The crates didn&rsquo;t come. <button type="button" className="sbc-crate-more" onClick={load}>Try again</button></p>}
-          {found && (
+          {crate && (reading ? (
+            <div className="sbc-crate-browse" ref={browse}>
+              {found ? (
+                <>
+                  <h3>{found.length === 0 ? 'nothing by that name' : `${found.length === 60 ? 'the first 60' : found.length} found`}</h3>
+                  <ul>{found.map((s) => <Song key={s.code} song={s} onOpen={openSong} {...pick} />)}</ul>
+                </>
+              ) : <Record key={at.record.id} record={at.record} song={at.song} onOpen={openSong} onBackOut={backOut} pick={pick} />}
+            </div>
+          ) : (
             <>
-              <h3>{found.length === 0 ? 'nothing by that name' : `${found.length === 60 ? 'the first 60' : found.length} found`}</h3>
-              <ul>{found.map((s) => <Song key={s.code} song={s} onOpen={openSong} {...pick} />)}</ul>
+              <HowTo />
+              <Book records={records} first={first} setFirst={setFirst} onOpen={openRecord} stacked={stacked} setNav={setNav} />
+              <HowTo again />
             </>
-          )}
-          {crate && !found && (at
-            ? <Record key={at.record.id} record={at.record} song={at.song} onOpen={openSong} onBackOut={() => go(trail.slice(0, -1))} pick={pick} />
-            : <Records crate={crate} shelf={shelf} setShelf={setShelf} onOpen={openRecord} />)}
+          ))}
+        </div>
+        <div className="sbc-cd-strip">
+          <p className="sbc-cd-led" role="status">{entry
+            ? (at ? `${numberOf(at.record)} song ${entry.padEnd(2, '_')}` : `record ${entry.padEnd(3, '_')}`)
+            : found ? `${found.length} found` : at ? `${numberOf(at.record)} song __` : nav?.words || ' '}</p>
+          <div className="sbc-cd-keys" role="group" aria-label="Number keys">
+            {[...NUMBERS].map((k) => <button key={k} type="button" onClick={() => digit(k)}>{k}</button>)}
+            <button type="button" aria-label="Clear" onClick={() => digit('C')}>C</button>
+          </div>
+          <div className="sbc-cd-turn">
+            <button type="button" aria-label={reading ? 'Back to the pages' : 'Turn the page back'} disabled={!reading && !nav?.back} onClick={reading ? () => { setText(''); go([]); } : nav?.back}>&#9664;&#xFE0E;</button>
+            <button type="button" aria-label="Turn the page" disabled={reading || !nav?.on} onClick={nav?.on}>&#9654;&#xFE0E;</button>
+          </div>
+        </div>
+        <div className="sbc-cd-panel">
+          <Discs on={playing} />
+          <section className="sbc-cd-now">
+            <h3>{state?.now ? 'on now' : 'the live tape'}</h3>
+            {state === undefined && <p className="sbc-crate-quiet">Tuning in...</p>}
+            {state === null && <p className="sbc-crate-quiet">It&rsquo;s off right now. You can still flip through the records.</p>}
+            {state && <OnNow state={state} crate={crate} playing={playing} canPlay={canPlay} onPlay={onPlay} onOpen={openSong} pick={pick} />}
+          </section>
+          <section className="sbc-cd-line">{state && <Line state={state} user={user} crate={crate} onOpen={openSong} pick={pick} />}</section>
+          <section className="sbc-cd-next">
+            <h3>goes well next</h3>
+            {crate && state && <ul>{state.goesWell.map((g) => crate.song.get(g.code)).filter(Boolean).map((s) => <Song key={s.code} song={s} onOpen={openSong} {...pick} />)}</ul>}
+          </section>
         </div>
       </div>
     </dialog>

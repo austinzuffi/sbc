@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import TapeSunset from '../TapeSunset.component';
 import TapeFlag from '../TapeFlag.component';
 import useClock from './clock';
+import Requests from './Requests.component';
 
 // only downloaded when the visualizer channel first comes on
 const Visualizer = lazy(() => import('./Visualizer.component'));
@@ -19,15 +20,17 @@ const TRANSPORT = [
 ];
 const remote = (action) => window.dispatchEvent(new CustomEvent('sbc:remote', { detail: action }));
 
+// the jukebox's menu, with a number to press for every song (Requests)
+const REQUESTS = { id: 'requests', kind: 'requests', station: 'REQUESTS' };
 // the last channel is always the visualizer, drawn from the radio
 const VISUALIZER = { id: 'visualizer', kind: 'visualizer', station: 'VISUALIZER' };
 
 
-// A television for the video streams (Icecast mounts that send video/webm), plus a
-// visualizer channel that dances to the radio. It's on from the start, on the visualizer:
+// A television for the video streams (Icecast mounts that send video/webm), plus the jukebox's
+// request channel and a visualizer channel that dances to the radio. It's on from the start, on the visualizer:
 // the sunset while the radio is off, MilkDrop once it plays. CH steps through the channels,
 // and the sound starts off so it doesn't talk over the radio.
-const TV = ({ channels: videoChannels, radioOn }) => {
+const TV = ({ channels: videoChannels, radioOn, jukebox }) => {
   const videoRef = useRef(null);
   const glassRef = useRef(null);
   const clickTimer = useRef(null);
@@ -51,11 +54,12 @@ const TV = ({ channels: videoChannels, radioOn }) => {
   // counts clicks on the visualizer's picture, each one asks for the next preset
   const [presetClicks, setPresetClicks] = useState(0);
 
-  const channels = [...videoChannels, VISUALIZER];
+  const channels = [...videoChannels, REQUESTS, VISUALIZER];
   const channel = channels.find((c) => c.id === channelId) || channels[0];
   const number = channels.indexOf(channel) + 1;
   const visualizer = power && shown && channel.kind === 'visualizer';
-  const url = power && shown && channel.kind !== 'visualizer' ? channel.url : null;
+  const requests = power && shown && channel.kind === 'requests';
+  const url = power && shown && channel.url ? channel.url : null;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -103,7 +107,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
       return;
     }
     // the visualizer goes full screen with its glass, a video by itself
-    const el = visualizer ? glassRef.current : picture ? videoRef.current : null;
+    const el = visualizer || requests ? glassRef.current : picture ? videoRef.current : null;
     if (el && el.requestFullscreen) el.requestFullscreen().catch(() => {});
   };
 
@@ -122,9 +126,9 @@ const TV = ({ channels: videoChannels, radioOn }) => {
 
   let message = '';
   if (visualizer && !radioOn) message = 'PLAY THE RADIO';
-  else if (power && !visualizer && !picture) message = `TUNING CH ${number}`;
+  else if (power && url && !picture) message = `TUNING CH ${number}`;
   // over the sunset the words sit small at the top, out of the sun's way
-  const showing = visualizer ? radioOn : picture;
+  const showing = visualizer ? radioOn : requests || picture;
 
   return (
     <Set className="sbc-tv" ref={setRef} data-power={power ? 'on' : 'off'}>
@@ -139,7 +143,7 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             onClick={onGlassClick}
             onDoubleClick={toggleFullScreen}
             title={visualizer && radioOn ? 'Click for the next picture, double-click for full screen'
-              : picture ? 'Double-click for full screen' : undefined}
+              : picture || requests ? 'Double-click for full screen' : undefined}
           >
             {/* between programs: the sunset, or in the pirate theme the flag (pirate.css picks) */}
             {power && !showing && <><TapeSunset fill /><TapeFlag /></>}
@@ -147,7 +151,8 @@ const TV = ({ channels: videoChannels, radioOn }) => {
             {visualizer && radioOn && (
               <Suspense fallback={null}><Visualizer nextPreset={presetClicks} /></Suspense>
             )}
-            {power && showing && <Osd className="sbc-tv-osd">{`CH ${number} ${channel.station || ''}`}</Osd>}
+            {requests && <Requests {...jukebox} />}
+            {power && showing && !requests && <Osd className="sbc-tv-osd">{`CH ${number} ${channel.station || ''}`}</Osd>}
             {message && <Osd className="sbc-tv-osd" role="status">{message}</Osd>}
             <Glare />
           </Glass>

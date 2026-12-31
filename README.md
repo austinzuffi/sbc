@@ -34,7 +34,9 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **Now playing.** The radio shows the song title the station sends. The title and play/pause also appear on your phone's lock screen and work from headphone buttons.
 
-**On a phone** the tapes and the jukebox lie side by side above the radio. Swipe left (or tap the tab at the edge) for the jukebox, and right for the tapes. It opens on the one you used last. The arrows turn the jukebox's titles.
+**The shelf.** The tapes and the jukebox stand on one shelf, and one player plays whatever is picked from either: a tape goes in its slot, and so does the jukebox's record. Picking a song puts the jukebox on.
+
+**On a phone** there is room for one of them at a time: the tabs at the top change it, and so does a swipe. It opens on the one you used last. The arrows turn the jukebox's titles.
 
 **Volume.** The wheel on the right side of the radio goes from 0 to 11. Push its edge up or down, scroll over it, or use the arrow keys once it's selected. It's remembered for next time. (iPhones and iPads use their own volume buttons instead.)
 
@@ -46,7 +48,7 @@ It has been on the air since February 2020. It was built by Warlock and Bird, ha
 
 **The way to Pioneer.** The small tilted window in the top corner is a doorway to the archive.
 
-**The portal.** A second layout of the page, for the oil theme: every station with its song, the loaded station as a page of its own, and what every station just played. `portal` in the footer's corner opens it (so does `?portal` in the address), `small page` goes back, and picking another color goes back too. The music carries on.
+**The portal.** A full page of what's on, for the oil theme: every station with its song, the loaded station as a page of its own, and what every station just played. It opens at `/?portal`, and picking another color goes back to the shelf. The music carries on.
 
 ## Pioneer, the archive
 
@@ -133,6 +135,7 @@ Notes for whoever is working on the site.
 |---|---|
 | `src/` | the front page. `Components/Radio/`: `useStream.js` plays, reconnects and casts; the other hooks each do one thing (skip, volume, grab...); `parts.js` is how it looks |
 | `src/jukebox.js`, `Components/Jukebox/`, `themes/jukebox.css` | the jukebox, the main thing on the page: one live tape that members fill, with Crate Brain inside. It is "get on aux" in ansi and "pirate radio" in pirate. Try it without the real station: `npm run try-jukebox` |
+| `Components/Shelf/`, `themes/shelf.css` | the front page: the shelf, its labels and tabs, and the log in corner |
 | `src/layout.js`, `Components/Portal/`, `themes/portal.css` | the portal: when it opens, what it shows, how it looks |
 | `src/member.js` | who's logged in, and their liked songs |
 | `worker/` | one file per job: `accounts`, `texts`, `dispatch`, `likes`, `grab`, `jukebox`, `pioneer`, `vip`, `watch`, `alerts`, `tidy` |

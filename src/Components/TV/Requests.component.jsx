@@ -7,7 +7,7 @@ import { dayOf, requestMenu, split } from '../../menu';
 const ROWS = 7;       // one more than fits, on its way in
 const STEP = 1900;    // ms a row
 
-const Requests = ({ state, crate, wantCrate, picks, theme }) => {
+const Requests = ({ state, crate, wantCrate, picks }) => {
   useEffect(wantCrate, [wantCrate]);
   const [day] = useState(() => dayOf());
   const menu = useMemo(() => crate && requestMenu(crate, day), [crate, day]);
@@ -30,7 +30,7 @@ const Requests = ({ state, crate, wantCrate, picks, theme }) => {
   const line = state?.next || [];
   const say = note ? note.text
     : line.length && Math.floor(top / 4) % 2 ? `next: ${line.slice(0, 3).map((p) => `${split(p.title).title} (${p.by})`).join(', ')}`
-      : rows[2] ? `to pick, press ${rows[2].number} on the ${{ ansi: 'aux', pirate: 'radio' }[theme] || 'jukebox'}` : 'one moment';
+      : rows[2] ? `to pick, press a song` : 'one moment';
 
   return (
     <div className="sbc-req">

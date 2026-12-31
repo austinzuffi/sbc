@@ -23,6 +23,11 @@ const SAYS = {
 
 const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
+// Phones: it lies beside the tapes, this many px of it (and its handle) showing at the edge until it's
+// swiped in. HANDLE is the handle's own width.
+export const PEEK = 38;
+const HANDLE = 24;
+
 // Everything on the box is sized in em, so one width sets it all. It takes the room there is above the
 // tape player (or beside it, on a phone on its side); where that would make the words too small, it
 // goes without the letter and number keys, and then with fewer titles.
@@ -36,7 +41,7 @@ const fit = (el, pop) => {
   const side = pop && window.innerWidth > window.innerHeight;
   const top = pop ? Math.max(0, (banner?.bottom ?? 0) - p.top) + 8 : parseFloat(getComputedStyle(el).getPropertyValue('--wb-top')) * rem();
   const bottom = (side ? (foot?.top ?? p.bottom) : r.top) - p.top - 10;
-  const wide = side ? r.left - 28 : p.width - 24;
+  const wide = side ? r.left - HANDLE - 18 : p.width - (pop ? HANDLE + 10 : 24);
   const widest = pop ? Math.min(wide, 28 * rem()) : Math.min(24 * rem(), p.width * .28);
   const em = pop ? .033 : .031, least = pop ? 11.4 : 10;
   let width;
@@ -46,12 +51,19 @@ const fit = (el, pop) => {
     el.style.setProperty('--wb', `${widest}px`);
     el.style.setProperty('--wb-em', em);
     width = Math.floor(widest * Math.min(1, (bottom - top) / el.offsetHeight));
-    if (width * em >= least) break;
+    // a narrow phone: the width is the limit, and fewer titles wouldn't make the words any bigger
+    if (width * em >= Math.min(least, Math.floor(widest) * em)) break;
   }
   el.style.setProperty('--wb', `${width}px`);
   const height = el.offsetHeight;
   el.style.top = `${Math.round(pop ? top + Math.max(0, bottom - top - height) / 2 : top)}px`;
-  el.style.left = `${Math.round(pop ? 12 + (wide - width) / 2 : p.width - 1.6 * rem() - width)}px`;
+  const left = Math.round(pop ? HANDLE + 4 + (wide - width) / 2 : p.width - 1.6 * rem() - width);
+  el.style.left = `${left}px`;
+  // how far it goes to be tucked away, and the room there is at its right when it's out
+  const edge = side ? r.left - 8 : p.width;
+  el.style.setProperty('--wb-tuck', `${Math.round(edge - (PEEK - HANDLE) - left)}px`);
+  el.style.setProperty('--wb-room', `${Math.round(edge - left - width)}px`);
+  el.dataset.beside = side ? 'yes' : 'no';
   // the aux cord hangs down to the tape player
   el.style.setProperty('--wb-gap', side ? 0 : `${Math.max(0, Math.round(r.top - el.getBoundingClientRect().bottom))}px`);
 };
@@ -69,9 +81,10 @@ const Card = ({ song, label, at, busy, onPress }) => (
   </button>
 );
 
-// pop: the tapes pop up here (phones), so the box has the page's middle. on: it's playing, for this
+// pop: a phone, with the box and the tapes side by side (useSlide): side is the one that's in, and
+// onSide brings in the other. on: it's playing, for this
 // listener.
-const WallBox = ({ theme, state, crate, wantCrate, picks, on, canPlay, onPower, onOpen, onKeep, volume, onVolume, pop }) => {
+const WallBox = ({ theme, state, crate, wantCrate, picks, on, canPlay, onPower, onOpen, onKeep, volume, onVolume, pop, side, onSide }) => {
   const box = useRef(null);
   const [slogan, firstPage] = SAYS[theme] || SAYS.classic;
   const { door } = frontOf(theme);
@@ -150,12 +163,14 @@ const WallBox = ({ theme, state, crate, wantCrate, picks, on, canPlay, onPower, 
     e.preventDefault();
   };
 
-  // a swipe over the titles turns the page
+  // a swipe over the titles turns the page (on phones it goes back to the tapes: the arrows turn it)
   const touch = useRef(null);
   const onTouchEnd = (e) => {
     const dx = e.changedTouches[0].clientX - touch.current;
     if (Math.abs(dx) > 45) { e.preventDefault(); flip(dx < 0 ? 1 : -1); }
   };
+
+  const tucked = pop && side !== 'jukebox';
 
   const now = state?.now && { ...split(state.now.title), by: state.now.by };
   const line = state?.next.length || 0;
@@ -178,13 +193,19 @@ const WallBox = ({ theme, state, crate, wantCrate, picks, on, canPlay, onPower, 
       $lit={on}
       data-power={on ? 'on' : 'off'}
       data-pop={pop ? 'yes' : 'no'}
+      onClick={tucked ? () => onSide('jukebox') : undefined}
       aria-label={door}
       onKeyDown={onKeyDown}
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setOver(true); wantCrate(); } }}
       onPointerLeave={() => setOver(false)}
     >
       {theme === 'pirate' && <><i className="wb-antenna" /><i className="wb-antenna wb-antenna-b" /></>}
-      <div className="wb">
+      {pop && (
+        <button className="wb-handle" type="button" aria-label={tucked ? `Bring in the ${door}` : 'Back to the tapes'} onClick={(e) => { e.stopPropagation(); onSide(tucked ? 'jukebox' : 'tapes'); }}>
+          <i aria-hidden="true">{tucked ? '\u25C0\uFE0E' : '\u25B6\uFE0E'}</i><span>{tucked ? door : 'tapes'}</span>
+        </button>
+      )}
+      <div className="wb" inert={tucked}>
         <button className="wb-crown" type="button" title="Look inside: every record there is" aria-label={`Open the ${door}: every record there is`} onClick={onOpen}>
           {theme === 'pirate' && <img src={skull} alt="" />}
           <em>{door}</em>
@@ -204,7 +225,7 @@ const WallBox = ({ theme, state, crate, wantCrate, picks, on, canPlay, onPower, 
             </>
           )}
         </div>
-        <div className="wb-glass" onTouchStart={(e) => { touch.current = e.touches[0].clientX; wantCrate(); }} onTouchEnd={onTouchEnd}>
+        <div className="wb-glass" onTouchStart={(e) => { touch.current = e.touches[0].clientX; wantCrate(); }} onTouchEnd={pop ? undefined : onTouchEnd}>
           <div className="wb-page" key={at} data-way={way > 0 ? 'on' : 'back'}>{column(0)}{column(5)}</div>
         </div>
         <div className="wb-flip">

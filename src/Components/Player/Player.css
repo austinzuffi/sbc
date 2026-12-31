@@ -12,4 +12,3 @@
   50% {opacity: 0.4;}  
   100% {opacity: 1;}  
 }
-@keyframes sbc-shade { from { opacity: 0; } }

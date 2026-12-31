@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 // components
 import Cassette from '../Cassette/Cassette.component';
+import Disc from './Disc.component';
 import VolumeKnob from './VolumeKnob.component';
 import RadioLcd from './RadioLcd.component';
 import { CastPanel, PlusIcon, RecentPanel } from './Panels.component';
@@ -26,10 +27,10 @@ import { dlog } from '../../debugLog';
 import { GiPlayButton, GiPauseButton, GiNextButton } from 'react-icons/gi';
 import { MdEject, MdCast, MdCastConnected, MdAirplay, MdQueueMusic } from 'react-icons/md';
 
-// jukeboxOn: the sound is the jukebox's. It's a machine of its own (WallBox), so there is no tape in here
-// then, but the sound goes through this one's stream, speaker and lock screen all the same.
-// onTapes: on phones the tapes may be swiped away; Play with none in, and Eject, bring them back.
-const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, setActiveTrack, onPlayingChange, controls, onState }) => {
+// jukebox: { by } while the jukebox is what's playing: its record goes in the slot, not a tape.
+// On phones the tapes may be swiped away. onTapes brings them back, after Eject; onPlayEmpty is Play with
+// nothing in: true if that put something on.
+const Radio = ({ tracks, activeTrack, jukebox, onTapes, onPlayEmpty, nothingOnAir, offAir, setActiveTrack, onPlayingChange, controls, onState }) => {
   const audioRef = useRef(null);
   // stable, or React would detach and re-attach the element on every redraw
   const attach = useCallback((el) => { audioRef.current = el; registerRadioAudio(el); }, []);
@@ -41,7 +42,7 @@ const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, 
   const airplay = useAirplay(audioRef);
   const [knob, turnKnob] = useVolume(audioRef, casting, cast.volume);
 
-  const tape = jukeboxOn ? null : activeTrack;
+  const tape = activeTrack;
 
   // a stream without a song title still shows something sensible
   const nowPlaying = activeTrack ? (activeTrack.title || activeTrack.station || 'Unknown track') : '';
@@ -116,7 +117,7 @@ const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, 
   useEffect(() => { if (!recent) setSheet((s) => (s === 'recent' ? null : s)); }, [recent]);
 
   const screen = notice || (!tape
-    ? (jukeboxOn && on ? `The ${activeTrack.station} is on` : nothingOnAir ? 'Nothing on air right now' : 'Please load a tape!')
+    ? (nothingOnAir ? 'Nothing on air right now' : 'Pick anything to start')
     : {
         idle: 'Press Play?',
         connecting: 'Tuning in...',
@@ -127,12 +128,14 @@ const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, 
   const lit = (ink) => (tape ? ink : null);
   const onPlay = () => {
     if (tape) play();
-    else if (onTapes) { onTapes(true); say('Pick a tape!'); }
-    else say(nothingOnAir ? 'Nothing on air right now' : 'Load a tape first!');
+    else {
+      if (onPlayEmpty?.()) return;
+      say(nothingOnAir ? 'Nothing on air right now' : 'Pick a tape or a song!');
+    }
   };
   const onEject = () => {
     if (tape) { stop(); setActiveTrack(null); }
-    onTapes?.(false);
+    if (!jukebox) onTapes?.();
   };
 
   return (
@@ -147,7 +150,7 @@ const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, 
           <Key className="sbc-btn sbc-pause" type="button" aria-label="Pause" $ink={lit('pause')} onClick={pause}><GiPauseButton size='2em' /></Key>
         </KeyBox>
         <KeyBox>
-          <Key className="sbc-btn sbc-eject" type="button" aria-label="Eject the tape" $ink={lit('eject')} $width="5rem" onClick={onEject}>
+          <Key className="sbc-btn sbc-eject" type="button" aria-label={jukebox ? 'Take the record out' : 'Eject the tape'} $ink={lit('eject')} $width="5rem" onClick={onEject}>
             <MdEject size='2em' />
           </Key>
         </KeyBox>
@@ -231,7 +234,7 @@ const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, 
               </Segment>
             )}
           </Screen>
-          {tape ? <Cassette track={tape} tangled={tangled} /> : <Slot className="sbc-slot">------------------------------------</Slot>}
+          {jukebox ? <Disc name={station} by={jukebox.by} turning={phase === 'playing'} /> : tape ? <Cassette track={tape} tangled={tangled} /> : <Slot className="sbc-slot">------------------------------------</Slot>}
         </DeckInset>
       </Deck>
       {sheet === 'recent' && recent && (

@@ -8,13 +8,15 @@ import TV from '../TV/TV.component';
 import TapeSunset from '../TapeSunset.component';
 import Portal from '../Portal/Portal.component';
 import Crate from '../Jukebox/Crate.component';
-import WallBox, { PEEK } from '../Jukebox/WallBox.component';
+import WallBox from '../Jukebox/WallBox.component';
+import Shelf from '../Shelf/Shelf.component';
 import useJukebox from '../Jukebox/useJukebox';
 import usePicks from '../Jukebox/usePicks';
 import useCrate from '../Jukebox/useCrate';
 
 import { MOUNT } from '../../jukebox';
 import useMedia from '../../useMedia';
+import { useMember } from '../../member';
 import useSlide from './useSlide';
 
 // libraries
@@ -23,8 +25,8 @@ import './Player.css';
 
 // the TV only fits beside the radio on a wide, landscape screen
 const WIDE = '(min-width: 1000px) and (orientation: landscape)';
-// same phone rule as the rest of the site
-const PHONE = '(max-width: 799px), (orientation: portrait)';
+// too narrow for both halves of the shelf (the same rule as in shelf.css)
+const SMALL = '(max-width: 1099px), (orientation: portrait)';
 // a phone on its side, or a very short window
 const SHORT = '(max-height: 560px)';
 
@@ -44,8 +46,8 @@ const lastCount = () => {
 // crate: the jukebox is open over the page (App).
 const Player = ({ tracks, channels, portal, crayons, theme, crate, openCrate, closeCrate }) => {
   const wideScreen = useMedia(WIDE);
-  const phone = useMedia(PHONE), short = useMedia(SHORT);
-  // phones have the tapes and the jukebox side by side, and a swipe between them
+  const phone = useMedia(SMALL), short = useMedia(SHORT);
+  // phones have room for the tapes or the jukebox, and a swipe between them
   const pop = !portal && (phone || short);
   const constraintsRef = useRef(null);
   // the tape as it was when it was loaded
@@ -54,9 +56,6 @@ const Player = ({ tracks, channels, portal, crayons, theme, crate, openCrate, cl
   // what the portal's own buttons need: the radio's state, and its functions
   const [radio, setRadio] = useState({ phase: 'idle', skippable: false, waiting: false, volume: 1 });
   const controls = useRef(null);
-  // on phones, the space the tape pile gets: { top, bottom } in px inside the player
-  const [room, setRoom] = useState(null);
-
   // The loaded tape's latest details (song title) from the station list. If its station has
   // gone off air it stays in the radio, which keeps trying to tune back in.
   const live = loaded && tracks ? tracks.find((t) => t.id === loaded.id) : null;
@@ -64,35 +63,10 @@ const Player = ({ tracks, channels, portal, crayons, theme, crate, openCrate, cl
   const offAir = !!loaded && Array.isArray(tracks) && !live;
   const isLoaded = activeTrack !== null;
 
-  // the tapes on a phone: in the middle of the space above the radio, or beside it
-  useEffect(() => {
-    if (!pop) { setRoom(null); return undefined; }
-    const measure = () => {
-      const player = constraintsRef.current;
-      const radio = document.getElementById('radio-body');
-      if (!player || !radio) return;
-      const p = player.getBoundingClientRect(), r = radio.getBoundingClientRect();
-      const banner = document.querySelector('.sbc-banner');
-      const top = Math.max(0, banner ? banner.getBoundingClientRect().bottom - p.top : 0) + 12;
-      if (phone && !short) setRoom({ top, bottom: Math.round(p.bottom - r.top + 12), right: PEEK });
-      else setRoom({ top: 12, bottom: 30, right: Math.round(p.right - r.left) + PEEK });
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    // another theme can have a taller banner or radio
-    const themes = new MutationObserver(measure);
-    themes.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    return () => {
-      window.removeEventListener('resize', measure);
-      themes.disconnect();
-    };
-  }, [pop, phone, short]);
   const player = useRef(null);
   const { side, go, swiped } = useSlide(pop, player);
-  // Play with no tape in: the next one that goes in plays
-  const playNext = useRef(false);
-  const showTapes = useCallback((play) => { playNext.current = play; go('tapes'); }, [go]);
-  const showSide = useCallback((to) => { playNext.current = false; go(to); }, [go]);
+  const showTapes = useCallback(() => go('tapes'), [go]);
+  const { user } = useMember();
   // whoever was inside the jukebox comes back to the jukebox
   useEffect(() => { if (crate && pop) go('jukebox'); }, [crate, pop, go]);
 
@@ -124,29 +98,37 @@ const Player = ({ tracks, channels, portal, crayons, theme, crate, openCrate, cl
   // the jukebox's own tape, if it's on the air
   const jukebox = tracks?.find((t) => t.id === MOUNT);
   const jukeboxIn = loaded?.id === MOUNT;
-  // On the front page it's a machine of its own: the tape player has no tape in then, and a tape can go
-  // in at any time, which turns the jukebox off. (The portal still has it as a tape.)
-  const jukeboxOn = jukeboxIn && !portal;
-  const tapeIn = jukeboxOn ? null : activeTrack;
   const { state, askSoon } = useJukebox(!portal || crate, crate ? 5000 : 8000);
   const picks = usePicks(state, askSoon);
   const [crateWanted, setCrateWanted] = useState(false);
   const wantCrate = useCallback(() => setCrateWanted(true), []);
   const { crate: records, failed, load } = useCrate(crateWanted || crate);
-  // its power button
-  const power = () => {
-    if (jukeboxIn && spinTheBall) { controls.current?.pause(); setLoaded(null); } else listen();
-  };
+  // whatever is picked goes in the player and plays, whatever was in there
   const loadFromPile = useCallback((track) => {
-    playOn.current = playNext.current || spinTheBall;
-    playNext.current = false;
+    playOn.current = true;
     setLoaded(track);
-  }, [spinTheBall]);
+  }, []);
+  // Everyone hears a pick on the jukebox: so does whoever picked it. Nobody's tape stops for a pick
+  // that has to join first.
+  const pickAndHear = {
+    ...picks,
+    press: (song) => {
+      if (user && jukebox && !jukeboxIn && !picks.where(song.code).mine) loadFromPile(jukebox);
+      picks.press(song);
+    },
+  };
   // Listen, inside the jukebox: its tape goes in the radio, whatever was in there, and plays
   const listen = () => {
     if (jukeboxIn) { if (spinTheBall) controls.current?.pause(); else controls.current?.play(); return; }
     playOn.current = true;
     setLoaded(jukebox);
+  };
+
+  // Play with nothing in: the jukebox, if that's what is in front of them; otherwise the tapes
+  const playEmpty = () => {
+    if (side !== 'jukebox' || !jukebox) { showTapes(); return false; }
+    listen();
+    return true;
   };
 
   const DiscoBall = activeTrack === null ?  null :  <Disco spinTheBall={spinTheBall} />;
@@ -157,36 +139,36 @@ const Player = ({ tracks, channels, portal, crayons, theme, crate, openCrate, cl
     <Container ref={player} className="sbc-player" $swipe={pop}>
       <div className="drag-area" ref={constraintsRef}>
         <Bottom className="sbc-machines" $activeTrack={activeTrack}>
-          {wideScreen && <TV channels={channels} radioOn={spinTheBall} jukebox={{ state, crate: records, wantCrate, picks, theme }} />}
-          <Radio tracks={tracks} activeTrack={activeTrack} jukeboxOn={jukeboxOn} onTapes={pop && !nothingOnAir ? showTapes : null} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} controls={controls} onState={setRadio} />
+          {wideScreen && <TV channels={channels} radioOn={spinTheBall} jukebox={{ state, crate: records, wantCrate, picks: pickAndHear, theme }} />}
+          <Radio tracks={tracks} activeTrack={activeTrack} jukebox={jukeboxIn && !portal ? { by: state?.now?.by } : null} onTapes={pop && !nothingOnAir ? showTapes : null} onPlayEmpty={pop && !nothingOnAir ? playEmpty : null} nothingOnAir={nothingOnAir} offAir={offAir} setActiveTrack={setLoaded} onPlayingChange={setSpinTheBall} controls={controls} onState={setRadio} />
           {portal && crayons}
         </Bottom>
-        <Top className="sbc-tapes" $room={room} $dim={!!tapeIn} inert={pop && side !== 'tapes'}>
+        <Top className="sbc-tapes">
           {portal ? (
             <Portal tracks={tracks} blanks={blanks} activeTrack={activeTrack} offAir={offAir} radio={radio} controls={controls} loadTape={loadTape} constraintsRef={constraintsRef} crate={crate} openCrate={openCrate} />
           ) : (
+          <Shelf phone={pop} side={side} go={go} theme={theme} count={(tracks ? tracks.filter((t) => t.id !== MOUNT).length : blanks)} tapes={(
           <div className="sbc-pile">
             {/* no tapes on air: the sunset where the pile would be (12/10) */}
             {nothingOnAir && <TapeSunset />}
             {tracks === null && Array.from({ length: blanks }, (_, i) => <BlankTape key={`blank${i}`} index={i} />)}
             {pile.map((track, i) => (
-              <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={tapeIn} setActiveTrack={loadFromPile} swiped={pop ? swiped : null} />
+              <PileTape key={track.id} index={i} track={track} constraintsRef={constraintsRef} activeTrack={null} setActiveTrack={loadFromPile} swiped={pop ? swiped : null} />
             ))}
           </div>
+          )} jukebox={(
+            <WallBox
+              theme={theme} state={state} crate={records} wantCrate={wantCrate} picks={pickAndHear} pop={pop}
+              on={jukeboxIn && spinTheBall} canPlay={!!jukebox || jukeboxIn} onListen={listen} onOpen={openCrate}
+              onKeep={(title) => controls.current?.keep(title, 'jukebox', jukebox?.station)}
+            />
+          )} />
           )}
         </Top>
       </div>
       <Background className="sbc-dim" $activeTrack={activeTrack} $spinTheBall={spinTheBall}/>
       {DiscoBall}
-      {!portal && (
-        <WallBox
-          theme={theme} state={state} crate={records} wantCrate={wantCrate} picks={picks} pop={pop} side={side} onSide={showSide}
-          on={jukeboxIn && spinTheBall} canPlay={!!jukebox || jukeboxIn} onPower={power} onOpen={openCrate}
-          onKeep={(title) => controls.current?.keep(title, 'jukebox', jukebox?.station)}
-          volume={radio.volume} onVolume={(v) => controls.current?.turnKnob(v)}
-        />
-      )}
-      {crate && <Crate theme={theme} state={state} crate={records} failed={failed} load={load} picks={picks} playing={jukeboxIn && spinTheBall} canPlay={!!jukebox || jukeboxIn} onPlay={listen} onClose={closeCrate} />}
+      {crate && <Crate theme={theme} state={state} crate={records} failed={failed} load={load} picks={pickAndHear} playing={jukeboxIn && spinTheBall} canPlay={!!jukebox || jukeboxIn} onPlay={listen} onClose={closeCrate} />}
     </Container>
   )
 };
@@ -233,26 +215,6 @@ const Top = styled.div`
   top: 0;
   left: 0;
   width: 100%;
-  transition: filter .4s ease;
-
-  /* the pile dims with the page while a tape is in the radio (the sbc-dim layer is behind it) */
-  ${(p) => p.$dim && 'filter: brightness(.5);'}
-
-  /* phones: the pile, and the jukebox beside it (see the room effect above, and useSlide) */
-  ${(p) => p.$room && `
-    z-index: 40;
-    top: ${p.$room.top}px;
-    bottom: ${p.$room.bottom}px;
-    width: calc(100% - ${p.$room.right}px);
-    padding-top: 0;
-    justify-content: safe center;
-    pointer-events: none;
-    translate: calc(var(--at, 0) * -115vw) 0;
-    .sbc-pile { pointer-events: auto; }
-  `}
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 `
 
 export default Player;

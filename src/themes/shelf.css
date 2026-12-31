@@ -1,0 +1,206 @@
+/* The front page as one shelf (src/Components/Shelf): the tapes and the jukebox on a plank, and the
+   machines that play them beside it, or under it on phones. The layout comes first, then what the
+   plank and its labels are made of in each skin. */
+
+:root {
+  --shelf-wood: linear-gradient(#b8763f, #8f5628 45%, #6b3d19);
+  --shelf-edge: #4a2910;
+  --shelf-tag: var(--tape-label);
+  --shelf-tag-ink: #1b1510;
+}
+
+:root[data-layout="shelf"] {
+  --shelf-top: 3.4rem;
+
+  .sbc-player { height: 100%; }
+  .drag-area {
+    position: absolute;
+    inset: var(--shelf-top) 0 1.2rem;
+    width: auto;
+    height: auto;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) auto;
+    align-items: stretch;
+    justify-content: stretch;
+    align-content: stretch;
+  }
+  .sbc-tapes, .sbc-machines { position: relative; inset: auto; width: auto; margin: 0; }
+  .sbc-tapes { order: 0; height: auto; min-width: 0; min-height: 0; padding: .4rem 0 1.4rem 2rem; }
+  .sbc-machines { order: 1; align-self: end; align-items: flex-end; gap: 1rem; padding: 0 1.6rem 1.2rem; }
+  /* the radio's knob sticks out at the right */
+  .sbc-radio { align-self: auto; }
+  /* the light over the page is for the page: the shelf stays lit */
+  .sbc-tapes { filter: none; animation: none; }
+
+  /* ---------- the shelf ---------- */
+
+  .sbc-shelf { flex: 1; min-height: 0; width: 100%; max-width: 74rem; max-height: 41rem; margin: auto auto 0; display: flex; flex-direction: column; }
+  .sbc-shelf-bays { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem; padding: 0 1.2rem; }
+  .sbc-bay { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .sbc-bay-room { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .sbc-bay-label {
+    align-self: center;
+    box-sizing: border-box;
+    max-width: 100%;
+    margin: 0 0 .9rem;
+    padding: .4rem .9rem .45rem;
+    border-radius: .2rem;
+    background: var(--shelf-tag);
+    color: var(--shelf-tag-ink);
+    font: 1rem/1.3 'Trebuchet MS', sans-serif;
+    text-align: center;
+  }
+  .sbc-bay-label b { display: block; font-size: 1.35rem; line-height: 1.15; }
+  .sbc-shelf-plank {
+    flex: none;
+    height: .95rem;
+    border-radius: .12rem;
+    background: var(--shelf-wood);
+    border-bottom: .22rem solid var(--shelf-edge);
+    box-shadow: 0 .7rem .9rem -.3rem rgb(0 0 0 / .5);
+  }
+
+  /* as big as Shelf.component says there is room for */
+  .sbc-app .sbc-shelf .sbc-pile.sbc-pile:not(:has(.sbc-sunset)) { --tape-w: var(--shelf-tape, 15rem); --tape-d: calc(var(--tape-w) * .64); }
+
+  /* ---------- the corner: the crayons and who you are ---------- */
+
+  .sbc-corner { position: absolute; z-index: 120; top: var(--shelf-top); right: 1.6rem; display: flex; align-items: flex-start; gap: 1.6rem; pointer-events: none; }
+  .sbc-corner > * { pointer-events: auto; }
+  .sbc-crayons { position: static; width: auto; height: auto; padding: .7rem 0 0; gap: .6rem; }
+  .sbc-crayon { width: 1.05rem; height: 4rem; }
+  .sbc-account { position: relative; z-index: 12; font: 1rem/1.3 'Trebuchet MS', sans-serif; color: var(--shelf-tag-ink); }
+  .sbc-account button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .sbc-account-name { max-width: 11rem; min-height: 2.4rem; padding: .3rem .9rem; border-radius: .2rem; background: var(--shelf-tag); font-weight: 700 !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sbc-account-menu { position: absolute; right: 0; top: calc(100% + .4rem); display: grid; min-width: 10.5rem; padding: .3rem; border-radius: .2rem; background: var(--shelf-tag); box-shadow: 0 .5rem 1.4rem rgb(0 0 0 / .5); }
+  .sbc-account-menu :is(a, button) { padding: .65rem .7rem; text-align: left; text-decoration: none; background: none; color: inherit; border-radius: .15rem; }
+  .sbc-account-menu p { margin: .3rem .7rem .5rem; font-size: .85rem; }
+  @media (hover: hover) { .sbc-account-menu :is(a, button):hover { text-decoration: underline; } .sbc-account-name:hover { filter: brightness(1.08); } }
+  :is(.sbc-account, .sbc-shelf-tabs) :is(a, button):focus-visible { outline: 2px solid var(--shelf-focus, #fff); outline-offset: 2px; }
+
+  /* ---------- in the player's slot ---------- */
+
+  .sbc-disc-in { display: flex; align-items: center; gap: .6rem; width: 100%; height: 100%; padding: 0 .5rem; box-sizing: border-box; overflow: hidden; text-align: left; border-radius: .3rem; background: var(--slot); color: var(--slot-ink); }
+  .sbc-disc-in i { flex: none; width: 2.9rem; height: 2.9rem; border-radius: 50%; background: radial-gradient(circle, #111 0 8%, transparent 9%), conic-gradient(var(--tape-label) 50%, var(--next) 0) center / 38% 38% no-repeat, repeating-radial-gradient(circle, #17141f 0 2px, #3a3548 2px 3px); -webkit-mask: radial-gradient(circle, #000 69%, transparent 70%); mask: radial-gradient(circle, #000 69%, transparent 70%); animation: sbc-disc-turn 2.4s linear infinite paused; }
+  .sbc-disc-in[data-turning="yes"] i { animation-play-state: running; }
+  .sbc-disc-in p { min-width: 0; margin: 0; font: .8rem/1.3 var(--screen-font); }
+  .sbc-disc-in :is(b, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* the disco ball comes down between the two labels, not behind one */
+  @media (min-width: 1100px) and (min-height: 561px) and (orientation: landscape) {
+    .sbc-disco { left: calc((100vw - 23rem) / 2 - 150px); }
+    --ball-x: calc((100vw - 23rem) / 2 - 50px);
+  }
+
+  /* ---------- the TV stands on the radio, smaller where the window is short ---------- */
+
+  @media (min-width: 1000px) and (orientation: landscape) {
+    .sbc-machines { flex-direction: column; justify-content: flex-end; gap: .7rem; }
+    .sbc-tv { margin: 0; align-self: center; zoom: var(--tv-size, 1); }
+  }
+  @media (min-width: 1000px) and (max-height: 859px) and (orientation: landscape) { --tv-size: .8; }
+  @media (min-width: 1000px) and (max-height: 739px) and (orientation: landscape) { --tv-size: .58; .sbc-tv { align-self: flex-start; } }
+  @media (min-width: 1000px) and (max-height: 639px) and (orientation: landscape) { --tv-size: .52; }
+  @media (max-width: 1279px) and (orientation: landscape) {
+    .sbc-tapes { padding-left: 1rem; }
+    .sbc-shelf-bays { gap: .8rem; padding: 0 .6rem; }
+    .sbc-machines { padding: 0 1.2rem 1.2rem .8rem; }
+  }
+
+  /* ---------- phones, and small windows: one bay at a time ---------- */
+
+  @media (max-width: 1099px), (orientation: portrait), (max-height: 560px) {
+    .sbc-shelf-bays { gap: 0; padding: 0; transform: translateX(calc(var(--at, 0) * -100%)); grid-template-columns: 100% 100%; }
+    .sbc-bay { padding: 0 1rem; }
+    /* the one that isn't there can't be seen at the edge, nor heard by a screen reader */
+    .sbc-shelf-bays:not([data-moving="yes"]) > .sbc-bay[inert] { visibility: hidden; }
+    .sbc-bay-label { margin: 0 0 .55rem; padding: .15rem .7rem .2rem; }
+    .sbc-shelf-tabs { flex: none; display: flex; gap: .4rem; padding: 0 7.4rem .55rem .8rem; }
+    .sbc-shelf-tabs button {
+      flex: 0 1 auto; min-width: 0; min-height: 2.75rem; padding: 0 .85rem; border: 0; border-radius: .5rem .5rem .2rem .2rem; cursor: pointer;
+      font: 700 1.05rem/1 'Trebuchet MS', sans-serif; white-space: nowrap;
+      background: var(--shelf-off, rgb(0 0 0 / .55)); color: var(--shelf-off-ink, #fff);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sbc-shelf-tabs [aria-selected="true"] { background: var(--shelf-tag); color: var(--shelf-tag-ink); }
+    .sbc-corner { right: .8rem; }
+    .sbc-crayons { display: none; }
+    .sbc-account { font-size: .95rem; }
+    .sbc-account-name { max-width: 6.4rem; min-height: 2.75rem; padding: 0 .7rem; }
+    .sbc-theme-button { display: block; }
+    /* the player under it has the same Play and + */
+    .wb-foot { display: none; }
+  }
+  @media (orientation: portrait) {
+    --shelf-top: 3.1rem;
+    .drag-area { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+    .sbc-tapes { padding: 0 0 .7rem; }
+    .sbc-shelf-plank { border-radius: 0; }
+    .sbc-machines { justify-content: center; align-self: auto; padding: 0 0 .6rem; }
+  }
+  /* small phones: the tabs say enough, and the player gives the shelf some of its room */
+  @media (orientation: portrait) and (max-height: 700px) { .sbc-radio { zoom: .88; } .sbc-bay-label { display: none; } }
+  @media (orientation: portrait) and (max-height: 600px) { .sbc-radio { zoom: .8; } }
+  /* a phone on its side: the shelf beside the player */
+  @media (orientation: landscape) and (max-height: 560px) {
+    --shelf-top: 2.9rem;
+    .sbc-tapes { padding: 0 0 .7rem; }
+    .sbc-machines { padding: 0 .8rem .3rem 0; }
+    .sbc-tv, .sbc-bay-label { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sbc-disc-in i { animation: none; } }
+}
+@keyframes sbc-disc-turn { to { transform: rotate(1turn); } }
+
+/* ---------- each skin's ---------- */
+
+:root[data-theme="pirate"] {
+  --shelf-tag: #f0e4d8;
+  --shelf-tag-ink: #3a1512;
+  --shelf-wood: repeating-linear-gradient(90deg, rgb(0 0 0 / .18) 0 1px, transparent 1px 5.5rem), linear-gradient(#8a5a35, #6a4022 50%, #4b2b14);
+  --shelf-edge: #2a170a;
+}
+:root[data-theme="jelly"] {
+  --shelf-tag: #fbfaf5;
+  --shelf-tag-ink: #22262a;
+  --shelf-wood: linear-gradient(rgb(255 255 255 / .95), rgb(205 216 223 / .85) 45%, rgb(236 242 245 / .95));
+  --shelf-edge: rgb(120 135 145 / .7);
+  --shelf-off: rgb(255 255 255 / .5);
+  --shelf-off-ink: #5a6369;
+  --shelf-focus: #1d1f21;
+}
+:root[data-theme="jelly"][data-layout="shelf"] .sbc-shelf-tabs [aria-selected="true"] { background: #22262a; color: #fbfaf5; }
+:root[data-theme="ansi"][data-layout="shelf"] {
+  --shelf-tag: #0a080d;
+  --shelf-tag-ink: #ffd36e;
+  --shelf-wood: repeating-conic-gradient(#120f17 0 25%, transparent 0 50%) 0 0 / 4px 4px, linear-gradient(90deg, #ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff);
+  --shelf-edge: #3d3350;
+  --shelf-off: #3d3350;
+  .sbc-bay-label, .sbc-account, .sbc-shelf-tabs button { font-family: var(--ansi-font); text-transform: uppercase; border-radius: 0; }
+  .sbc-bay-label span { color: #ece6f4; }
+  .sbc-bay-label, .sbc-account-name, .sbc-account-menu { border-radius: 0; box-shadow: inset 0 0 0 1px #3d3350; }
+  .sbc-shelf-tabs [aria-selected="true"] { background: #ff3fa4; color: #0b0b0b; }
+  .sbc-shelf-plank { border-radius: 0; box-shadow: none; }
+}
+:root[data-theme="oil"][data-layout="shelf"] {
+  --shelf-tag: #111a2c;
+  --shelf-tag-ink: #fbeed3;
+  --shelf-off: #070a14;
+  --shelf-off-ink: #a9b7d4;
+  .sbc-bay-label, .sbc-account-name, .sbc-account-menu, .sbc-shelf-tabs button { box-shadow: inset 0 0 0 1px #6a80ad; border-radius: .9rem .3rem 1rem .4rem; }
+  .sbc-bay-label b, .sbc-shelf-tabs button { font-family: var(--oil-lettering); font-weight: 400; }
+  .sbc-shelf-tabs [aria-selected="true"] { color: #ffb84d; }
+  /* the name in one row, where the other skins have it */
+  .sbc-banner { position: relative; left: 0; right: auto; top: 0; bottom: auto; margin: 0; width: 100%; box-sizing: border-box; padding: .4rem 1rem 0 2rem; display: flex; justify-content: flex-start; gap: .1rem; }
+  .sbc-letter { font-size: 2.3rem; line-height: 1; -webkit-text-stroke-width: .17em; }
+  .sbc-banner-dots { display: block; visibility: hidden; flex: none; width: 1.1rem; }
+  /* the shelf is the box, and its label the title */
+  .sbc-app .sbc-pile:not(:has(.sbc-sunset)) { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
+  .sbc-pile:not(:has(.sbc-sunset))::before, .sbc-crayons::before { display: none; }
+  .sbc-crayons { overflow: visible; border: 0; background: none; box-shadow: none; }
+  @media (max-width: 799px), (orientation: portrait) {
+    .sbc-banner { padding: .5rem .8rem 0; justify-content: space-between; gap: 0; }
+    .sbc-letter { font-size: min(2.1rem, 8vw); }
+    .sbc-banner-dots { width: .3rem; }
+  }
+}

@@ -3,7 +3,6 @@
    first, then each skin's own materials. */
 
 .sbc-wall {
-  --wb-top: 3.7;   /* rem from the top of the page, on wide screens */
   width: var(--wb, 20rem);
   font: calc(var(--wb, 20rem) * var(--wb-em, .031))/1.15 'Trebuchet MS', sans-serif;
   -webkit-user-select: none;
@@ -14,7 +13,7 @@
 .wb :where(button) { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .wb p { margin: 0; }
 .wb :is(em, i) { font-style: normal; }
-.sbc-wall :is(button, a):focus-visible, .wb-volume:focus-visible { outline: 2px solid var(--wb-focus, #fff); outline-offset: 2px; box-shadow: none; }
+.sbc-wall :is(button, a):focus-visible { outline: 2px solid var(--wb-focus, #fff); outline-offset: 2px; box-shadow: none; }
 
 .wb-crown { display: flex; align-items: center; gap: .6em; width: 100%; height: 2.7em; position: relative; text-align: left; }
 .wb-crown em { white-space: nowrap; }
@@ -37,7 +36,7 @@
 @keyframes wb-turn-back { from { transform: rotateY(75deg); opacity: .3; } }
 .wb-page > div { display: grid; gap: .22em; grid-auto-rows: 2.75em; min-width: 0; }
 .sbc-wall[data-pop="yes"] .wb-page > div { grid-auto-rows: 3.5em; gap: .3em; }
-.sbc-wall[data-rows="4"] .wb-card:nth-child(n + 5), .sbc-wall[data-rows="3"] .wb-card:nth-child(n + 4) { display: none; }
+.sbc-wall[data-rows="4"] .wb-card:nth-child(n + 5), .sbc-wall[data-rows="3"] .wb-card:nth-child(n + 4), .sbc-wall[data-rows="2"] .wb-card:nth-child(n + 3) { display: none; }
 .wb-card { display: flex; align-items: center; gap: .4em; padding: 0 .45em !important; min-width: 0; overflow: hidden; text-align: left; }
 .wb-card span { flex: 1; font-weight: 700; }
 .wb-card i { font-weight: 400; font-size: .9em; opacity: .78; }
@@ -51,10 +50,6 @@
 .wb-flip { display: flex; justify-content: space-between; align-items: center; margin: .5em 0; }
 .wb-flip button { padding: .3em 1.2em; }
 .sbc-wall[data-pop="yes"] .wb-flip button { padding: .65em 1.7em; }
-.wb-keys { display: flex; justify-content: space-between; margin-bottom: .4em; }
-.wb-keys button { display: grid; place-items: center; width: 2.05em; height: 1.95em; font-weight: 800; }
-.wb-keys button:is(:active, [data-down="yes"]) { transform: translateY(.14em); box-shadow: none !important; filter: brightness(1.25); }
-.sbc-wall[data-keys="no"] .wb-keys { display: none; }
 
 /* the name plate: who's at the jukebox (the portal has one too) */
 .sbc-plate { box-sizing: border-box; display: flex; align-items: center; gap: 1.1em; height: 2.3em; padding: 0 .8em; margin-top: .5em; }
@@ -66,72 +61,16 @@
 
 .wb-foot { display: flex; align-items: center; gap: .6em; margin-top: .6em; }
 .wb-foot small { flex: 1; text-align: center; font-size: 1em; }
-.wb-power, .wb-foot .wb-volume, .wb-keep { flex: none; width: 2.3em; height: 2.3em; border-radius: 50%; }
-.sbc-wall[data-pop="yes"] :is(.wb-power, .wb-volume) { width: 3.1em; height: 3.1em; }
-.wb-power:disabled { cursor: default; }
-.sbc-wall[data-power="off"] .wb-power { filter: brightness(.5) saturate(.7); box-shadow: none !important; }
-@media (hover: hover) { .sbc-wall[data-power="off"] .wb-power:not(:disabled):hover { filter: brightness(.85); } }
-.wb-keep { width: 1.7em; height: 1.7em; border: .12em solid currentColor !important; font-weight: 800; line-height: 1; opacity: .8; }
-.wb-foot .wb-volume { position: relative; top: auto; right: auto; margin: 0; }
-.wb-volume-mark { left: 50% !important; top: 8% !important; width: 12% !important; height: 34% !important; margin-left: -6% !important; }
-
-/* phones: it lies beside the tapes, and --at (useSlide) brings it in, 0 to 1 */
-@property --at { syntax: '<number>'; inherits: false; initial-value: 0; }
-.sbc-wall[data-pop="yes"] { --wb-off: calc((1 - var(--at, 0)) * var(--wb-tuck, 100vw)); translate: var(--wb-off) 0; }
-/* on a phone on its side it comes out from beside the tape player, not from over it */
-.sbc-wall[data-beside="yes"] { clip-path: inset(-10em calc(var(--wb-off) - var(--wb-room, 0px)) -10em -10em); }
-/* its handle: the way in, and then the way back to the tapes */
-.wb-handle {
-  position: absolute; z-index: 1; right: 100%; top: 50%; translate: 0 -50%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem;
-  width: 24px; min-height: 9.5rem; margin: 0; padding: .6rem 0; border: 0; border-radius: .6rem 0 0 .6rem;
-  background: var(--wb-tab, #474745); color: var(--wb-tab-ink, #fff); font: 700 .85rem/1 'Trebuchet MS', sans-serif; cursor: pointer;
-  box-shadow: -.15rem .2rem .5rem rgb(0 0 0 / .4);
-}
-/* a thumb gets more than what shows */
-.wb-handle::before { content: ''; position: absolute; inset: -1rem 0 -1rem -.8rem; }
-.wb-handle i { font-size: .7rem; font-style: normal; }
-.wb-handle span { writing-mode: vertical-rl; rotate: 180deg; letter-spacing: .06em; white-space: nowrap; }
-/* lit while it's playing */
-.sbc-wall[data-power="on"] .wb-handle::after { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: var(--wb-lamp, #ff3b2b); box-shadow: 0 0 .5rem var(--wb-lamp, #ff3b2b); }
-.sbc-pile-tape { -webkit-user-select: none; user-select: none; }
-.sbc-pile-tape img { -webkit-user-drag: none; }
-
-/* where the rest of the page makes room for it: the crayons and the ball hang on the left */
-@media (min-width: 800px) and (orientation: landscape) {
-  .sbc-app .sbc-crayons { right: auto; left: 5%; top: 4.6rem; }
-  .sbc-app .sbc-disco { left: calc(50% - 26.5rem); }
-}
-/* phones: the ball is small, and hangs at the box's corner */
-@media (max-width: 799px), (orientation: portrait), (max-height: 560px) {
-  .sbc-app .sbc-disco { scale: .45; left: auto; right: -5.2rem; top: -5.6rem; transform-origin: 50% 0; animation: wb-lower 4s forwards; }
-}
-@keyframes wb-lower { from { translate: 0 -8rem; } to { translate: 0 0; } }
-@media (max-height: 560px) and (orientation: landscape) { .sbc-app .sbc-crayons { display: none; } .sbc-theme-button { display: block; } }
-
-/* the banner has its whole width again (it left room for the way in to the jukebox) */
-@media (min-width: 800px) {
-  :root[data-theme="jelly"] .sbc-app .sbc-banner { padding-right: .5rem; }
-  :root[data-theme="ansi"] .sbc-app .sbc-banner { padding-right: .8rem; }
-}
-@media (min-width: 1100px) and (orientation: landscape) { :root[data-theme="ansi"] .sbc-app .sbc-disco { left: calc(50% - 30.3rem); } }
-/* oil: the ball beside the skins, not on them; on a phone on its side the name is one line */
-@media (min-width: 1160px) and (min-height: 780px) and (orientation: landscape) { :root[data-theme="oil"] { --ball-x: calc(25vw + 4rem); --ball-y: 13rem; } }
-@media (min-width: 800px) and (orientation: landscape) { :root[data-theme="oil"] .sbc-app .sbc-crayons { left: 1.5rem; top: 1.1rem; width: 15rem; } }
-@media (min-width: 800px) and (max-width: 1159px) and (orientation: landscape), (min-width: 800px) and (max-height: 779px) and (orientation: landscape) { :root[data-theme="oil"] .sbc-app .sbc-crayons { left: calc(50% - 7.5rem); top: auto; bottom: 2.6rem; } }
-@media (max-height: 560px) and (orientation: landscape) {
-  :root[data-theme="oil"] .sbc-app :is(.sbc-crayons) { display: none; }
-  :root[data-theme="oil"] .sbc-app .sbc-banner { left: .8rem; top: .5rem; grid-template-columns: repeat(12, auto); }
-  :root[data-theme="oil"] .sbc-app .sbc-letter { font-size: 1.7rem; }
-  /* the tapes under the name, where the box goes too */
-  :root[data-theme="oil"] .sbc-app .sbc-tapes { top: 2.6rem; bottom: 1.6rem; padding-top: 0; }
-  :root[data-theme="oil"] .sbc-app .sbc-letter:is(:nth-of-type(5), :nth-of-type(9)) { margin-left: .6rem; }
-}
+.wb-listen { flex: none; min-width: 5.6em; padding: .45em 1em !important; border-radius: 2em; font-weight: 800 !important; background: var(--wb-go, #ff3b2b) !important; color: var(--wb-go-ink, #fff) !important; }
+.sbc-wall[data-pop="yes"] .wb-listen { padding: .75em 1.4em !important; }
+.wb-listen:disabled { cursor: default; opacity: .5; }
+@media (hover: hover) { .wb-listen:not(:disabled):hover { filter: brightness(1.12); } }
+.wb-keep { flex: none; border-radius: 50%; width: 1.7em; height: 1.7em; border: .12em solid currentColor !important; font-weight: 800; line-height: 1; opacity: .8; }
 
 /* ---------- classic: a charcoal box with a chrome top, like the VCR ---------- */
 
 :root[data-theme="classic"] {
-  .sbc-wall { --wb-tab: linear-gradient(90deg, #fff, #cdd3d8 40%, #a3abb2); --wb-tab-ink: #c3121b; }
+  .sbc-wall { --wb-go: #c3121b; }
   .wb { background: linear-gradient(#5b5b58, #474745 12%, #3b3b39); border-radius: 1.6em 1.6em 1em 1em; border: .2em solid #2b2b2a; box-shadow: inset 0 .16em 0 #7c7c78, inset 0 0 0 .1em #55554f, 0 .7em 1.2em rgb(0 0 0 / .5); color: #d8d5cb; }
   .wb-crown { width: calc(100% + 1.8em); margin: -.8em -.9em 0; height: 3.3em; justify-content: center; border-radius: 1.5em 1.5em 0 0; background: linear-gradient(#fff, #cdd3d8 30%, #7e878f 52%, #e3e8ec 60%, #a3abb2); color: #c3121b; border-bottom: .2em solid #222; }
   .wb-crown em { font: 800 1.75em/1 'Arima Madurai', cursive; letter-spacing: .02em; text-shadow: 0 1px 0 #fff; }
@@ -141,19 +80,13 @@
   .wb-card { background: linear-gradient(#fffbf0, #f1e6c9); color: #1c1712; border-left: .5em solid #e0b650; border-radius: .12em; }
   .wb-card b { color: #b00f18; }
   .wb-flip button { background: #fff; color: #000; transform: skewX(-14deg); border-radius: .45em; border: .16em solid #9a9a9a; }
-  .wb-keys { background: #242423; border-radius: .4em; padding: .35em .45em; }
-  .wb-keys button { background: linear-gradient(#ffe186, #e0b650); color: #1b1404; border-radius: .3em; box-shadow: 0 .16em 0 #8a6a1e; }
-  .wb-numbers button { background: linear-gradient(#fff, #d9dcde); box-shadow: 0 .16em 0 #7d8286; }
-  .wb-power { background: #ff3b2b; box-shadow: 0 0 .7em #ff3b2b; border: .2em solid #242423; }
   .sbc-plate { background: linear-gradient(#d9dee2, #aeb6bc 50%, #c9cfd4); color: #1a1a19; border-radius: .25em; border: .1em solid #242423; box-shadow: inset 0 .1em 0 #fff9; }
-  .wb-foot .wb-volume { background: #ffe186; border: .1em solid #8a6a1e; }
-  .wb-volume-mark { background: #111; }
 }
 
 /* ---------- jelly: frosted plastic, copper screws, wood behind the titles ---------- */
 
 :root[data-theme="jelly"] {
-  .sbc-wall { --wb-focus: #1d1f21; --wb-tab: #1d1f21; --wb-lamp: #ff7a62; }
+  .sbc-wall { --wb-focus: #1d1f21; --wb-go: #c53a22; }
   .wb { background: linear-gradient(150deg, rgb(255 255 255 / .92), rgb(220 229 234 / .8) 55%, rgb(240 245 247 / .92)); border-radius: 2em; border: .12em solid rgb(120 135 145 / .55); box-shadow: inset 0 0 0 .4em rgb(255 255 255 / .55), inset 0 0 1.6em rgb(120 135 145 / .28), 0 1em 2em rgb(70 85 95 / .25); color: #3a4045; font-family: 'M PLUS Rounded 1c', 'Trebuchet MS', sans-serif; padding: 1.1em 1.3em; }
   .wb-crown { justify-content: center; height: 2.3em; }
   .wb-crown em { font-weight: 800; font-size: 1.5em; }
@@ -162,15 +95,9 @@
   .wb-glass { background: repeating-linear-gradient(90deg, #b8925c 0 1.1em, #ad8650 1.1em 1.2em); border-radius: .8em; border: .25em solid rgb(255 255 255 / .7); }
   .wb-card { background: #fff; border-radius: .4em; box-shadow: 0 .08em .2em rgb(60 40 10 / .35); }
   .wb-card b { color: #c53a22; }
-  .wb-flip button, .wb-keys button { background: radial-gradient(circle at 40% 22%, #6a7076, #1d1f21 58%); color: #fff; border-radius: 2em; }
-  .wb-keys button { border-radius: 50%; height: 2.05em; }
-  .wb-numbers button { background: radial-gradient(circle at 40% 22%, #fff, #d3dbdf 65%); color: #22262a; box-shadow: 0 .1em .25em rgb(50 60 66 / .5); }
+  .wb-flip button { background: radial-gradient(circle at 40% 22%, #6a7076, #1d1f21 58%); color: #fff; border-radius: 2em; }
   .sbc-plate { background: #1d1f21; color: #fff; border-radius: 2em; padding: 0 1.2em; }
   .wb-foot small { color: #b8341d; letter-spacing: .04em; }
-  .wb-power { background: radial-gradient(circle at 40% 30%, #ff9d8b, #e2402b 65%); box-shadow: 0 0 .6em rgb(226 64 43 / .6); }
-  .sbc-wall[data-power="off"] .wb-power { filter: saturate(.35) brightness(1.05); }
-  .wb-foot .wb-volume { background: radial-gradient(circle at 40% 25%, #5b6167, #17191b 65%); border: 0; }
-  .wb-volume-mark { background: #fff; }
   .wb-screw { position: absolute; width: .65em; height: .65em; border-radius: 50%; background: #c98a55; border: .08em solid #8b5a30; }
   .wb-screw-a { left: .8em; top: .8em; } .wb-screw-b { right: .8em; top: .8em; } .wb-screw-c { left: .8em; bottom: .8em; } .wb-screw-d { right: .8em; bottom: .8em; }
 }
@@ -179,8 +106,8 @@
 
 :root[data-theme="ansi"] {
   .wb { border: 8px solid transparent; background: linear-gradient(#120f17, #120f17) padding-box, repeating-conic-gradient(#120f17 0 25%, transparent 0 50%) 0 0/4px 4px border-box, linear-gradient(#ffd36e, #ff8fc8 30%, #ff3fa4 55%, #b9a8ff 82%, #8fe0ff) border-box; font-family: var(--ansi-font); color: #ece6f4; box-shadow: 8px 8px 0 rgb(61 51 80 / .55); }
-  .sbc-wall { --wb-in: #9dffb0; --wb-tab: #ff3fa4; --wb-tab-ink: #0b0b0b; --wb-lamp: #9dffb0; }
-  .wb-handle { border-radius: 0; font-family: var(--ansi-font); text-transform: uppercase; }
+  .sbc-wall { --wb-in: #9dffb0; --wb-go: #9dffb0; --wb-go-ink: #0b0b0b; }
+  .wb-listen { border-radius: 0; text-transform: uppercase; }
   .wb-crown { width: calc(100% + 1.8em); margin: -.8em -.9em 0; padding: 0 .9em !important; background: #ff3fa4; color: #0b0b0b; text-transform: uppercase; font-weight: 800; height: 2.5em; }
   .wb-crown em { font-size: 1.4em; }
   .wb-crown::after { content: ''; order: 1; flex: 1; height: .9em; background: repeating-conic-gradient(#0b0b0b 0 25%, transparent 0 50%) 0 0/4px 4px; }
@@ -192,22 +119,16 @@
   .wb-card i { color: #b9a8ff; opacity: 1; }
   .wb-card[data-in]::after { border-radius: 0; color: #0b0b0b; }
   .wb-flip span { color: #ffd36e; text-transform: uppercase; } .wb-flip button { background: #b9a8ff; color: #0b0b0b; }
-  .wb-keys button { background: #ff3fa4; color: #0b0b0b; width: 2.2em; } .wb-numbers button { background: #ffd36e; }
   .sbc-plate { background: #0a080d; border: 1px solid #3d3350; color: #8fe0ff; text-transform: uppercase; }
   .sbc-plate b::before { content: 'user: '; color: #a49cb6; }
   .wb-foot small { text-transform: uppercase; color: #a49cb6; }
-  .wb-power, .wb-foot .wb-volume, .wb-keep { border-radius: 0; }
-  .wb-power { background: #9dffb0; box-shadow: 0 0 .7em #9dffb0; }
-  .wb-foot .wb-volume { background: radial-gradient(circle, #0b0b0b 0 34%, #ffd36e 36% 62%, #0a080d 64%); border: 2px solid #ffd36e; }
-  .wb-volume-mark { background: #9dffb0; }
-  /* the cord, and its plug in the top of the tape player */
-  .wb-cord { position: absolute; top: 100%; right: 3em; width: 8px; height: var(--wb-gap, 0); background: linear-gradient(#ffd36e, #ffd36e) 50% 100%/100% 8px no-repeat, linear-gradient(#ff3fa4, #ff3fa4) 50% calc(100% - 8px)/100% 14px no-repeat, #b9a8ff; }
+  .wb-keep { border-radius: 0; }
 }
 
 /* ---------- oil: a window like the rest, with drops of oil for keys ---------- */
 
 :root[data-theme="oil"] {
-  .sbc-wall { --wb-top: 1.1; --wb-in: #74f0b6; --wb-tab: #ff6ba8; --wb-tab-ink: #12081f; --wb-lamp: #74f0b6; filter: none !important; animation: none !important; }
+  .sbc-wall { --wb-in: #74f0b6; --wb-go: #74f0b6; --wb-go-ink: #0d1424; filter: none !important; animation: none !important; }
   .wb { background: #111a2c; border: .12em solid #6a80ad; border-radius: .3em 2.6em .4em 1.6em; box-shadow: 0 .8em 1.6em rgb(0 0 0 / .5); color: #efe9f7; font-family: 'M PLUS Rounded 1c', 'Trebuchet MS', sans-serif; }
   .wb-crown { width: calc(100% + 1.8em); margin: -.8em -.9em 0; padding: 0 1em !important; border-radius: .2em 2.5em 0 0; border-left: .35em solid #ff6ba8 !important; background: repeating-linear-gradient(135deg, #1d2a45 0 .25em, #16213a .25em .5em); }
   .wb-crown em { font: 400 1.7em/1 var(--oil-lettering); color: #fbeed3; }
@@ -219,20 +140,14 @@
   .wb-card:nth-child(5n + 1) b { background: #ff6ba8; } .wb-card:nth-child(5n + 2) b { background: #ffb84d; } .wb-card:nth-child(5n + 3) b { background: #74f0b6; } .wb-card:nth-child(5n + 4) b { background: #ae93ff; }
   .wb-card[data-in="mine"]::after { color: #070a14; }
   .wb-flip button { border-radius: 2em 1.6em 2.2em 1.4em; background: linear-gradient(#c3cdec, #8f9dc8); color: #0d1424; }
-  .wb-keys button { border-radius: 52% 48% 58% 42% / 48% 56% 44% 52%; background: radial-gradient(circle at 35% 22%, #fff 0 7%, #ff9cc6 12%, #ff6ba8 60%); color: #1a0a16; width: 2.1em; height: 2em; }
-  .wb-numbers button { background: radial-gradient(circle at 35% 22%, #fff 0 7%, #ffd48b 12%, #ffb84d 60%); }
   .sbc-plate { background: linear-gradient(90deg, #ff6ba8, #ffb84d 55%, #74f0b6); color: #12081f; font-weight: 700; border-radius: 1.1em .5em 1.2em .6em; }
   .wb-foot small { color: #a9b7d4; }
-  .wb-power { background: #74f0b6; border-radius: 54% 46% 58% 42%; box-shadow: 0 0 .8em #74f0b6; }
-  .wb-foot .wb-volume { background: #1a2743; border: .12em solid #6a80ad; }
-  .wb-volume-mark { background: #ffb84d; }
 }
 
 /* ---------- pirate: a homemade transmitter ---------- */
 
 :root[data-theme="pirate"] {
-  .sbc-wall { padding-top: 2.6em; --wb-tab: #a8524c; }
-  .wb-handle { font-family: 'Arima Madurai', cursive; }
+  .sbc-wall { --wb-go: #b9382a; padding-top: 2.6em; }
   .wb { background: linear-gradient(#34302c, #24211e); border: .25em solid #15120f; border-radius: .5em; box-shadow: inset 0 .12em 0 #5a534b, 0 .8em 1.3em rgb(0 0 0 / .55); color: #eadfca; }
   .wb-antenna { position: absolute; top: .3em; right: 2.2em; width: .28em; height: 3em; background: linear-gradient(90deg, #777, #eee, #666); transform-origin: bottom; transform: rotate(24deg); }
   .wb-antenna::before { content: ''; position: absolute; top: -.4em; left: -.2em; width: .7em; height: .7em; border-radius: 50%; background: #e9573f; }
@@ -253,14 +168,8 @@
   .wb-card:nth-child(3n + 2) { background: linear-gradient(#b93f32, #9d281e 20% 80%, #b03b31); } .wb-card:nth-child(4n) { background: linear-gradient(#2f68b0, #1c4a88 20% 80%, #2b60a4); }
   .wb-card i { opacity: .9; }
   .wb-flip button { background: #eadfca; color: #24211e; border-radius: .25em; }
-  .wb-keys { background: #15120f; padding: .35em .45em; border-radius: .3em; }
-  .wb-keys button { background: linear-gradient(#f5ecd8, #cdbf9f); color: #24211e; border-radius: .2em; box-shadow: 0 .18em 0 #7a6d52; }
-  .wb-numbers button { background: linear-gradient(#b9504a, #963832); color: #fff4e2; box-shadow: 0 .18em 0 #5c1e1a; }
   /* punched label tape, like the titles */
   .sbc-plate { background: linear-gradient(#2f68b0, #1c4a88 20% 80%, #2b60a4); color: #f7f5ee; border-radius: .1em; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; }
-  .wb-power { background: #ff3b2b; box-shadow: 0 0 .7em #ff3b2b; border: .2em solid #15120f; }
-  .wb-foot .wb-volume { background: #eadfca; border: .2em solid #15120f; }
-  .wb-volume-mark { background: #24211e; }
 }
 
 @media (prefers-reduced-motion: reduce) {

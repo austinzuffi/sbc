@@ -356,8 +356,8 @@
     font-size: 0;
   }
   .sbc-slot::after {
-    content: 'tape goes here';
-    content: 'tape goes here' / '';
+    content: 'goes in here';
+    content: 'goes in here' / '';
     padding: .3rem .5rem;
     background: var(--oil-ground);
     font: 400 8px/1 var(--oil-pixel);

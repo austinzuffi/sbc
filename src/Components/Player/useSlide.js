@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate, motionValue } from 'framer-motion';
 
-// Phones: the tapes and the jukebox lie side by side above the tape player, and a swipe brings the
-// other one in. The tapes come first; the jukebox's edge shows beside them, with a handle to tap.
-// Where they are is one number, --at, on both (Player and wallbox.css move them by it): 0 is the
-// tapes, 1 is the jukebox.
+// Phones: the tapes and the jukebox lie side by side on the shelf, and a swipe brings the other one in
+// (so do the tabs, in Shelf). Where the shelf is is one number, --at, which shelf.css moves it by: 0 is
+// the tapes, 1 is the jukebox.
 
 const SIDE_KEY = 'sbc.side';
 const START = 8;         // px before a press is a swipe, or a tape being pulled
@@ -47,7 +46,10 @@ export default function useSlide(on, area) {
 
   useLayoutEffect(() => {
     if (!on) return undefined;
-    const show = (v) => area.current?.querySelectorAll('.sbc-tapes, .sbc-wall').forEach((el) => el.style.setProperty('--at', v));
+    const show = (v) => area.current?.querySelectorAll('.sbc-shelf-bays').forEach((el) => {
+      el.style.setProperty('--at', v);
+      el.dataset.moving = v > 0 && v < 1 ? 'yes' : 'no';
+    });
     show(at.get());
     return at.on('change', show);
   }, [on, at, area]);
@@ -61,8 +63,7 @@ export default function useSlide(on, area) {
       press = null;
       // the player's buttons and both volume knobs keep their own presses; so does the jukebox's inside
       if (!e.isPrimary || e.button > 0 || e.target.closest('#radio-body, [role="slider"], .sbc-crate, a')) return;
-      const wall = el.querySelector('.sbc-wall');
-      press = { x: e.clientX, y: e.clientY, from: at.get(), far: parseFloat(wall?.style.getPropertyValue('--wb-tuck')) || el.clientWidth, trail: [{ x: e.clientX, t: e.timeStamp }] };
+      press = { x: e.clientX, y: e.clientY, from: at.get(), far: el.querySelector('.sbc-shelf-bays')?.clientWidth || el.clientWidth, trail: [{ x: e.clientX, t: e.timeStamp }] };
     };
     const move = (e) => {
       if (!press || !e.isPrimary) return;
@@ -107,17 +108,6 @@ export default function useSlide(on, area) {
     for (const [name, f] of heard) el.addEventListener(name, f, early);
     return () => { for (const [name, f] of heard) el.removeEventListener(name, f, early); };
   }, [on, at, area, go]);
-
-  // The first time, the jukebox leans in for a moment, so people know it's there.
-  useEffect(() => {
-    if (!on || savedSide() || still()) return undefined;
-    const t = setTimeout(() => {
-      if (sideNow.current !== 'tapes' || at.get() !== 0 || document.hidden) return;
-      saveSide('tapes');
-      moving.current = animate(at, [0, .16, 0], { duration: 1.1, ease: 'easeInOut' });
-    }, 1800);
-    return () => clearTimeout(t);
-  }, [on, at]);
 
   return { side, go, swiped };
 }

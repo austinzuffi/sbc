@@ -33,10 +33,8 @@ test("a description Icecast made up doesn't count", () => {
   assert.equal(about({ desc: ' Dusty loops ' }), 'Dusty loops');
 });
 
-test('the portal opens from the address, or as it was left while the theme is oil', () => {
-  assert.equal(opensPortal('?portal', null, 'pirate'), true);
-  assert.equal(opensPortal('', 'portal', 'oil'), true);
-  assert.equal(opensPortal('', 'portal', 'walnut'), false);
-  assert.equal(opensPortal('', 'normal', 'oil'), false);
-  assert.equal(opensPortal('', null, 'oil'), false);
+test('the portal opens from the address only', () => {
+  assert.equal(opensPortal('?portal'), true);
+  assert.equal(opensPortal(''), false);
+  assert.equal(opensPortal('?jukebox'), false);
 });

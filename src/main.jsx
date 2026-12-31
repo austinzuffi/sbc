@@ -13,6 +13,7 @@ import './themes/portal.css';
 import './themes/jukebox.css';
 import './themes/wallbox.css';
 import './themes/requests.css';
+import './themes/shelf.css';
 
 createRoot(document.getElementById('root')).render(<App />);
 

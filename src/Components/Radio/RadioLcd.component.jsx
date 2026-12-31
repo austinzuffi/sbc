@@ -130,7 +130,7 @@ const RadioLcd = ({ text, station, trackId, phase, eq, likeable, castable, lista
   return (
     <Lcd className="sbc-lcd" $likeable={likeable} $castable={castable} $listable={listable} {...hold}>
       <div className="lcd-top" aria-hidden="true">
-        <Marquee className="lcd-station" text={station || (trackId ? 'ON AIR' : 'NO TAPE')} />
+        <Marquee className="lcd-station" text={station || (trackId ? 'ON AIR' : 'NOTHING IN')} />
         <Signal phase={phase} />
         <span className="lcd-time">{tunedIn || '-:--'}</span>
       </div>

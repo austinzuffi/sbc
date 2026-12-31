@@ -28,7 +28,7 @@ import { MdEject, MdCast, MdCastConnected, MdAirplay, MdQueueMusic } from 'react
 
 // jukeboxOn: the sound is the jukebox's. It's a machine of its own (WallBox), so there is no tape in here
 // then, but the sound goes through this one's stream, speaker and lock screen all the same.
-// onTapes: on phones the tapes are put away; Play with none in, and Eject, bring them out.
+// onTapes: on phones the tapes may be swiped away; Play with none in, and Eject, bring them back.
 const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, setActiveTrack, onPlayingChange, controls, onState }) => {
   const audioRef = useRef(null);
   // stable, or React would detach and re-attach the element on every redraw
@@ -127,7 +127,7 @@ const Radio = ({ tracks, activeTrack, jukeboxOn, onTapes, nothingOnAir, offAir, 
   const lit = (ink) => (tape ? ink : null);
   const onPlay = () => {
     if (tape) play();
-    else if (onTapes) onTapes(true);
+    else if (onTapes) { onTapes(true); say('Pick a tape!'); }
     else say(nothingOnAir ? 'Nothing on air right now' : 'Load a tape first!');
   };
   const onEject = () => {
